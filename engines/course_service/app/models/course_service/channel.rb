@@ -13,6 +13,8 @@ class Channel < ApplicationRecord # rubocop:disable Layout/IndentationWidth
   has_many :courses, through: :channels_courses
   has_many :shorts, through: :courses
 
+  has_many :faqs, class_name: 'Faq', dependent: :destroy
+
   validates :code, presence: true, uniqueness: true
   validate :validate_title_translations_structure
   validate :validate_subtitle
@@ -106,20 +108,6 @@ class Channel < ApplicationRecord # rubocop:disable Layout/IndentationWidth
     return if subtitle.is_a?(Hash) && subtitle.values.all? {|value| value.is_a?(String) && !value.match?(/[\r\n]/) }
 
     errors.add(:subtitle, :invalid)
-  end
-
-  ##
-  # Stage courses shown on the channels page.
-  # Excludes deleted, hidden, and group-restricted courses. It ignores
-  # courses in preparation. Consequently, only publicly available courses
-  # for all users are shown.
-  #
-  def stage_courses
-    courses
-      .not_deleted
-      .where.not(placement: [])
-      .where(groups: [])
-      .where(status: %w[active archive])
   end
 
   def logo_url

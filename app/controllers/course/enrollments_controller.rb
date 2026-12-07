@@ -10,28 +10,29 @@ class Course::EnrollmentsController < Abstract::FrontendController
   def create
     enrollment = course_api
       .rel(:enrollments)
-      .get({course_id: course['id'], user_id: current_user.id})
+      .get({course_id: course.id, user_id: current_user.id})
       .value!
 
-    return redirect_to(course_resume_path(course['course_code']), status: :see_other) if enrollment.present?
+    return redirect_to(course_resume_path(course), status: :see_other) if enrollment.present?
 
-    if course['invite_only'] && !current_user.allowed?('course.content.access')
+    if course.invite_only && !current_user.allowed?('course.content.access')
       add_flash_message :error, t(:'flash.error.not_authorized')
-      return redirect_to(course_path(course['course_code']), status: :see_other)
+      return redirect_to(course_path(course), status: :see_other)
     end
 
-    course_api.rel(:enrollments).post({user_id: current_user.id, course_id: course['id']}).value!
+    course_api.rel(:enrollments).post({user_id: current_user.id, course_id: course.id}).value!
 
-    add_flash_message :notice, t(:'flash.notice.enrollment_successful_short', course: course['title'])
-    redirect_to course_path(course['course_code']), status: :see_other
+    add_flash_message :notice, t(:'flash.notice.enrollment_successful_short', course: course.title)
+    destination = course.was_available? ? course_overview_path(course) : course_path(course)
+    redirect_to destination, status: :see_other
   rescue Restify::UnprocessableEntity => e
     if e.errors['base']&.include? 'access_restricted'
       add_flash_message :error, t(:'flash.error.course_restricted')
-      return redirect_to course_path(course['course_code']), status: :see_other
+      return redirect_to course_path(course), status: :see_other
     end
 
     add_flash_message :notice, t(:'flash.notice.enrollment_already_present')
-    redirect_to course_resume_path(course['course_code']), status: :see_other
+    redirect_to course_resume_path(course), status: :see_other
   end
 
   def destroy
@@ -46,8 +47,8 @@ class Course::EnrollmentsController < Abstract::FrontendController
   private
 
   def course
-    @course ||= course_api.rel(:course).get({id: params.require(:course_id)}).value!
-  rescue Restify::NotFound
+    @course ||= CourseService::Course.not_deleted.by_identifier(params.require(:course_id)).take!
+  rescue ActiveRecord::RecordNotFound
     raise Status::NotFound
   end
 
@@ -64,7 +65,7 @@ class Course::EnrollmentsController < Abstract::FrontendController
   end
 
   def auth_context
-    return course['context_id'] if params[:action] == 'create'
+    return course.context_id if params[:action] == 'create'
 
     :root
   end

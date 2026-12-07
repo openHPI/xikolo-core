@@ -90,6 +90,10 @@ module Certificate
       RenderDataPresenter.new(self, template)
     end
 
+    def issue_date
+      created_at.to_date
+    end
+
     def enrollment
       @enrollment ||= CourseService::Enrollment.with_evaluation.find_by(
         course_id:,

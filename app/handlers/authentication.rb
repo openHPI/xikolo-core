@@ -41,6 +41,8 @@ module Authentication
   def self.from_params(params)
     if params[:authorization] && params[:autocreate]
       authorization = AccountService::Authorization.find(params[:authorization])
+      return start_session_for(authorization.user, authorization:) if authorization.user_id.present?
+
       link_authorization(authorization, auto_create: true)
     elsif params[:email].present? && params[:password].present?
       Credentials.call(ident: params[:email], password: params[:password])

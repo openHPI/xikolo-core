@@ -4,7 +4,10 @@ class QuizSubmissionSnapshotController < Abstract::AjaxController
   before_action :ensure_logged_in
 
   def create
-    submission = QuizService::QuizSubmission.find(snapshot_params[:quiz_submission_id])
+    course = CourseService::Course.by_identifier(params[:course_id]).take!
+    item = course.items.quiz.find(UUID4.try_convert(params[:item_id])&.to_s)
+    submission = course.quiz_submissions.by_user(current_user.id)
+      .find_by!(id: snapshot_params[:quiz_submission_id], quiz_id: item.content_id)
     snapshot = submission.snapshot!(snapshot_params[:submission]&.to_unsafe_h)
 
     render json: {success: true, timestamp: snapshot.updated_at}

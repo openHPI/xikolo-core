@@ -7,72 +7,24 @@ describe 'Course: Items: Show', type: :request do
 
   let(:user) { create(:'account_service/user') }
   let(:user_id) { user.id }
-  let(:content_id) { generate(:uuid) }
   let(:course) { create(:course, course_code: 'example') }
-  let(:course_resource) { build(:'course:course', id: course.id, course_code: course.course_code) }
-  let(:section) { create(:section, course:) }
-  let(:section_resource) { build(:'course:section', id: section.id, course_id: course.id) }
-  let(:item) { create(:item, section: section, content: richtext) }
-  let(:item_resource) { build(:'course:item', id: item.id, **item_params) }
-  let(:item_params) do
-    {
-      section_id: section.id,
-      content_type: 'CourseService::Richtext',
-      content_id:,
-      title: 'The Richtext Item',
-      open_mode: false,
-      published:,
-    }
-  end
-  let(:richtext) { create(:richtext, id: content_id, course:) }
-  let(:published) { true }
-
-  before do
-    Stub.request(:course, :get, '/courses/example')
-      .to_return Stub.json(course_resource)
-    Stub.request(
-      :course, :get, "/items/#{item.id}",
-      query: {user_id:}
-    ).to_return Stub.json(item_resource)
-  end
+  let(:section) { create(:section, course:, published: true) }
+  let(:richtext) { create(:richtext, course:) }
+  let(:item) { create(:item, section:, content: richtext, title: 'The Richtext Item') }
 
   context 'for authenticated users' do
     let(:permissions) { %w[course.content.access.available] }
-    let(:enrollments) { [] }
 
     before do
       sign_in(user:)
       role = create(:'account_service/role', permissions:)
       create(:'account_service/grant', principal: user, role:)
-
-      Stub.request(
-        :course, :get, "/items/#{item.id}"
-      ).to_return Stub.json(item_resource)
-
-      Stub.request(
-        :course, :get, '/sections',
-        query: {course_id: course.id}
-      ).to_return Stub.json([section_resource])
-
-      Stub.request(
-        :course, :get, "/sections/#{section.id}"
-      ).to_return Stub.json(section_resource)
-
-      Stub.request(
-        :account, :get, "/users/#{user_id}/preferences"
-      ).to_return Stub.json({})
     end
 
     context 'with an item prerequisite' do
       let(:required_item) { create(:item, content_type: 'CourseService::Richtext') }
-      let(:item_params) { super().merge required_item_ids: [required_item.id] }
 
-      before do
-        Stub.request(
-          :course, :get, '/items',
-          query: hash_including(section_id: section.id)
-        ).to_return Stub.json([item_resource])
-      end
+      before { item.update!(required_item_ids: [required_item.id]) }
 
       it 'interrupts with the requirements page' do
         show_item
@@ -92,7 +44,7 @@ describe 'Course: Items: Show', type: :request do
 
         it 'shows the item' do
           show_item
-          expect(response.body).to include item_resource['title']
+          expect(response.body).to include item.title
           expect(response.body).not_to include 'Requirements not met'
         end
 
@@ -103,35 +55,11 @@ describe 'Course: Items: Show', type: :request do
       end
 
       context 'for graded quizzes' do
-        let(:item_params) do
-          super().merge(
-            content_type: 'QuizService::Quiz',
-            exercise_type: 'main',
-            title: 'The exam',
-            required_item_ids: [required_item.id]
-          )
-        end
-
-        before do
-          Stub.request(
-            :quiz, :get, "/quizzes/#{content_id}"
-          ).to_return Stub.json({id: content_id, current_allowed_attempts: 1})
-          Stub.request(
-            :quiz, :get, '/questions', query: {per_page: 250, quiz_id: content_id}
-          ).to_return Stub.json([])
-        end
+        let(:quiz) { create(:'quiz_service/quiz') }
+        let(:item) { create(:item, section:, content: quiz, exercise_type: 'main', title: 'The exam') }
 
         context 'when enrolled and there are prerequisites' do
-          before do
-            create(:enrollment, course:, user_id:)
-
-            Stub.request(
-              :quiz, :get, '/quiz_submissions', query: {newest_first: true, quiz_id: content_id, user_id:}
-            ).to_return Stub.json([])
-            Stub.request(
-              :quiz, :get, '/user_quiz_attempts', query: {quiz_id: content_id, user_id:}
-            ).to_return Stub.json({attempts: 1, additional_attempts: 0})
-          end
+          before { create(:enrollment, course:, user_id:) }
 
           it 'interrupts with the requirements page' do
             show_item

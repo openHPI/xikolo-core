@@ -13,7 +13,7 @@
       <% if show_solution && user_submission %>
         <% user_answer = user_submission %>
       <% elsif !snapshot.nil? %>
-        <% user_answer = snapshot.loaded_data[question.id] %>
+        <% user_answer = snapshot.data&.dig(question.id) %>
         <% if user_answer && !user_answer.first[1].empty? %>
           <% content_for :head_assets do %>
             <meta name="question-edited" content="<%= question.id %>">
@@ -27,9 +27,9 @@
     <% elsif question.is_a? Xikolo::Quiz::EssayQuestion %>
       <div class="mt-4"></div>
       <% if show_solution && user_submission %>
-        <% user_answer = user_submission.quiz_submission_answers.first.user_answer_text %>
+        <% user_answer = user_submission.quiz_submission_answers.first&.user_answer_text %>
       <% elsif !snapshot.nil? %>
-        <% user_answer = snapshot.loaded_data[question.id] %>
+        <% user_answer = snapshot.data&.dig(question.id) %>
       <% else %>
         <% user_answer = '' %>
       <% end %>
@@ -53,7 +53,7 @@
           <% answer_selected_by_user = user_submission.quiz_submission_answers.map(&:quiz_answer_id).include?(answer.id) if user_submission %>
         <% elsif !snapshot.nil? %>
           <div class="mt-4"></div>
-          <% answer_selected_by_user = snapshot.loaded_data[question.id].include?(answer.id) unless snapshot.loaded_data.nil? || snapshot.loaded_data[question.id].nil? %>
+          <% answer_selected_by_user = snapshot.data[question.id].include?(answer.id) unless snapshot.data.nil? || snapshot.data[question.id].nil? %>
           <% if answer_selected_by_user %>
             <% content_for :head_assets do %>
               <meta name="question-edited" content="<%= question.id %>">

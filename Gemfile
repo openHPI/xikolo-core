@@ -125,6 +125,8 @@ gem 'recaptcha', '>= 0'
 
 # HTML Emails
 gem 'inky-rb', '>= 0', require: 'inky'
+gem 'mjml-rails', '~> 5.0'
+gem 'mrml', '~> 1.10'
 gem 'premailer-rails', '>= 0'
 
 # LTI integration

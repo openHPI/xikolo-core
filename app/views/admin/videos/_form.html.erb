@@ -8,14 +8,7 @@
     </div>
 
     <div class="flex flex-col gap-1.5">
-      <%= render Form::FileUpload.new(f, :video,
-            icon: 'video',
-            title: t(:'admin.videos.form.video.title'),
-            hint: t(:'admin.videos.form.video.hint'),
-            button_label: t(:'admin.videos.form.video.button'),
-            accept: 'video/*',
-            direct_upload: true,
-            required: true) %>
+      <%= render Form::FileUpload.video(f, :video, required: true) %>
     </div>
   </div>
 

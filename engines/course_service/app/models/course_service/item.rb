@@ -210,11 +210,8 @@ class Item < ApplicationRecord # rubocop:disable Layout/IndentationWidth
   def unlocked?
     return false if effective_start_date&.future?
 
-    if course_archived
-      end_date.nil? || end_date.future?
-    else
-      effective_end_date.nil? || effective_end_date.future?
-    end
+    ending = course_archived ? end_date : effective_end_date
+    !ending&.past?
   end
 
   def label

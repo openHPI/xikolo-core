@@ -6,29 +6,8 @@ describe CourseService::Course::Destroy, type: :operation do
   subject(:action) { described_class.call(course) }
 
   let(:code) { 'the-course-code' }
-  let(:course) do
-    create(:'course_service/course',
-      course_code: code,
-      skip_account_groups: true)
-  end
-
-  let!(:context_stub) do
-    Stub.request(
-      :account,
-      :delete,
-      "/contexts/#{course.context_id}"
-    ).to_return(status: 200)
-  end
-
-  %w[students admins moderators teachers].each do |name|
-    let!(:"group_#{name}_stub") do
-      Stub.request(
-        :account,
-        :delete,
-        "/groups/course.#{course.course_code}.#{name}"
-      ).to_return(status: 200)
-    end
-  end
+  let!(:course) { create(:'course_service/course', course_code: code) }
+  let(:group_names) { Xikolo.config.course_groups.keys.map {|name| "course.#{code}.#{name}" } }
 
   it 'soft-deletes the course' do
     expect { action }.to change(course, :deleted).from(false).to(true)
@@ -45,17 +24,19 @@ describe CourseService::Course::Destroy, type: :operation do
     end
   end
 
-  it 'deletes the course special groups' do
-    action
-    expect(group_students_stub).to have_been_requested
-    expect(group_admins_stub).to have_been_requested
-    expect(group_moderators_stub).to have_been_requested
-    expect(group_teachers_stub).to have_been_requested
+  it 'deletes the course groups' do
+    course
+
+    expect { action }.to change { AccountService::Group.where(name: group_names).count }.from(group_names.size).to(0)
   end
 
-  it 'deletes the course context' do
+  it 'retains the context of the soft-deleted course' do
+    context = create(:'account_service/context')
+    course.update!(context_id: context.id)
+
     action
-    expect(context_stub).to have_been_requested
+
+    expect(AccountService::Context.exists?(context.id)).to be(true)
   end
 
   context 'course_code obfuscation' do
@@ -70,13 +51,10 @@ describe CourseService::Course::Destroy, type: :operation do
     end
   end
 
-  context 'with failing account service' do
-    let(:group_admins_stub) do
-      Stub.request(
-        :account,
-        :delete,
-        "/groups/course.#{course.course_code}.admins"
-      ).to_return(status: 500)
+  context 'when a course group has already been removed' do
+    before do
+      course
+      AccountService::Group.find_by!(name: "course.#{code}.admins").destroy!
     end
 
     it 'does not raise an exception' do

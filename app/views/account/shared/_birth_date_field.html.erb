@@ -1,0 +1,12 @@
+<%# locals: (f:) %>
+<%= f.label :born_at, t(:'account.accounts.new.label.date_of_birth'), class: 'x-label text-base-content pt-1' %>
+
+<%= f.date_field :born_at,
+      required: true,
+      autocomplete: 'bday',
+      class: 'x-input rounded-2xl w-full [&::-webkit-calendar-picker-indicator]:opacity-50',
+      data: {guardian_consent_target: 'birthdate', action: 'guardian-consent#update'} %>
+
+<p class="text-base-content text-[10px]">
+  <%= t(:'account.accounts.new.hint.date_of_birth') %>
+</p>

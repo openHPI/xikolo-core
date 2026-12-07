@@ -129,7 +129,7 @@ describe 'Account: SAML SSO', type: :system do
     expect(page).to have_css('[data-provider=saml]')
   end
 
-  it 'unexpectedly logs in to old account when connecting already connected SAML SSO' do
+  it 'does not connect SAML SSO whose e-mail address belongs to another account' do
     user = create(:'account_service/user', full_name: 'Lassie F.')
     user.primary_email.update!(address: 'lassie_f@web.de')
     user.reload
@@ -153,8 +153,14 @@ describe 'Account: SAML SSO', type: :system do
       click_on 'Single Sign-On (SAML)'
     end
 
-    expect(page).to have_text('lassie@company.com')
-    expect(page).to have_css('[data-provider=saml]', count: 2)
+    expect(page).to have_text('has already been used for another')
+
+    click_on 'Profile'
+
+    # Still logged in as the same user, and nothing was connected.
+    expect(page).to have_text('lassie_f@web.de')
+    expect(page).to have_no_css('[data-provider=saml]')
+    expect(AccountService::Authorization.find_by(uid: '1234567').user_id).to be_nil
   end
 
   it 'connects SAML SSO to existing account with different e-mail address while being logged in' do

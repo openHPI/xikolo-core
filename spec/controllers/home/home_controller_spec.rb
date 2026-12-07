@@ -4,33 +4,24 @@ require 'spec_helper'
 
 describe Home::HomeController, type: :controller do
   describe '#index' do
-    subject { get :index }
+    subject(:index) { get :index }
 
     context 'with news available' do
-      before do
-        Stub.request(:news, :get, '/news', query: {
-          global: true,
-          language: 'en',
-          only_homepage: true,
-          per_page: 4,
-          published: true,
-        }).to_return Stub.json([])
-      end
+      before { create(:'news_service/news', :global, :published, show_on_homepage: true) }
 
-      it { is_expected.to have_http_status :ok }
+      it 'loads published homepage news' do
+        expect(index).to have_http_status(:ok)
+        expect(assigns(:posts).size).to eq(1)
+      end
     end
 
-    context 'with news unavailable' do
-      before do
-        Stub.enable :news
-        Stub.request(:news, :get, '/').to_return status: 0
+    context 'without a configured news service' do
+      before { Xikolo::Common::API.services.delete(:news) }
+
+      it 'renders the homepage without news' do
+        expect(index).to have_http_status(:ok)
+        expect(assigns(:posts)).to be_empty
       end
-
-      it { is_expected.to have_http_status :ok }
-    end
-
-    context 'without news service' do
-      it { is_expected.to have_http_status :ok }
     end
   end
 end

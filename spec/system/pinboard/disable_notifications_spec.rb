@@ -21,6 +21,7 @@ describe 'Pinboard: One click unsubscription of forum notifications', type: :sys
     click_on 'Log out'
     sign_in(user: answer_user)
     enroll_in(course)
+    visit course_path(course)
     click_on 'Forum'
     click_on question.title
 

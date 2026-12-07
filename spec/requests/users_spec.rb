@@ -16,11 +16,6 @@ describe 'Users', type: :request do
   describe '#show' do
     subject(:show) { get user_path(user) }
 
-    before do
-      Stub.request(:account, :get, "/users/#{user.id}/preferences")
-        .to_return Stub.json({properties: {}})
-    end
-
     context 'as a non-admin user' do
       before { sign_in(user: user) }
 
@@ -30,7 +25,7 @@ describe 'Users', type: :request do
       end
 
       context 'when the user is top talent' do
-        before { user.grant_top_talent!(source: 'admin') }
+        before { TopTalent.create!(user:, source: 'admin') }
 
         it 'does not show the top talent badge' do
           show
@@ -51,7 +46,7 @@ describe 'Users', type: :request do
       end
 
       context 'when the user is top talent' do
-        before { user.grant_top_talent!(source: 'admin') }
+        before { TopTalent.create!(user:, source: 'admin') }
 
         it 'renders the unflag toggle and the badge' do
           show
@@ -67,8 +62,9 @@ describe 'Users', type: :request do
     subject(:destroy) { delete user_path(user) }
 
     before do
-      Stub.request(:account, :delete, "/users/#{user.id}")
-        .to_return status: 200, headers: {}
+      stub_request(:get, "#{test_s3_host}/xikolo-public")
+        .with(query: {'list-type' => 2, prefix: "avatars/#{short_uuid(user.id)}"})
+        .to_return(status: 200, body: '<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>')
     end
 
     context 'as current_user' do
@@ -76,12 +72,16 @@ describe 'Users', type: :request do
 
       it { is_expected.to redirect_to root_url }
 
+      it 'archives the account' do
+        expect { destroy }.to change { user.reload.archived }.from(false).to(true)
+      end
+
       it 'resets the session' do
         destroy
         expect(session['id']).to eq('anonymous')
       end
 
-      it 'asks xi-account to delete the session' do
+      it 'deletes the account sessions' do
         expect { destroy }.to change { user.sessions.count }.to(0)
       end
     end

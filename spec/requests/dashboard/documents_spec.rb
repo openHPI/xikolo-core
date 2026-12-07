@@ -6,23 +6,12 @@ describe 'Dashboard: Documents: Index', type: :request do
   subject(:show_certificates) { get '/dashboard/documents' }
 
   let(:page) { Capybara.string(response.body) }
-  let(:user) { create(:'account_service/user') }
+  let(:user) { create(:'account_service/user', preferences:) }
   let(:user_id) { user.id }
-  let(:enrollments) { [] }
-  let(:preferences) { {properties: {}} }
+  let(:preferences) { {} }
   let(:authenticate) { true }
 
-  before do
-    sign_in(user:) if authenticate
-
-    Stub.request(
-      :course, :get, '/enrollments',
-      query: {user_id:, learning_evaluation: true, deleted: true}
-    ).to_return Stub.json(enrollments)
-    Stub.request(
-      :account, :get, "/users/#{user_id}/preferences"
-    ).to_return Stub.json(preferences)
-  end
+  before { sign_in(user:) if authenticate }
 
   it 'shows an empty state without any course enrollments' do
     show_certificates
@@ -36,7 +25,7 @@ describe 'Dashboard: Documents: Index', type: :request do
   end
 
   context 'with date of birth preference' do
-    let(:preferences) { {properties: {'records.show_birthdate': 'true'}} }
+    let(:preferences) { {'records.show_birthdate' => 'true'} }
 
     it 'shows a date of birth preference switch' do
       show_certificates
@@ -46,39 +35,13 @@ describe 'Dashboard: Documents: Index', type: :request do
 
   context 'with course enrollments' do
     let(:course) do
-      create(:course, course_code: 'my-course', title: 'My Awesome Course', records_released: true)
-    end
-    let(:course_resource) do
-      build(:'course:course',
-        id: course.id,
-        course_code: course.course_code,
-        title: course.title,
-        records_released: true)
+      create(:course, course_code: 'my-course', title: 'My Awesome Course', records_released: true, cop_enabled: true, roa_enabled: true)
     end
     let(:enrollment) { create(:enrollment, course:, user_id:) }
-    let(:enrollments) do
-      [
-        build(:'course:enrollment',
-          course_id: enrollment.course_id,
-          user_id: enrollment.user_id,
-          certificates:),
-      ]
-    end
 
-    before do
-      Stub.request(:course, :get, "/courses/#{course.id}")
-        .to_return Stub.json(course_resource)
-    end
+    before { enrollment }
 
     context 'when a user has not achieved any certificate' do
-      let(:certificates) do
-        {
-          record_of_achievement: false,
-          confirmation_of_participation: false,
-          certificate: false,
-        }
-      end
-
       it 'does not show any certificates' do
         show_certificates
         expect(page).to have_text('My certificates')
@@ -91,14 +54,6 @@ describe 'Dashboard: Documents: Index', type: :request do
     end
 
     context 'when a user has achieved a CoP for a course' do
-      let(:certificates) do
-        {
-          record_of_achievement: false,
-          confirmation_of_participation: true,
-          certificate: false,
-        }
-      end
-
       before do
         create(:'course_service/course_progress', course:, user_id:, points_percentage_fpoints: 0)
         create(:certificate_template, :cop, course:)
@@ -120,21 +75,6 @@ describe 'Dashboard: Documents: Index', type: :request do
 
     context 'when a user has unenrolled from the course but has achieved a certificate' do
       let(:enrollment) { create(:enrollment, :deleted, course:, user_id:) }
-      let(:enrollments) do
-        [
-          build(:'course:enrollment', :deleted,
-            course_id: enrollment.course_id,
-            user_id: enrollment.user_id,
-            certificates:),
-        ]
-      end
-      let(:certificates) do
-        {
-          record_of_achievement: false,
-          confirmation_of_participation: true,
-          certificate: false,
-        }
-      end
 
       before do
         create(:'course_service/course_progress', course:, user_id:, points_percentage_fpoints: 0)
@@ -155,14 +95,6 @@ describe 'Dashboard: Documents: Index', type: :request do
     end
 
     context 'when a user has finished a course with RoA' do
-      let(:certificates) do
-        {
-          record_of_achievement: true,
-          confirmation_of_participation: true,
-          certificate: false,
-        }
-      end
-
       before do
         create(:'course_service/course_progress', course:, user_id:)
         create(:certificate_template, :roa, course:)

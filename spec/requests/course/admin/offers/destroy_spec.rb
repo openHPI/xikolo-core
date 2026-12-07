@@ -11,7 +11,6 @@ describe 'Course: Admin: Offers: Destroy', type: :request do
   let(:course) { create(:course) }
   let(:user) { create(:'account_service/user') }
   let(:authenticate) { true }
-  let(:course_resource) { build(:'course:course', course_code: course.course_code, id: course.id) }
   let(:offer) { create(:offer, course_id: course.id) }
 
   before do
@@ -19,9 +18,6 @@ describe 'Course: Admin: Offers: Destroy', type: :request do
     role = create(:'account_service/role', permissions:)
     create(:'account_service/grant', principal: user, role:)
     offer
-
-    Stub.request(:course, :get, "/courses/#{course.course_code}")
-      .to_return Stub.json(course_resource)
   end
 
   it 'deletes the course offer' do

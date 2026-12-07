@@ -142,6 +142,10 @@ class CommentsController < ApplicationController # rubocop:disable Layout/Indent
 
   def comment_params
     params.permit(:text, :user_id, :commentable_id, :commentable_type, :updated_at)
+      .tap do |attributes|
+        type = attributes[:commentable_type]
+        attributes[:commentable_type] = "PinboardService::#{type}" if %w[Answer Question].include?(type)
+      end
   end
 end
 end

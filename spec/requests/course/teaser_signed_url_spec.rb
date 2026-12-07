@@ -16,9 +16,6 @@ describe 'Course: Teaser: Signed URL', type: :request do
     sign_in(user:)
     role = create(:'account_service/role', permissions:)
     create(:'account_service/grant', principal: user, role:)
-    Stub.request(:course, :get, "/courses/#{course.course_code}").to_return Stub.json(
-      build(:'course:course', id: course.id, course_code: course.course_code)
-    )
   end
 
   it 'redirects to a signed playlist without requiring enrollment or caching the token' do

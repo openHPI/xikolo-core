@@ -1,0 +1,14 @@
+<div class="flex min-w-0 flex-col gap-1.5">
+  <%= @form.label @attribute, for: @field_id, class: 'x-label' %>
+  <div class="markdown-editor" data-behavior="markdown-editor-wrapper" aria-busy="true">
+    <%= @form.text_area @attribute, id: @field_id, dir: 'auto', data: {behavior: 'markdown-form-input'} %>
+    <div data-behavior="markdown-editor-widget" data-image-upload="false">
+      <div class="x-skeleton h-75 w-full relative z-xs" data-behavior="markdown-editor-loading" aria-hidden="true"></div>
+    </div>
+    <% expand_label = t(:'components.markdown_editor.expand') %>
+    <%= tag.button type: 'button', class: 'markdown-editor__resize-btn', id: "#{@field_id}-resize",
+          title: expand_label, aria: {label: expand_label} %>
+  </div>
+  <%= tag.p class: 'text-error empty:hidden', id: "#{@field_id}-error",
+        data: {behavior: 'markdown-editor-error'} %>
+</div>

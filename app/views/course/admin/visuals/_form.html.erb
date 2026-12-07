@@ -50,13 +50,9 @@
       <%= f.label :teaser_video, t(:'course.admin.visuals.upload_teaser'), class: 'col-lg-2 col-md-2' %>
 
       <div class="col-lg-10 col-md-10">
-        <%= render Form::FileUpload.new(f, :teaser_video,
-          icon: 'video',
-          title: t(:'course.admin.visuals.upload_teaser'),
-          hint: t(:'course.admin.visuals.upload_hint'),
-          button_label: t(:'admin.videos.form.video.button'),
-          accept: 'video/*',
-          direct_upload: true) %>
+        <%= render Form::FileUpload.video(f, :teaser_video,
+              title: t(:'course.admin.visuals.upload_teaser'),
+              hint: t(:'course.admin.visuals.upload_hint')) %>
       </div>
     </div>
 

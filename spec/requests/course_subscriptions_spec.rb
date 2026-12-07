@@ -3,74 +3,53 @@
 require 'spec_helper'
 
 RSpec.describe 'CourseSubscriptions', type: :request do
-  let(:user_id) { '00000001-3100-4444-9999-000000000001' }
-  let(:course_id) { '00000001-3300-4444-9999-000000000001' }
-  let(:course) { create(:'course_service/course', id: course_id, course_code: 'the_course', title: 'My course') }
-  let(:course_subscription_id) { '00000005-3500-4444-9999-000000000001' }
-  let(:user) { create(:'account_service/user', id: user_id) }
+  let(:course) { create(:course) }
+  let(:user) { create(:'account_service/user') }
+  let(:subscriptions) { PinboardService::CourseSubscription.where(course_id: course.id, user_id: user.id) }
+  let(:return_path) { course_pinboard_index_path(course_id: course.id) }
+  let(:headers) { {'HTTP_REFERER' => return_path} }
 
-  before do
-    sign_in(user:)
-    course
-  end
+  before { sign_in(user:) }
 
   describe 'POST /course_subscriptions' do
-    context 'when successful' do
-      before do
-        Stub.request(
-          :pinboard, :post, '/course_subscriptions',
-          body: hash_including(user_id:, course_id:)
-        ).to_return Stub.json({id: course_subscription_id, user_id:, course_id:})
-      end
+    subject(:subscribe) { post course_subscriptions_path, params: {course_id: course.id}, headers: }
 
-      it 'creates a subscription and redirects back' do
-        post course_subscriptions_path, params: {course_id:}, headers: {'HTTP_REFERER' => "/learn/#{course_id}/pinboard"}
-        expect(response).to have_http_status(:see_other)
-        expect(response.headers['Location']).to include("/learn/#{course_id}/pinboard")
-      end
+    it 'creates a subscription and redirects back' do
+      expect { subscribe }.to change(subscriptions, :count).from(0).to(1)
+
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to return_path
     end
 
-    context 'when creation fails' do
-      before do
-        Stub.request(
-          :pinboard, :post, '/course_subscriptions',
-          body: hash_including(user_id:, course_id:)
-        ).to_return Stub.response(status: 500)
-      end
+    context 'when the learner already has a subscription' do
+      before { subscriptions.create! }
 
-      it 'raises an exception' do
-        expect do
-          post course_subscriptions_path, params: {course_id:}, headers: {'HTTP_REFERER' => "/learn/#{course_id}/pinboard"}
-        end.to raise_error(Restify::InternalServerError)
+      it 'redirects back without creating a duplicate' do
+        expect { subscribe }.not_to change(subscriptions, :count)
+
+        expect(response).to redirect_to return_path
       end
     end
   end
 
   describe 'DELETE /course_subscriptions/:id' do
-    context 'when successful' do
-      before do
-        Stub.request(:pinboard, :delete, "/course_subscriptions/#{course_subscription_id}")
-          .to_return Stub.response(status: 204)
-      end
+    let(:subscription) { subscriptions.create! }
 
-      it 'destroys a subscription and redirects back' do
-        delete course_subscription_path(course_subscription_id), params: {course_id:}, headers: {'HTTP_REFERER' => "/learn/#{course_id}/pinboard"}
-        expect(response).to have_http_status(:see_other)
-        expect(response.headers['Location']).to include("/learn/#{course_id}/pinboard")
-      end
+    it 'destroys the subscription and redirects back' do
+      subscription_id = subscription.id
+
+      expect do
+        delete course_subscription_path(subscription_id), params: {course_id: course.id}, headers:
+      end.to change(subscriptions, :count).from(1).to(0)
+
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to return_path
     end
 
-    context 'when deletion fails' do
-      before do
-        Stub.request(:pinboard, :delete, "/course_subscriptions/#{course_subscription_id}")
-          .to_return Stub.response(status: 500)
-      end
-
-      it 'raises an exception' do
-        expect do
-          delete course_subscription_path(course_subscription_id), params: {course_id:}, headers: {'HTTP_REFERER' => "/learn/#{course_id}/pinboard"}
-        end.to raise_error(Restify::InternalServerError)
-      end
+    it 'raises an error when the subscription is missing' do
+      expect do
+        delete course_subscription_path(SecureRandom.uuid), params: {course_id: course.id}, headers:
+      end.to raise_error(Restify::NotFound)
     end
   end
 end

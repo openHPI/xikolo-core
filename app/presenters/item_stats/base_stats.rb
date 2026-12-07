@@ -23,29 +23,25 @@ module ItemStats
     end
 
     def item_id
-      @item['id']
+      @item.id
     end
 
     def content_type
-      @item['content_type']
+      @item.content_type
     end
 
     def course_code
-      course['course_code']
+      course.course_code
     end
 
     def course_id
-      course['id']
+      course.id
     end
 
     protected
 
     def course
-      @course ||= course_api.rel(:course).get({id: @item['course_id']}).value!
-    end
-
-    def course_api
-      @course_api ||= Xikolo.api(:course).value!
+      @item.course
     end
   end
 end

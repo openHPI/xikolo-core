@@ -28,13 +28,6 @@ RSpec.describe VisitCreateJob, type: :job do
     }
   end
 
-  before do
-    Stub.request(
-      :course, :get, '/items',
-      query: {section_id: score_attributes[:data][:section_id]}
-    ).to_return Stub.json([])
-  end
-
   # ------------------------------------------------------------
   # Unattended section
   # ------------------------------------------------------------
@@ -88,19 +81,8 @@ RSpec.describe VisitCreateJob, type: :job do
     before do
       create(:gamification_score, :take_exam, course:, user:, data: score_attributes[:data])
 
-      Stub.request(
-        :course, :get, '/items',
-        query: {section_id: score_1.data[:section_id]}
-      ).to_return Stub.json([
-        {id: score_1.data[:item_id], content_type: 'Video::Video'},
-      ])
-
-      Stub.request(
-        :course, :get, '/sections',
-        query: {course_id: score_1.course_id}
-      ).to_return Stub.json([
-        {id: score_1.data[:section_id]},
-      ])
+      section = create(:section, course:, id: score_1.data[:section_id])
+      create(:item, :video, section:, id: score_1.data[:item_id])
     end
 
     it 'creates two new scores' do
@@ -147,6 +129,7 @@ RSpec.describe VisitCreateJob, type: :job do
   # ------------------------------------------------------------
 
   context 'for continuous attendance' do
+    let(:section_exists) { true }
     let(:previous_section_id) { '00000004-3300-4444-9999-000000000001' }
     let(:section_id)          { '00000004-3300-4444-9999-000000000002' }
     let(:item_id)             { '00000003-3300-4444-9999-000000000002' }
@@ -178,20 +161,11 @@ RSpec.describe VisitCreateJob, type: :job do
 
       create(:gamification_score, :take_exam, course:, user:, data: score_attributes[:data])
 
-      Stub.request(
-        :course, :get, '/items',
-        query: {section_id: section_id}
-      ).to_return Stub.json([
-        {id: item_id, content_type: 'Video::Video'},
-      ])
-
-      Stub.request(
-        :course, :get, '/sections',
-        query: {course_id: course.id}
-      ).to_return Stub.json([
-        {id: previous_section_id},
-        {id: section_id},
-      ])
+      create(:section, course:, id: previous_section_id, position: 1)
+      if section_exists
+        section = create(:section, course:, id: section_id, position: 2)
+        create(:item, :video, section:, id: item_id)
+      end
     end
 
     it 'creates three new scores' do
@@ -226,14 +200,7 @@ RSpec.describe VisitCreateJob, type: :job do
     end
 
     context 'with unknown section_id' do
-      before do
-        Stub.request(
-          :course, :get, '/sections',
-          query: {course_id: course.id}
-        ).to_return Stub.json([
-          {id: previous_section_id},
-        ])
-      end
+      let(:section_exists) { false }
 
       it 'does not raise error' do
         expect { perform_job }.not_to raise_error

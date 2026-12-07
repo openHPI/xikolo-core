@@ -14,6 +14,7 @@ describe 'Global/News: Publish a course announcement', type: :system do
 
     sign_in(user:)
     enroll_in(course)
+    visit course_path(course)
   end
 
   it 'creates a course announcement' do

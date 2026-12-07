@@ -11,7 +11,6 @@ describe 'Course: Admin: Offers: List', type: :request do
   let(:course) { create(:course) }
   let(:user) { create(:'account_service/user') }
   let(:authenticate) { true }
-  let(:course_resource) { build(:'course:course', course_code: course.course_code, id: course.id) }
 
   before do
     sign_in(user:) if authenticate
@@ -20,9 +19,6 @@ describe 'Course: Admin: Offers: List', type: :request do
 
     create(:offer, course_id: course.id, price: 10_050)
     create(:offer, course_id: course.id, price: 10_099, payment_frequency: 'quarterly')
-
-    Stub.request(:course, :get, "/courses/#{course.course_code}")
-      .to_return(Stub.json(course_resource))
   end
 
   it 'lists all course offers' do

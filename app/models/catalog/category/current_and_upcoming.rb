@@ -20,7 +20,7 @@ module Catalog
       end
 
       def courses
-        @courses ||= ::Catalog::Course.released.for_global_list.for_guests.then do |scope|
+        @courses ||= ::Catalog::Course.released.for_global_list.for_guests.for_self_service_enrollable.then do |scope|
           [
             scope.current,
             scope.upcoming,

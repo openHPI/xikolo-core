@@ -15,8 +15,8 @@ module Quiz
     def answers
       user_answers = if @show_solution && @submission
                        @submission.quiz_submission_answers.map(&:quiz_answer_id)
-                     elsif !@snapshot.nil? && !@snapshot.loaded_data.nil? && !@snapshot.loaded_data[@question.id].nil?
-                       @snapshot.loaded_data[@question.id]
+                     elsif !@snapshot.nil? && !@snapshot.data.nil? && !@snapshot.data[@question.id].nil?
+                       @snapshot.data[@question.id]
                      else
                        []
                      end

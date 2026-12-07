@@ -99,25 +99,6 @@ module CourseContextHelper
     end
   end
 
-  # the current item
-  def the_item
-    promises[:item] ||= request_item.then do |promise|
-      promise.tap do |item|
-        if item.blank? || item_available?(item)
-          next
-        end
-        unless current_user.allowed?('course.content.access')
-          # this will redirect to the last visited item or to the first public or to the course info
-          raise Status::Redirect.new 'Item not available', course_resume_path(the_course.id)
-        end
-      end
-    end
-  end
-
-  def request_item
-    nil
-  end
-
   def load_section_nav
     sections = the_course.sections.not_alternative
     Acfs.run
@@ -128,23 +109,16 @@ module CourseContextHelper
       user: current_user,
       course: the_course,
       sections:,
-      current_section: the_section&.value!,
-      current_item: the_item&.value!
+      current_section: section_for_navigation,
+      current_item: (yield if block_given?)
     )
   end
 
+  def section_for_navigation
+    the_section&.value!
+  end
+
   private
-
-  def item_available?(item)
-    item_unlocked?(item) && item['published']
-  end
-
-  def item_unlocked?(item)
-    start_date = item['effective_start_date']
-    end_date = item['course_archived'] ? item['end_date'] : item['effective_end_date']
-
-    (start_date.nil? || start_date <= Time.zone.now) && (end_date.nil? || end_date >= Time.zone.now)
-  end
 
   def section_was_available?(section_resource)
     section_was_unlocked?(section_resource) && section_resource['published']

@@ -1,0 +1,8 @@
+<%= render Navigation::Tabs.new(label: t(:'dashboard.navigation_label')) do |component| %>
+  <% navigation.each do |item| %>
+    <% component.with_tab(href: item[:href], active: item[:active]) do %>
+      <%= render Global::FaIcon.new(item[:icon]) %>
+      <%= item[:text] %>
+    <% end %>
+  <% end %>
+<% end %>

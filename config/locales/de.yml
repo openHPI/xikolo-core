@@ -318,6 +318,9 @@ de:
       courses_order_updated: Die Reihenfolge der Kurse wurde geändert.
       channel_created: Die Themenwelt wurde angelegt.
       channel_updated: Die Themenwelt wurde geändert.
+      faq_created: FAQ-Eintrag wurde angelegt.
+      faq_updated: FAQ-Eintrag wurde aktualisiert.
+      faq_deleted: FAQ-Eintrag wurde gelöscht.
       short_updated: Das Short wurde geändert.
       short_created: Das Short wurde angelegt.
       short_deleted: Das Short wurde gelöscht.
@@ -498,6 +501,9 @@ de:
       video_stream_not_deleted: Der Videostream konnte nicht gelöscht werden, da er noch in Lerneinheiten verwendet wird.
       email_error_is invalid: Ihre Eingabe enthält ungültige Zeichen.
       email_error_has already been taken: Die gewählte E-Mail-Adresse ist bereits vergeben.
+      faq_created: FAQ-Eintrag konnte nicht angelegt werden.
+      faq_updated: FAQ-Eintrag konnte nicht aktualisiert werden.
+      faq_deleted: FAQ-Eintrag konnte nicht gelöscht werden.
 
   browser_warning:
     headline: Ihr Browser wird nicht unterstützt!
@@ -582,15 +588,20 @@ de:
       today: Auf heute setzen
       clear: Löschen
     file_upload:
-      title: Datei anhängen
-      hint: Ziehen Sie eine Datei hierher oder wählen Sie eine von Ihrem Gerät aus.
-      button: Datei auswählen
+      file:
+        title: Datei anhängen
+        hint: Ziehen Sie eine Datei hierher oder wählen Sie eine von Ihrem Gerät aus.
+        button: Datei auswählen
       list_label: Ausgewählte Dateien
       remove: Datei entfernen
       status:
         uploading: "Wird hochgeladen · %%{progress}%"
         complete: Erfolgreich hochgeladen
         failed: Upload fehlgeschlagen
+      video:
+        title: Video hochladen
+        hint: Video-Datei hierher ziehen oder von Ihrem Gerät auswählen.
+        button: Video auswählen
     pagination:
       label: Paginierung
       info: "%{from} bis %{to} von %{total} Einträgen"
@@ -934,6 +945,11 @@ de:
       update:
         flash:
           error: Diese Bestätigung wird zum Fortfahren benötigt. Bitte setzen Sie das entsprechende Häkchen.
+    birth_dates:
+      show:
+        title: Wir benötigen deine Angaben
+        text: Ab dem 01.01.2027 ist die Angabe deines Alters verpflichtend. Ohne Altersangabe wird der Zugang zu openHPI Angeboten eingeschränkt, bis du sie nachträgst. Unter 16-Jährige benötigen die Einwilligung der Erziehungsberechtigten. Hintergrund sind unter anderem gesetzliche Vorgaben zum Schutz Minderjähriger.
+        submit: Speichern & Weiter
     treatments:
       index:
         mandatory:
@@ -1070,6 +1086,7 @@ de:
       actions:
         show: Ansehen
         edit: Bearbeiten
+        faq: Manage FAQ
         remove: "Löschen"
       code: Code
       name: Name
@@ -1083,6 +1100,8 @@ de:
         title: Themenwelten - Neu anlegen
       edit: # view
         title: Themenwelten - Bearbeiten
+      edit_faq:
+        title: "Edit FAQs for: %{channel}"
       sort:
         title: Themenwelten - Reihenfolge anpassen
         info: Sie können die Themenwelten durch Ziehen und Ablegen sortieren. Die Reihenfolge wird überall dort verwendet, wo Themenwelten aufgelistet sind, z.B. im Themenwelten-Dropdown in der Hauptnavigation.
@@ -1091,6 +1110,15 @@ de:
       form:
         label:
           submit: Reihenfolge speichern
+      form_faq:
+        title: FAQ Bereich
+        hint: "Frage- und Antwortpaare, die als aufklappbare Liste auf der Detailseite der Themenwelt angezeigt werden."
+        save: Eintrag speichern
+        new_entry: Neue Frage anlegen
+        edit_entry: Bestehende FAQs bearbeiten
+        remove: Eintrag löschen
+        confirm_delete: Sind Sie sicher, dass Sie diesen FAQ-Eintrag löschen möchten?
+        not_available: FAQs können erst gepflegt werden, sobald die Themenwelt gespeichert wurde.
     clusters:
       headline: Kategorien
       edit_headline: Kategorie bearbeiten
@@ -1446,10 +1474,6 @@ de:
       form:
         title: Titel
         submit: Video hochladen
-        video:
-          title: Video hochladen
-          button: Video auswählen
-          hint: Video-Datei hierher ziehen oder von Ihrem Gerät auswählen.
 
     video_providers:
       title: Video Provider
@@ -1510,8 +1534,6 @@ de:
           archived: Archiviert
       form:
         video:
-          title: Video hochladen
-          button: Video auswählen
           hint: Ziehen Sie eine Videodatei hierher oder wählen Sie eine von Ihrem Gerät aus.
       new:
         headline: Short erstellen
@@ -1519,6 +1541,11 @@ de:
         headline: Short bearbeiten
       hint: Mindestens eines der Titel Felder muss ausgefüllt sein.
   announcements:
+    newsletter_subscription: Du erhältst diesen Newsletter, weil du Neuigkeiten von %{site_name} abonniert hast.
+    newsletter_unsubscribe: Diesen Newsletter abbestellen
+    newsletter_unsubscribe_all: Alle E-Mails abbestellen
+    newsletter_notification_settings: Benachrichtigungseinstellungen
+    newsletter_homepage: "%{site_name}-Startseite"
     new:
       headline: Neue Ankündigung
     edit:
@@ -1545,13 +1572,12 @@ de:
 
   channels:
     view_all: Alle Kurse anzeigen
-    show_details: Kursdetails zeigen
     other_channels: Das könnte dich auch interessieren
     show:
-      previous: Weiter
-      next: Zurück
       about: "Über die <b>%{title}</b> Kursreihe"
       more_information: Mehr Informationen zu dieser Themenwelt
+      partner_logo: Partner Logo
+      faq: Häufig gestellte Fragen
       filter:
         search: Suche
       empty_state: Es sind noch keine Kurse in dieser Themenwelt verfügbar.
@@ -1602,7 +1628,6 @@ de:
         offers: Angebote
       admin:
         alerts: Probleme anzeigen
-        certificate_templates: Zertifikat-Vorlagen
         back: Zum Kurs
         back_admin: Zur Kursadministration
 
@@ -1671,6 +1696,16 @@ de:
           format: Format
           status: Status
           submit: Filtern
+        sort:
+          label: Sortieren nach
+          standard: Standard
+          popular: Beliebt
+        formats:
+          all: Alle Lernangebote
+          course: Kurse
+          workshop: Workshops
+          project: Projekte
+          shorts: Shorts
         filter_by: Filtern nach Text
         placeholder: Was möchten Sie lernen?
         loading: Wir suchen's für dich...
@@ -1993,6 +2028,7 @@ de:
       visit_requirement: Besuchen und bearbeiten Sie diese Lerneinheit.
     quiz:
       nav:
+        label: Quiz oder Prüfung bearbeiten
         properties: Einstellungen
         questions: Quizfragen
       time_limit: Zeitlimit
@@ -2000,7 +2036,7 @@ de:
       graded_quiz: Benotetes Quiz
       bonus_quiz: Bonus-Quiz
       survey_quiz: Umfrage
-      quiz_is_selftest: Dieses Quiz ist ein Selbsttest. Sie können es beliebig oft wiederholen.
+      quiz_is_selftest: Dieses Quiz ist ein Selbsttest. Du kannst es beliebig oft wiederholen.
       quiz_is_survey: Geben Sie uns Feedback. Nehmen Sie sich bitte eine Minute Zeit, um die folgenden Fragen zu beantworten. Ihr Feedback hilft uns das Lernerlebnis auf openHPI weiter zu verbessern!
       question: Frage
       question_text: Fragestellung
@@ -2180,6 +2216,7 @@ de:
     item_submission_publishing_desc: "Ergebnisse für %{title} werden auf %{site} veröffentlicht"
 
   dashboard:
+    navigation_label: Dashboard-Navigation
     courses:
       current: Meine aktuellen Lernangebote
       upcoming: Meine zukünftigen Lernangebote

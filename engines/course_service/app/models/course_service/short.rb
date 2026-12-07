@@ -37,6 +37,14 @@ module CourseService
       def with_video
         where.not(bunny_video_id: nil)
       end
+
+      def for_courses(courses)
+        where(course_id: courses.select(:id))
+      end
+
+      def matching_title(query, locale)
+        where('title_translations ->> ? ILIKE ?', locale.to_s, "%#{sanitize_sql_like(query.to_s)}%")
+      end
     end
 
     belongs_to :course, class_name: 'CourseService::Course'

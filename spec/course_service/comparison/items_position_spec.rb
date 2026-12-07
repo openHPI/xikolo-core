@@ -52,9 +52,11 @@ describe 'Items: Position', type: :request do
       expect(section_items.count).to eq 3
 
       section_items.each do |list_item|
-        individual_item = api.rel(:item).get({id: list_item['id'], user_id:}).value!
+        item = CourseService::Item.find(list_item['id'])
+        individual_item = CourseService::ItemDecorator.new(item,
+          context: {user_id:, position_from_tree: !course.legacy?})
 
-        expect(individual_item['position']).to eq list_item['position']
+        expect(individual_item.fields[:position]).to eq list_item['position']
       end
     end
   end

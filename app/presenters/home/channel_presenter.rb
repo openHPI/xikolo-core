@@ -9,6 +9,10 @@ module Home
       :code,
       :name
 
+    def faqs
+      @channel.faqs.order_by_id
+    end
+
     def initialize(channel)
       @channel = channel
     end
@@ -67,40 +71,12 @@ module Home
         end
     end
 
-    def stage_item
-      # Channel stage item must be first, if existing
-      @stage_item ||= channel_stage_item
-    end
-
-    def info_link?
-      info_link_url.present? && info_link_label.present?
-    end
-
-    def info_link_url
-      @info_link_url ||= Translations.new(@channel.info_link&.dig('href')).to_s
-    end
-
-    def info_link_label
-      @info_link_label ||= Translations.new(@channel.info_link&.dig('label')).to_s
-    end
-
     def other_channels
       @other_channels ||= ::CourseService::Channel
         .where(public: true, affiliated: false, archived: false)
         .where.not(id: @channel.id)
         .order(Arel.sql('RANDOM()'))
         .limit(4)
-    end
-
-    private
-
-    def channel_stage_item
-      return if stage_visual_url.blank?
-
-      StageItemPresenter.build(
-        stage_visual_url,
-        @channel.stage_statement
-      )
     end
   end
 end

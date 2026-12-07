@@ -73,6 +73,42 @@ describe 'Home: Courses: Index', type: :request do
     end
   end
 
+  context 'when sorting the catalog' do
+    let(:course_titles) { page.all('#course-list__content h3').map {|heading| heading.text.strip } }
+
+    before do
+      earlier_course = create(:course, :active, title: 'Earlier course', start_date: 1.week.ago)
+      create(:course, :active, title: 'Later course')
+      create(:course, :active, title: 'Unscheduled course', start_date: nil, end_date: nil)
+      create(:course, :active, title: 'Draft course', published: false)
+      popular_course = create(:course, :self_paced, title: 'Popular self-paced course', enrollment_delta: 1)
+
+      create(:enrollment, course: earlier_course)
+      create(:enrollment, :deleted, course: popular_course)
+    end
+
+    it 'selects Standard and keeps the chronological order by default' do
+      request
+
+      expect(page).to have_select 'Sort by', selected: 'Standard'
+      expect(page).to have_text 'Happening now'
+      expect(course_titles.first(2)).to eq ['Earlier course', 'Later course']
+    end
+
+    context 'with Popular selected' do
+      let(:params) { super().merge(sort: 'popular') }
+
+      it 'ranks the visible catalog by adjusted enrollment totals' do
+        request
+
+        expect(page).to have_select 'Sort by', selected: 'Popular'
+        expect(page).to have_no_text 'Happening now'
+        expect(course_titles.first(2)).to eq ['Popular self-paced course', 'Earlier course']
+        expect(course_titles & ['Course 3', 'Course 4', 'Draft course', 'Unscheduled course']).to be_empty
+      end
+    end
+  end
+
   context 'as anonymous user' do
     it_behaves_like 'ajax request'
 
@@ -87,6 +123,32 @@ describe 'Home: Courses: Index', type: :request do
       expect(page).to have_text 'A course with classifier'
       expect(page).to have_no_text 'Course 3'
       expect(page).to have_no_text 'Course 4'
+    end
+
+    context 'when Shorts are selected' do
+      let(:params) { super().merge(course_format: 'shorts', q: 'Short EN', topic: 'Databases') }
+      let(:course) { create(:course, :active) }
+
+      before do
+        create(:'course_service/short', course:, status: 'active', bunny_video_id: 'matching-video')
+        create(:'course_service/short', course:, status: 'active', bunny_video_id: 'other-video',
+          title_translations: {en: 'A different video'})
+        restricted_course = create(:course, :active, groups: %w[group.1])
+        create(:'course_service/short', course: restricted_course, status: 'active', bunny_video_id: 'restricted-video')
+        allow(BunnySignedURL).to receive(:new).and_return(instance_double(BunnySignedURL,
+          call: {thumbnail: 'https://video.example.com/thumbnail.jpg'}))
+      end
+
+      it 'shows the matching Short with search and reset controls' do
+        request
+
+        expect(page.find_link('Shorts')['aria-current']).to eq('page')
+        expect(page).to have_button 'Play video', count: 1, enable_aria_label: true
+        expect(page).to have_field 'What would you like to learn?', with: 'Short EN'
+        expect(page).to have_no_select 'Topic'
+        expect(page).to have_no_select 'Sort by'
+        expect(page).to have_link 'Reset all filters', href: courses_path
+      end
     end
 
     context 'when the params contain an invalid null type' do
@@ -249,34 +311,21 @@ describe 'Home: Courses: Index', type: :request do
 
       before do
         create(:course, title: 'A Workshop', course_format: 'workshop')
+        create(:course, :active, title: 'Unscheduled workshop', course_format: 'workshop', start_date: nil, end_date: nil)
       end
 
       it 'lists only matching courses' do
         request
 
         expect(page).to have_text 'A Workshop'
+        expect(page).to have_no_text 'Unscheduled workshop'
+        expect(page).to have_text I18n.t(:'components.filter_bar.filter.results_count', count: 1)
         expect(page).to have_no_text 'Course 1'
         expect(page).to have_no_text 'Course 2'
         expect(page).to have_no_text 'Course 3'
         expect(page).to have_no_text 'Course 4'
         expect(page).to have_no_text 'A course with channel'
         expect(page).to have_no_text 'A course with classifier'
-      end
-
-      it 'only lists formats with at least one learning unit' do
-        request
-
-        # 'course' and 'workshop' learning units exist, but no 'project' unit.
-        expect(page).to have_select 'Format', options: %w[All Course Workshop]
-      end
-    end
-
-    context 'when only one format has learning units' do
-      it 'does not show the format filter' do
-        request
-
-        # All learning units created by default use the 'course' format.
-        expect(page).to have_no_select 'Format'
       end
     end
 

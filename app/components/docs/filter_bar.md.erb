@@ -24,6 +24,7 @@ Use its `controls` slot for reset controls below the filters.
 Call `with_controls` to build `Controls` using the form's action, filters, and search parameter.
 Optionally pass `content_id:` and `loading_indicator_id:` together to enable loading feedback.
 Omit the slot when reset controls are not needed inside the form.
+Pass `hidden_fields:` (a hash of names and values) to keep selections made outside the form, such as a format tab, when the form is submitted.
 
 Catalog and channel pages render their sticky overview outside the form, within the course list.
 This preserves the overview's scrolling container and keeps its applied filters, result count, Adjust, and Reset actions.
@@ -69,3 +70,4 @@ Optional parameters:
 - The `results_count`.
 - The `search_param`, defaulting to `q`, for pages with a different search parameter.
 - When `show_overview` is set to true, a message bar showing an overview of the filters applied will stick to the top of the page when scrolling down the course list.
+- An `applied_filter` label for a selection made outside of `filters`, such as a format tab, which is included in the overview and counts as filtering.

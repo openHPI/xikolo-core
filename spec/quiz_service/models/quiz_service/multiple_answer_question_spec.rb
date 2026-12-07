@@ -15,4 +15,15 @@ describe QuizService::MultipleAnswerQuestion, type: :model do
       expect(quiz_submission_question.reload.points).to eq 0.0
     end
   end
+
+  it 'subtracts points for an incorrect selection alongside a correct selection' do
+    question = create(:'quiz_service/multiple_answer_question', points: 10.0)
+    correct = create(:'quiz_service/text_answer', question:)
+    incorrect = create(:'quiz_service/text_answer', question:, correct: false)
+    submission_question = create(:'quiz_service/quiz_submission_question', quiz_question_id: question.id)
+
+    question.update_points_from_submission(submission_question, [correct.id, incorrect.id])
+
+    expect(submission_question.reload.points).to eq 0.0
+  end
 end

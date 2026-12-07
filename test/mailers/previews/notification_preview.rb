@@ -2,7 +2,7 @@
 
 require 'markdown_service'
 
-# Preview all emails at http://localhost:3200/rails/mailers/notification
+# Preview all emails at http://localhost:3000/rails/mailers/notification
 class NotificationPreview < ActionMailer::Preview
   def pinboard_new_post
     NotificationService::NotificationMailer.notification(
@@ -65,14 +65,28 @@ class NotificationPreview < ActionMailer::Preview
     )
   end
 
-  def news_announcement
+  def newsletter
+    title = 'Find your next course'
+    image = Xikolo::S3.bucket_for(:news).object('news/seeds/mascot.png')
+    markdown = <<~MARKDOWN
+      ![](#{image.public_url})
+
+      Whether you have ten minutes or a full afternoon, you can learn at your own pace.
+
+      [Browse the course catalog](#{Xikolo.base_url.join('courses')})
+    MARKDOWN
+
+    disable_url = Xikolo.base_url.join('notification_user_settings/disable')
     NotificationService::NotificationMailer.notification(
       receiver,
       'news.announcement',
       {
-        text: 'News',
-        course_title: 'Course title',
-        site_name: 'Site name',
+        subject: title,
+        title: {'en' => title},
+        text: {'en' => markdown},
+        test: true,
+        disable_link_local: "#{disable_url}?key=announcement&hash=preview",
+        disable_link_global: "#{disable_url}?key=global&hash=preview",
       }
     )
   end

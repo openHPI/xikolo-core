@@ -10,6 +10,7 @@ describe 'Pinboard: Course subscriptions trigger notifications', type: :system d
   it 'receives notification email for new topic after subscribing to course' do
     sign_in(user:)
     enroll_in(course)
+    visit course_path(course)
 
     click_on 'Forum'
     click_on 'Follow discussion forum'
@@ -20,6 +21,7 @@ describe 'Pinboard: Course subscriptions trigger notifications', type: :system d
 
     sign_in(user: other_user)
     enroll_in(course)
+    visit course_path(course)
 
     click_on 'Forum'
     click_on 'Start a new topic'
@@ -42,6 +44,7 @@ describe 'Pinboard: Course subscriptions trigger notifications', type: :system d
   it 'does not receive notification after unsubscribing from course' do
     sign_in(user:)
     enroll_in(course)
+    visit course_path(course)
 
     click_on 'Forum'
     click_on 'Follow discussion forum'
@@ -54,6 +57,7 @@ describe 'Pinboard: Course subscriptions trigger notifications', type: :system d
 
     sign_in(user: other_user)
     enroll_in(course)
+    visit course_path(course)
 
     click_on 'Forum'
     click_on 'Start a new topic'

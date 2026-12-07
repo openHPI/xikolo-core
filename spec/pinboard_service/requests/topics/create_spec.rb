@@ -87,16 +87,10 @@ RSpec.describe 'Topics: Create', type: :request do
 
   context 'with an item_id' do
     let(:payload) { super().merge(item_id:) }
-    let(:item_id) { generate(:item_id) }
-    let(:section_id) { generate(:section_id) }
-
-    before do
-      Stub.request(
-        :course, :get, "/items/#{item_id}"
-      ).to_return Stub.json({
-        section_id:,
-      })
-    end
+    let(:item) { create(:item) }
+    let(:course_id) { item.course_id }
+    let(:item_id) { item.id }
+    let(:section_id) { item.section_id }
 
     it 'creates two new implicit tag, one each for section and item' do
       expect { creation }.to change(PinboardService::ImplicitTag, :count).from(0).to(2)
@@ -122,16 +116,10 @@ RSpec.describe 'Topics: Create', type: :request do
         item_id:
       )
     end
-    let(:item_id) { generate(:item_id) }
-    let(:section_id) { generate(:section_id) }
-
-    before do
-      Stub.request(
-        :course, :get, "/items/#{item_id}"
-      ).to_return Stub.json({
-        section_id:,
-      })
-    end
+    let(:item) { create(:item) }
+    let(:course_id) { item.course_id }
+    let(:item_id) { item.id }
+    let(:section_id) { item.section_id }
 
     it 'creates explicit and implicit tags correctly' do
       creation

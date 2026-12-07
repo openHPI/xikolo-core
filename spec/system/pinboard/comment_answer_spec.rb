@@ -20,6 +20,7 @@ describe 'Pinboard: Commenting an answer in a topic', type: :system do
     visit '/'
     sign_in(user: student)
     enroll_in(course)
+    visit course_path(course)
     click_on 'Forum'
     click_on question.title
   end

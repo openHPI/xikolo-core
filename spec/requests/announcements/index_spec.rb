@@ -5,68 +5,53 @@ require 'spec_helper'
 RSpec.describe 'Posts: Index', type: :request do
   subject(:get_posts) { get '/news' }
 
-  let(:posts_stub) do
-    Stub.request(
-      :news, :get, '/posts',
-      query: hash_including(language: 'en')
-    ).to_return Stub.json([])
-  end
-
   before do
-    posts_stub
+    create_post('Public announcement', publish_at: 2.days.ago)
+    create_post('Restricted announcement', publish_at: 2.days.ago, audience: 'xikolo.affiliated')
+    create_post('Scheduled announcement', publish_at: 2.days.from_now)
   end
 
-  context 'for anonymous user' do
-    it 'shows the announcements page' do
+  def create_post(title, **attributes)
+    news = create(:'news_service/news', :global, translations: false, **attributes)
+    news.translations.create!(locale: 'en', title:, text: title)
+  end
+
+  context 'for an anonymous user' do
+    it 'shows only the published public announcement' do
       get_posts
+
       expect(response).to be_successful
-    end
-
-    it 'requests all published, non-restricted announcements only' do
-      get_posts
-      expect(
-        posts_stub.with(
-          query: {published: 'true', language: 'en'}
-        )
-      ).to have_been_requested.once
+      expect(response.body).to include('Public announcement')
+      expect(response.body).not_to include('Restricted announcement', 'Scheduled announcement')
     end
   end
 
-  context 'for logged-in user' do
-    before { sign_in(user:) }
-
+  context 'for a logged-in user' do
     let(:user) { create(:'account_service/user') }
 
-    it 'shows the announcements page' do
+    before do
+      group = create(:'account_service/group', name: 'xikolo.affiliated')
+      create(:'account_service/membership', group:, user:)
+      sign_in(user:)
+    end
+
+    it 'also shows published announcements for their group' do
       get_posts
+
       expect(response).to be_successful
+      expect(response.body).to include('Public announcement', 'Restricted announcement')
+      expect(response.body).not_to include('Scheduled announcement')
     end
+  end
 
-    it 'requests all published, user-restricted announcements only' do
+  context 'for an administrator' do
+    before { sign_in(user: create(:'account_service/user', :admin)) }
+
+    it 'shows public, restricted, and scheduled announcements' do
       get_posts
-      expect(
-        posts_stub.with(
-          query: {published: 'true', user_id: user.id, language: 'en'}
-        )
-      ).to have_been_requested.once
-    end
 
-    context 'with permission to see all announcements' do
-      let(:user) { create(:'account_service/user', :admin) }
-
-      it 'shows the announcements page' do
-        get_posts
-        expect(response).to be_successful
-      end
-
-      it 'requests all announcements (including unpublished and restricted)' do
-        get_posts
-        expect(
-          posts_stub.with(
-            query: {published: 'false', user_id: user.id, language: 'en'}
-          )
-        ).to have_been_requested.once
-      end
+      expect(response).to be_successful
+      expect(response.body).to include('Public announcement', 'Restricted announcement', 'Scheduled announcement')
     end
   end
 end

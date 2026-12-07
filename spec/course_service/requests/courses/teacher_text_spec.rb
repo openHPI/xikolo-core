@@ -8,11 +8,6 @@ describe 'Course\'s teacher text', type: :request do
   let(:teachers) { create_list(:'course_service/teacher', 5).shuffle }
   let(:course_params) { {teacher_ids: teachers.map(&:id)} }
 
-  before do
-    stub_request(:get, %r{\Ahttp://richtext.xikolo.tld/rich_texts/[-0-9a-f]+\z})
-      .and_return(Stub.json({markup: 'Empty'}))
-  end
-
   describe '#show' do
     subject { api.rel(:course).get({id: course.id}).value['teacher_text'] }
 

@@ -43,6 +43,7 @@ describe 'Pinboard: Deleting a topic in a forum', type: :system do
     before do
       sign_in(user: student)
       enroll_in(course)
+      visit course_path(course)
     end
 
     it 'does not allow deleting the topic' do
@@ -62,6 +63,7 @@ describe 'Pinboard: Deleting a topic in a forum', type: :system do
     it 'does not show the deleted topic in the forum' do
       sign_in(user: student)
       enroll_in(course)
+      visit course_path(course)
       click_on 'Forum'
 
       expect(page).to have_text('Sorry, nothing here yet.')

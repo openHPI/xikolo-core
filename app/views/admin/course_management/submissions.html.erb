@@ -142,7 +142,7 @@
                   <%= button_tag t(:'quiz_submission.add_fudge_points'), type: 'button', class: 'btn btn-link', data: {submission: submission.id, action: 'submissions#showFudge'} %>
                 <% end %>
               <% end %>
-              <% if current_user.allowed?('quiz.submission.manage') && submission.snapshot_id && submission.question_count == 0 %>
+              <% if current_user.allowed?('quiz.submission.manage') && submission.quiz_submission_snapshot&.recoverable? %>
                 <% c.with_action do %>
                   <%= link_to t(:'admin.course_management.submissions.convert_manually'), convert_submission_path(submission_id: submission.id, snapshot_id: submission.snapshot_id), method: :post, class: 'bs-a' %>
                 <% end %>

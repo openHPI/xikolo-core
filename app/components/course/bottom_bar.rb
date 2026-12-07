@@ -13,6 +13,12 @@ module Course
       @primary_action_content = primary_action&.to_s
     end
 
+    def primary_action_classes
+      return 'ml-auto justify-end' if navigation_content.blank?
+
+      navigation.next? ? 'col-start-2 justify-center' : 'col-start-3 justify-end'
+    end
+
     def render?
       navigation_content.present? || primary_action_content.present?
     end

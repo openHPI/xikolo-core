@@ -19,11 +19,6 @@ describe 'Delete a course', type: :system do
       click_on 'Yes, sure'
     end
 
-    pending 'CourseService::Course::Destroy calls destroy_context!' \
-            'that is not implimented in account_service.' \
-            'Destruction will work in production with a silent failure in ' \
-            'the context destruction.'
-
     expect(page).to have_text('The course has been deleted.')
     expect(page).to have_current_path(admin_courses_path)
     expect(page).to have_text('All Learning Units')

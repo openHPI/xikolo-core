@@ -1,0 +1,37 @@
+<% content_for :main_background do %>
+  <%= render 'account/shared/background' %>
+<% end %>
+
+<div class="flex justify-center px-4 py-8 md:py-16">
+  <div class="x-card bg-base-100 w-full max-w-170">
+    <div class="x-card-body">
+      <h1 class="x-card-title text-xl font-medium sm:text-3xl">
+        <%= t(:'account.birth_dates.show.title') %>
+      </h1>
+
+      <p class="text-base"><%= t(:'account.birth_dates.show.text') %></p>
+
+      <%= form_with model: @birth_date,
+            scope: :birth_date,
+            url: account_birth_date_path,
+            method: :put,
+            class: 'flex flex-col gap-2',
+            data: {
+              controller: 'guardian-consent',
+              guardian_consent_age_of_consent_value: AccountService::AgeOfConsent::YEARS,
+            } do |f| %>
+        <fieldset class="x-fieldset">
+          <%= render 'account/shared/birth_date_field', f: %>
+
+          <% if @birth_date.errors[:born_at].any? %>
+            <p class="text-error"><%= @birth_date.errors[:born_at].to_sentence %></p>
+          <% end %>
+        </fieldset>
+
+        <%= render 'account/shared/guardian_consent_field', f: %>
+
+        <%= f.submit t(:'account.birth_dates.show.submit'), id: 'submit', class: 'x-btn x-btn-primary font-semibold rounded-2xl w-full shadow-none mt-4' %>
+      <% end %>
+    </div>
+  </div>
+</div>

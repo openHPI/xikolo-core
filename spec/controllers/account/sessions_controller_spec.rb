@@ -5,9 +5,6 @@ require 'spec_helper'
 describe Account::SessionsController, type: :controller do
   let(:valid_email) { 'p3k@example.de' }
   let(:valid_password) { 'PASSmaster3000' }
-  let(:valid_user_id) { SecureRandom.uuid }
-  let(:valid_session_id) { SecureRandom.uuid }
-  let(:valid_user_agent) { 'Chrome32/MacOS' }
   let(:connect_auth_id) { SecureRandom.uuid }
 
   describe '#new' do
@@ -40,16 +37,12 @@ describe Account::SessionsController, type: :controller do
     end
 
     context 'with an authorization' do
-      let(:auth_id) { SecureRandom.uuid }
       let(:saml_uid) { SecureRandom.uuid }
-      let(:authorization_resource) do
-        attributes_for(:'account_service/authorization', id: auth_id, user_id: nil, expires_at: Time.zone.now.iso8601)
-      end
+      let(:authorization_user) { nil }
 
       before do
         session[:saml_uid] = saml_uid
-        Stub.request(:account, :get, '/authorizations', query: {uid: saml_uid})
-          .to_return Stub.json([authorization_resource])
+        create(:'account_service/authorization', provider: 'saml', uid: saml_uid, user: authorization_user)
       end
 
       it 'renders the authorization connection template' do
@@ -60,10 +53,7 @@ describe Account::SessionsController, type: :controller do
       context 'when the authorization is already connected to an account' do
         # When there is an active not-anonymous session, a redirect would already have happened.
         # If the authorization is already connected to an account, this might be a forgery attempt.
-        let(:authorization_resource) do
-          attributes_for(:'account_service/authorization', id: auth_id, user_id: SecureRandom.uuid,
-            expires_at: Time.zone.now.iso8601)
-        end
+        let(:authorization_user) { create(:'account_service/user') }
 
         it 'renders the login form' do
           action.call
@@ -109,21 +99,14 @@ describe Account::SessionsController, type: :controller do
     let(:params) { {} }
 
     context 'with valid credentials' do
-      let!(:session_req) do
-        Stub.request(
-          :account, :post, '/sessions',
-          body: hash_including(ident: valid_email, password: valid_password)
-        ).to_return Stub.json({
-          id: valid_session_id,
-          user_id: valid_user_id,
-          user_agent: valid_user_agent,
-        })
-      end
+      let(:user) { create(:'account_service/user', password: valid_password) }
       let(:params) { {login: {email: valid_email, password: valid_password}} }
 
-      it 'requests backend' do
-        action.call
-        expect(session_req).to have_been_requested
+      before { user.primary_email.update!(address: valid_email) }
+
+      it 'creates a session for the user' do
+        expect { action.call }.to change { user.sessions.count }.by(1)
+        expect(user.sessions.exists?(session[:id])).to be(true)
       end
 
       it 'redirects to dashboard' do
@@ -132,24 +115,13 @@ describe Account::SessionsController, type: :controller do
       end
 
       context 'with connect_auth_id' do
-        let!(:auth_req) do
-          Stub.request(
-            :account, :get, "/authorizations/#{connect_auth_id}"
-          ).to_return Stub.json({id: connect_auth_id})
-        end
-        let!(:auth_update_req) do
-          Stub.request(
-            :account, :put, "/authorizations/#{connect_auth_id}",
-            body: hash_including(user_id: valid_user_id)
-          ).to_return Stub.json({id: connect_auth_id})
-        end
+        let(:authorization) { create(:'account_service/authorization', provider: 'saml', user: nil, info: authorization_info) }
+        let(:authorization_info) { {} }
+        let(:connect_auth_id) { authorization.id }
         let(:params) { {login: {email: valid_email, password: valid_password, connect_auth_id:}} }
 
-        it 'requests backend' do
-          action.call
-          expect(session_req).to have_been_requested
-          expect(auth_req).to have_been_requested
-          expect(auth_update_req).to have_been_requested
+        it 'connects the authorization to the signed-in account' do
+          expect { action.call }.to change { authorization.reload.user }.from(nil).to(user)
         end
 
         it 'redirects to dashboard' do
@@ -162,35 +134,12 @@ describe Account::SessionsController, type: :controller do
           expect(flash[:success].first).to match(/You can login to (.*) using your (.*) account from now./)
         end
 
-        context 'with old account existing' do
-          let!(:auth_req) do
-            Stub.request(
-              :account, :get, "/authorizations/#{connect_auth_id}"
-            ).to_return Stub.json({id: connect_auth_id, info: {email: old_email}, provider: 'saml'})
-          end
-          let(:update_answer) do
-            {
-              body: {
-                id: connect_auth_id,
-                errors: {provider: ['email_already_used_for_another_account']},
-              }.to_json,
-              status: 422,
-              headers: {'Content-Type' => 'application/json'},
-            }
-          end
-          let!(:auth_update_req) do
-            Stub.request(
-              :account, :put, "/authorizations/#{connect_auth_id}",
-              body: hash_including(user_id: valid_user_id)
-            ).to_return(update_answer)
-          end
-          let(:old_email) { 'p3k@example.com' }
+        context 'when the authorization email belongs to another account' do
+          let(:old_user) { create(:'account_service/user') }
+          let(:authorization_info) { {email: old_user.email} }
 
-          it 'requests backend' do
-            action.call
-            expect(session_req).to have_been_requested
-            expect(auth_req).to have_been_requested
-            expect(auth_update_req).to have_been_requested
+          it 'leaves the authorization disconnected' do
+            expect { action.call }.not_to change { authorization.reload.user_id }.from(nil)
           end
 
           it 'redirects to dashboard' do
@@ -212,7 +161,6 @@ describe Account::SessionsController, type: :controller do
 
         it 'redirects to profile' do
           action.call
-          expect(session_req).to have_been_requested
           expect(response).to redirect_to profile_path
         end
 
@@ -252,20 +200,10 @@ describe Account::SessionsController, type: :controller do
     end
 
     context 'with invalid credentials' do
-      let!(:session_req) do
-        Stub.request(
-          :account, :post, '/sessions',
-          body: hash_including(ident: 'no_user@example.de', password: valid_password)
-        ).to_return Stub.json(
-          {errors: {ident: ['invalid_credentials']}},
-          status: 422
-        )
-      end
       let(:params) { {login: {email: 'no_user@example.de', password: valid_password}} }
 
-      it 'requests backend' do
-        action.call
-        expect(session_req).to have_been_requested
+      it 'does not create a session' do
+        expect { action.call }.not_to change(AccountService::Session, :count)
       end
 
       it 'displays an error message' do
@@ -292,11 +230,6 @@ describe Account::SessionsController, type: :controller do
           expect(response).to redirect_to 'http://test.host/sessions/new'
         end
 
-        it 'requests backend' do
-          action.call
-          expect(session_req).to have_been_requested
-        end
-
         it 'displays an error message' do
           action.call
           expect(flash[:error].first).to eq I18n.t(:'flash.error.invalid_credentials')
@@ -320,22 +253,11 @@ describe Account::SessionsController, type: :controller do
       end
     end
 
-    context 'with service error' do
-      let!(:session_req) do
-        Stub.request(
-          :account, :post, '/sessions',
-          body: hash_including(ident: 'user@example.de', password: valid_password)
-        ).to_return Stub.json(
-          {errors: {ident: ['invalid_digest']}},
-          status: 422
-        )
-      end
-      let(:params) { {login: {email: 'user@example.de', password: valid_password}} }
+    context 'when the stored password hash is invalid' do
+      let(:user) { create(:'account_service/user') }
+      let(:params) { {login: {email: user.email, password: valid_password}} }
 
-      it 'requests account service' do
-        action.call
-        expect(session_req).to have_been_requested
-      end
+      before { user.update!(password_digest: 'invalid hash') }
 
       it 'displays an error message' do
         action.call
@@ -348,41 +270,9 @@ describe Account::SessionsController, type: :controller do
       end
     end
 
-    context 'with unconfirmed user rejection' do
-      let!(:session_request) do
-        Stub.request(:account, :post, '/sessions', body: {
-          id: nil,
-            ident: 'user@example.de',
-            user_id: nil,
-            password: valid_password,
-            user_agent: nil,
-        }).and_return Stub.json({
-          errors: {ident: ['unconfirmed_user']},
-        }, status: 422)
-      end
-      let(:params) do
-        {
-          login: {
-            email: 'user@example.de',
-            password: valid_password,
-          },
-        }
-      end
-      let(:user_id) { 'c7859058-d443-4fd3-871f-108d85c3d9ce' }
-      let(:email_id) { 'e89d7bb2-4658-4a88-836d-fc459d65d34b' }
-
-      before do
-        Stub.request(:account, :get, '/emails/user@example.de')
-          .to_return Stub.json({
-            id: email_id,
-            user_id:,
-          })
-      end
-
-      it 'requests account service' do
-        action.call
-        expect(session_request).to have_been_requested
-      end
+    context 'when the user has not confirmed their email' do
+      let(:user) { create(:'account_service/user', :unconfirmed, password: valid_password) }
+      let(:params) { {login: {email: user.primary_email.address, password: valid_password}} }
 
       it 'displays an error message' do
         action.call
@@ -415,6 +305,20 @@ describe Account::SessionsController, type: :controller do
         action.call
 
         expect(flash[:error].first).to eq 'Something broke while we tried to log you in. Please try again later or contact the helpdesk.'
+      end
+    end
+
+    context 'with a deleted authorization to connect' do
+      let(:params) { {login: {authorization: SecureRandom.uuid, autocreate: true}} }
+
+      it 'redirects to the login page' do
+        action.call
+        expect(response).to redirect_to new_session_path
+      end
+
+      it 'displays an error message' do
+        action.call
+        expect(flash[:error].first).to eq I18n.t(:'flash.error.generic')
       end
     end
   end
@@ -502,166 +406,89 @@ describe Account::SessionsController, type: :controller do
       }
     end
 
-    before do
-      request.env['omniauth.auth'] = auth
+    let(:user) { create(:'account_service/user') }
 
-      Stub.request(:account, :post, '/authorizations')
-        .to_return authorization_response
+    before { request.env['omniauth.auth'] = auth }
+
+    context 'when the authorization is already connected' do
+      before { create(:'account_service/authorization', provider: 'saml', uid: auth[:uid], user:) }
+
+      it 'redirects to the dashboard and creates a session' do
+        expect { action.call }.to change { user.sessions.count }.by(1)
+        expect(response).to redirect_to dashboard_path
+      end
+
+      context 'with a stored redirect' do
+        before { cookies.signed['stored_location'] = '/abc' }
+
+        it 'redirects to the stored location' do
+          expect(action.call).to redirect_to('/abc')
+        end
+      end
     end
 
-    context 'with authorization' do
-      let(:authorization_response) { Stub.json({id: connect_auth_id, user_id: 2}) }
-      let!(:session_req) do
-        Stub.request(:account, :post, '/sessions')
-          .to_return Stub.json({id: 1001, user_id: 2})
+    context 'when a connected authorization reports an email belonging to another account' do
+      let(:other_user) { create(:'account_service/user') }
+      let(:auth) { super().merge(info: {email: other_user.email}) }
+
+      before { create(:'account_service/authorization', provider: 'saml', uid: auth[:uid], user:) }
+
+      it 'returns to the login page with an error' do
+        expect { action.call }.not_to change(AccountService::Session, :count)
+        expect(response).to redirect_to new_session_url
+        expect(flash[:error]).to include I18n.t(:'flash.error.generic')
+      end
+    end
+
+    context 'when the authorization email matches an existing account' do
+      let(:auth) { super().merge(info: {email: user.email}) }
+
+      it 'connects the authorization and signs in' do
+        expect { action.call }.to change { user.sessions.count }.by(1)
+        expect(user.authorizations.sole.uid).to eq(auth[:uid])
+        expect(response).to redirect_to dashboard_path
+        expect(flash[:success].first).to match(/You can login to (.*) using your (.*) account from now./)
+      end
+    end
+
+    context 'when the authorization does not belong to an existing account' do
+      it 'redirects to the login page' do
+        action.call
+
+        expect(response).to redirect_to new_session_url
+        expect(AccountService::Authorization.find_by!(uid: auth[:uid]).user).to be_nil
       end
 
-      it 'redirects to dashboard' do
-        expect(action.call).to redirect_to dashboard_path
-      end
+      context 'when the user is already signed in' do
+        before { sign_in(user:) }
 
-      context 'with new authorization' do
-        let(:authorization_response) do
-          {
-            body: {
-              id: connect_auth_id,
-              user_id: nil,
-            }.to_json,
-            status: 201,
-            headers: {'Content-Type' => 'application/json'},
-          }
-        end
-
-        it 'redirects to dashboard' do
-          expect(action.call).to redirect_to dashboard_path
-        end
-
-        it 'requests backend' do
+        it 'connects the authorization to the current user and redirects to the profile' do
           action.call
-          expect(session_req).to have_been_requested
-        end
 
-        it 'displays a success message' do
-          action.call
+          expect(user.authorizations.sole.uid).to eq(auth[:uid])
+          expect(response).to redirect_to profile_path
           expect(flash[:success].first).to match(/You can login to (.*) using your (.*) account from now./)
         end
 
-        context 'with being logged in and old account existing' do
-          let(:old_email) { 'p3k@example.com' }
-          let(:update_answer) do
-            {
-              body: {
-                id: connect_auth_id,
-                errors: {provider: ['email_already_used_for_another_account']},
-              }.to_json,
-              status: 422,
-              headers: {'Content-Type' => 'application/json'},
-            }
-          end
-          let!(:auth_update_req) do
-            Stub.request(
-              :account, :put, "/authorizations/#{connect_auth_id}",
-              body: hash_including(user_id: valid_user_id)
-            ).to_return(update_answer)
-          end
+        context 'with a stored redirect' do
+          before { cookies.signed['stored_location'] = '/abc' }
 
-          before do
-            user = create(:'account_service/user', id: valid_user_id)
-            user.primary_email.update!(address: valid_email)
-            sign_in user: user
-            Stub.request(:account, :post, '/sessions')
-              .to_return Stub.json({authorization_id: 1})
+          it 'redirects to the stored location' do
+            expect(action.call).to redirect_to('/abc')
           end
+        end
 
-          it 'requests backend' do
+        context 'when the authorization email belongs to an unconfirmed account' do
+          let(:other_user) { create(:'account_service/user', :unconfirmed) }
+          let(:auth) { super().merge(info: {email: other_user.primary_email.address}) }
+
+          it 'leaves the authorization disconnected and reports the email conflict' do
             action.call
-            expect(session_req).to have_been_requested
-            expect(auth_update_req).to have_been_requested
-          end
 
-          it 'redirects to dashboard' do
-            action.call
+            expect(AccountService::Authorization.find_by!(uid: auth[:uid]).user).to be_nil
             expect(response).to redirect_to dashboard_path
-          end
-
-          it 'displays an error message' do
-            action.call
             expect(flash[:error]).to include I18n.t(:'flash.error.enterprise_login_already_assigned',
               site_name: Xikolo.config.site_name)
-          end
-        end
-      end
-
-      context 'with redirect cookie' do
-        before do
-          cookies.signed['stored_location'] = '/abc'
-        end
-
-        it 'redirects to stored location' do
-          action.call
-          expect(response).to redirect_to('/abc')
-        end
-
-        context 'with new authorization' do
-          let(:authorization_response) { Stub.json({id: 1, user_id: 2}, status: :created) }
-
-          it 'redirects to stored location' do
-            action.call
-            expect(response).to redirect_to('/abc')
-          end
-        end
-      end
-    end
-
-    context 'without authorization' do
-      let(:user_id) { '3c0e0dac-deb5-4b36-a060-ae02f15cfed1' }
-      let(:authorization_response) { Stub.json({id: 1}) }
-      let!(:session_req) do
-        Stub.request(:account, :post, '/sessions').to_return Stub.json({id: 1001})
-      end
-      let!(:auth_update_req) do
-        Stub.request(
-          :account, :put, '/authorizations/1',
-          body: hash_including(user_id:)
-        ).to_return Stub.json({id: 1})
-      end
-
-      it 'redirects to login page' do
-        action.call
-        expect(response).to redirect_to 'http://test.host/sessions/new'
-      end
-
-      context 'with being logged in' do
-        before do
-          user = create(:'account_service/user', id: user_id)
-          user.primary_email.update!(address: valid_email)
-          sign_in user: user
-        end
-
-        it 'redirects to profile' do
-          action.call
-          expect(response).to redirect_to profile_path
-        end
-
-        it 'displays a success message' do
-          action.call
-          expect(flash[:success].first).to match(/You can login to (.*) using your (.*) account from now./)
-        end
-
-        it 'requests backend' do
-          action.call
-          expect(session_req).to have_been_requested
-          expect(auth_update_req).to have_been_requested
-        end
-
-        context 'with redirect cookie' do
-          before do
-            cookies.signed['stored_location'] = '/abc'
-          end
-
-          it 'redirects to stored location' do
-            action.call
-            expect(response).to redirect_to('/abc')
           end
         end
       end

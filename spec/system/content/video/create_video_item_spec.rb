@@ -102,6 +102,7 @@ describe 'Content: Create video item', type: :system do
     end
 
     it 'shows download cards for all content' do
+      visit course_path(course)
       within '[data-testid="course-details-card"]' do
         click_on 'Continue course'
       end

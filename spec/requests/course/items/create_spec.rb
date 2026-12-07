@@ -9,7 +9,7 @@ describe 'Course: Items: Create', type: :request do
   end
 
   let(:course) { create(:course, course_code: 'example') }
-  let(:section) { build(:'course:section', course_id: course['id']) }
+  let(:section) { create(:section, course:) }
   let(:params) { {} }
 
   context 'for anonymous user' do
@@ -21,40 +21,12 @@ describe 'Course: Items: Create', type: :request do
 
   context 'for logged-in user' do
     let(:user) { create(:'account_service/user') }
-    let(:user_id) { user.id }
     let(:permissions) { %w[course.content.access course.content.edit] }
-    let(:content_id) { SecureRandom.uuid }
-    # The tags_create_stub is needed for successful item creation and actually
-    # loaded in before actions for scenarios requiring it.
-    # The tagged item's id is no longer known ahead of time: item creation
-    # persists a `CourseService::Item` locally and lets the database
-    # generate its id, rather than echoing back an id chosen by the test.
-    let(:tags_create_stub) do
-      Stub.request(
-        :pinboard, :post, '/implicit_tags',
-        body: hash_including(course_id: course['id'])
-      ).to_return Stub.response(status: 201)
-    end
 
     before do
       sign_in(user:)
       role = create(:'account_service/role', permissions:)
       create(:'account_service/grant', principal: user, role:)
-
-      # Item creation persists a `CourseService::Item` locally, which requires
-      # a real `CourseService::Section` to exist for the `belongs_to :section`
-      # association, in addition to the HTTP-stubbed section resource used
-      # throughout this spec for the (still remote) section/course context.
-      create('course_service/section', id: section['id'], course_id: course['id'])
-
-      Stub.request(
-        :course, :get, '/enrollments',
-        query: {course_id: course['id'], user_id:}
-      ).to_return Stub.json([])
-      Stub.request(
-        :course, :get, '/items',
-        query: hash_including(section_id: section['id'])
-      ).to_return Stub.json([])
     end
 
     context 'with insufficient content editor permissions' do
@@ -63,53 +35,6 @@ describe 'Course: Items: Create', type: :request do
       it 'redirects to root' do
         create_item
         expect(response).to redirect_to '/'
-      end
-    end
-
-    shared_examples 'properly created content and item resources' do
-      before { tags_create_stub }
-
-      it 'creates the item and its content resource' do
-        create_item
-
-        expect(content_create_stub).to have_been_requested.once
-        expect(item_create_stub).to have_been_requested.once
-        expect(content_delete_stub).not_to have_been_requested
-
-        expect(tags_create_stub).to have_been_requested.once
-
-        expect(response).to redirect_to "/learn/#{course['course_code']}/sections"
-      end
-    end
-
-    shared_examples 'failing content resource creation' do
-      it 're-renders the creation form' do
-        create_item
-
-        expect(content_create_stub).to have_been_requested
-        expect(item_create_stub).not_to have_been_requested
-
-        expect(response).to render_template :new
-      end
-    end
-
-    shared_examples 'failing item resource creation' do
-      context 'with error while persisting the item resource' do
-        let(:params) do
-          original = super()
-          original.merge(xikolo_course_item: original[:xikolo_course_item].merge(title: ''))
-        end
-
-        it 'rolls back' do
-          expect { create_item }.not_to change(CourseService::Item, :count)
-
-          expect(content_create_stub).to have_been_requested.once
-          expect(content_delete_stub).to have_been_requested.once
-
-          expect(response).to have_http_status(:unprocessable_content)
-          expect(response).to render_template :new
-          expect(flash[:error]).to be_present
-        end
       end
     end
 
@@ -127,32 +52,13 @@ describe 'Course: Items: Create', type: :request do
           richtext: richtext_params,
         }
       end
-      let(:item_create_stub) do
-        Stub.request(
-          :course, :post, '/items',
-          body: hash_including(
-            params[:xikolo_course_item].merge(
-              section_id: section['id']
-            )
-          )
-        ).to_return Stub.json({id: item['id']}, status: 201)
-      end
-      let(:content_delete_stub) do
-        Stub.request(:course, :delete, "/richtexts/#{content_id}")
-          .to_return Stub.response(status: 200)
-      end
-
-      before do
-        tags_create_stub
-        item_create_stub
-      end
 
       context 'with valid params' do
         it 'creates the item and its content resource' do
           expect { create_item }
             .to change(CourseService::Richtext, :count).from(0).to(1)
             .and change(CourseService::Item, :count).from(0).to(1)
-          expect(tags_create_stub).to have_been_requested.once
+          expect(PinboardService::ImplicitTag.exists?(course_id: course.id, name: CourseService::Item.last.id)).to be true
           expect(response).to redirect_to "/learn/#{course['course_code']}/sections"
         end
       end
@@ -182,7 +88,7 @@ describe 'Course: Items: Create', type: :request do
 
           it 're-renders the creation form and displays an error message for the file upload' do
             expect { create_item }.not_to change(CourseService::Richtext, :count)
-            expect(item_create_stub).not_to have_been_requested
+            expect(course.items).to be_empty
             expect(response).to render_template(:new)
             expect(response.body).to have_css('.has-error', text: 'Your file upload has been rejected due to policy violations.')
             expect(flash[:error]).to include('Something went wrong while creating this item.')
@@ -195,7 +101,7 @@ describe 'Course: Items: Create', type: :request do
 
           it 're-renders the creation form' do
             expect { create_item }.not_to change(CourseService::Richtext, :count)
-            expect(item_create_stub).not_to have_been_requested
+            expect(course.items).to be_empty
             expect(response).to render_template(:new)
             expect(response.body).to have_css('.has-error', text: "The text can't be blank.")
             expect(flash[:error]).to include('Something went wrong while creating this item.')
@@ -222,21 +128,6 @@ describe 'Course: Items: Create', type: :request do
           },
         }.merge(video_params)
       end
-      let(:item_create_stub) do
-        Stub.request(
-          :course, :post, '/items',
-          body: hash_including(
-            params[:xikolo_course_item].merge(
-              section_id: section['id']
-            )
-          )
-        ).to_return Stub.json({id: item['id']}, status: 201)
-      end
-
-      before do
-        item_create_stub
-        tags_create_stub
-      end
 
       it 'creates the video item' do
         expect { create_item }
@@ -258,7 +149,7 @@ describe 'Course: Items: Create', type: :request do
 
         it 're-renders the creation form' do
           expect { create_item }.not_to change(Video::Video, :count).from(0)
-          expect(item_create_stub).not_to have_been_requested
+          expect(course.items).to be_empty
           expect(response).to render_template :new
           expect(response.body).to include 'We found some errors. Please review your form input.'
           expect(response.body).to have_css('.has-error', text: 'At least one of these streams is required. Please add a pip, a lecturer or a slides stream')
@@ -290,7 +181,7 @@ describe 'Course: Items: Create', type: :request do
 
           it 're-renders the creation form' do
             expect { create_item }.not_to change(Video::Video, :count).from(0)
-            expect(item_create_stub).not_to have_been_requested
+            expect(course.items).to be_empty
             expect(response).to render_template :new
             expect(response.body).to include 'We found some errors. Please review your form input.'
             expect(response.body).to have_css('.has-error', text: 'Your file upload has been rejected due to policy violations.')
@@ -343,7 +234,7 @@ describe 'Course: Items: Create', type: :request do
 
           it 're-renders the creation form' do
             expect { create_item }.not_to change(Video::Video, :count).from(0)
-            expect(item_create_stub).not_to have_been_requested
+            expect(course.items).to be_empty
             expect(response).to render_template :new
             expect(response.body).to include 'We found some errors. Please review your form input.'
             expect(response.body).to have_css('.has-error', text: 'Your file upload could not be stored.')
@@ -431,79 +322,58 @@ describe 'Course: Items: Create', type: :request do
     end
 
     context 'for quiz items' do
-      let(:item) do
-        build(:'course:item', content_type: 'QuizService::Quiz', open_mode: false)
-      end
+      let(:title) { 'Quiz item' }
+      let(:time_limit_seconds) { 600 }
       let(:params) do
         {
           xikolo_course_item: {
-            title: item['title'],
-            content_type: item['content_type'],
+            title:,
+            content_type: 'QuizService::Quiz',
             exercise_type: 'selftest',
           },
           xikolo_quiz_quiz: {
             instructions: 'These are the quiz instructions.',
+            allowed_attempts: 1,
+            time_limit_seconds:,
           },
         }
       end
-      let(:content_create_stub) do
-        Stub.request(
-          :quiz, :post, '/quizzes',
-          body: hash_including(params[:xikolo_quiz_quiz])
-        ).to_return Stub.json({id: content_id}, status: 201)
-      end
-      let(:item_create_stub) do
-        Stub.request(
-          :course, :post, '/items',
-          body: hash_including(
-            params[:xikolo_course_item].merge(
-              content_id:,
-              section_id: section['id']
-            )
-          )
-        ).to_return Stub.json({id: item['id']}, status: 201)
-      end
-      let(:content_delete_stub) do
-        Stub.request(:quiz, :delete, "/quizzes/#{content_id}")
-          .to_return Stub.response(status: 200)
+
+      it 'creates the quiz and item and redirects to the item editor' do
+        expect { create_item }
+          .to change(QuizService::Quiz, :count).by(1)
+          .and change(CourseService::Item, :count).by(1)
+
+        item = section.items.sole
+        expect(item.content).to have_attributes(instructions: 'These are the quiz instructions.', time_limit_seconds: 600)
+        expect(PinboardService::ImplicitTag.exists?(course_id: course.id, name: item.id)).to be true
+        expect(response).to redirect_to(
+          edit_course_section_item_path(course_id: course.course_code, section_id: section.id, id: item.id)
+        )
       end
 
-      before do
-        content_create_stub
-        item_create_stub
-        content_delete_stub
-      end
+      context 'with an invalid quiz time limit' do
+        let(:time_limit_seconds) { 0 }
 
-      context 'properly created content and item resources' do
-        before { tags_create_stub }
-
-        it 'creates the item and its content resource and properly adjusts the redirect' do
-          expect { create_item }.to change(CourseService::Item, :count).from(0).to(1)
-
-          expect(content_create_stub).to have_been_requested.once
-          expect(content_delete_stub).not_to have_been_requested
-
-          expect(tags_create_stub).to have_been_requested.once
-
-          # The redirect path is modified for quiz items
-          expect(response).to redirect_to(
-            "/learn/#{course['course_code']}/sections/#{section['id']}/items/#{CourseService::Item.last.id}/edit"
-          )
+        it 're-renders the form without saving an item or a quiz' do
+          expect { create_item }.not_to change(QuizService::Quiz, :count)
+          expect(section.items).to be_empty
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(response).to render_template(:new)
         end
       end
 
-      context 'with error while persisting the content resource' do
-        let(:content_create_stub) do
-          Stub.request(
-            :quiz, :post, '/quizzes',
-            body: hash_including(params[:xikolo_quiz_quiz])
-          ).to_return Stub.json({errors: {base: ['invalid']}}, status: 422)
+      context 'with an invalid item title' do
+        let(:title) { '' }
+
+        it 'removes the newly created quiz and re-renders the form' do
+          expect { create_item }.not_to change(QuizService::Quiz, :count)
+          expect(section.items).to be_empty
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(response).to render_template(:new)
+          expect(flash[:error]).to be_present
         end
-
-        it_behaves_like 'failing content resource creation'
       end
-
-      it_behaves_like 'failing item resource creation'
     end
 
     context 'for LTI exercise items' do
@@ -522,17 +392,6 @@ describe 'Course: Items: Create', type: :request do
           },
         }
       end
-      let(:item_create_stub) do
-        Stub.request(
-          :course, :post, '/items',
-          body: hash_including({})
-        ).to_return Stub.json({id: item['id']}, status: 201)
-      end
-
-      before do
-        item_create_stub
-        tags_create_stub
-      end
 
       it 'creates the item and its content resource' do
         expect { create_item }
@@ -549,7 +408,7 @@ describe 'Course: Items: Create', type: :request do
           content_id: Lti::Exercise.first.id,
           section_id: section['id']
         )
-        expect(tags_create_stub).to have_been_requested.once
+        expect(PinboardService::ImplicitTag.exists?(course_id: course.id, name: CourseService::Item.last.id)).to be true
 
         expect(response).to redirect_to "/learn/#{course['course_code']}/sections"
       end
@@ -565,7 +424,7 @@ describe 'Course: Items: Create', type: :request do
         it 're-renders the creation form' do
           expect { create_item }.not_to change(Lti::Exercise, :count).from(0)
 
-          expect(item_create_stub).not_to have_been_requested
+          expect(course.items).to be_empty
 
           expect(response).to render_template :new
         end

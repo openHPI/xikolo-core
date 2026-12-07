@@ -14,6 +14,7 @@ describe 'Pinboard: Unsubscribe topic', type: :system do
   end
 
   it 'unsubscribes via forum topic' do
+    visit course_path(course)
     click_on 'Forum'
     click_on question.title
 

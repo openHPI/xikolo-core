@@ -58,6 +58,7 @@ Rails.application.routes.draw do
       get 'policies', to: 'policies#show'
       put 'policies', to: 'policies#update'
       resource :guardian_consent, only: %i[show update]
+      resource :birth_date, only: %i[show update]
       put 'consents', to: 'consents#update'
       get 'verify', to: 'accounts#verify'
     end
@@ -157,7 +158,9 @@ Rails.application.routes.draw do
   resources :channels, only: %i[show], module: 'home'
   namespace :admin do
     resources :shorts, only: %i[index create update new edit destroy]
-    resources :channels, only: %i[index]
+    resources :channels, only: %i[index] do
+      resources :faqs, only: %i[index create update destroy]
+    end
     get '/channels/order', to: 'channels_order#index'
     post '/channels/order', to: 'channels_order#update'
   end

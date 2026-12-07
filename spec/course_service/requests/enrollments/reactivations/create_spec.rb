@@ -12,30 +12,6 @@ describe 'Enrollment: Reactivations: Create', type: :request do
   let(:record) { create(:'course_service/enrollment') }
   let(:data) { {submission_date: submission_date.iso8601} }
 
-  let!(:patch_feature_flipper) do
-    Stub.request(
-      :account, :patch, "/users/#{record.user_id}/features",
-      query: {context: record.course.context_id}
-    ).to_return Stub.json({
-      'course.reactivated' => 'true',
-    })
-  end
-
-  let!(:unlock_graded_assignments) do
-    Stub.request(
-      :quiz, :post, '/user_quiz_attempts',
-      body: {user_id: enrollment['user_id'], course_id: enrollment['course_id']}
-    )
-  end
-
-  before do
-    Stub.request(
-      :account, :get, "/users/#{record.user_id}"
-    ).to_return Stub.json({
-      features_url: "/account_service/users/#{record.user_id}/features",
-    })
-  end
-
   it 'responds with 201 Created' do
     expect(request).to respond_with :created
   end
@@ -48,12 +24,13 @@ describe 'Enrollment: Reactivations: Create', type: :request do
 
   it 'creates a feature flipper for the user' do
     request
-    expect(patch_feature_flipper).to have_been_requested
+    expect(record.user.features.find_by(name: 'course.reactivated', context_id: record.course.context_id))
+      .to have_attributes(value: 't')
   end
 
   it 'unlocks all graded assignments' do
-    request
-    expect(unlock_graded_assignments).to have_been_requested
+    expect { request }.to have_enqueued_job(QuizService::UnlockCourseAssignmentsJob)
+      .with(record.course_id, record.user_id)
   end
 
   context 'with running reactivation' do

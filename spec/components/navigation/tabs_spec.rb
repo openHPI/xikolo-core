@@ -3,69 +3,32 @@
 require 'spec_helper'
 
 describe Navigation::Tabs, type: :component do
-  subject(:component) { described_class.new(collapsible:) }
-
-  let(:collapsible) { nil }
-
-  describe 'expandable behavior' do
-    context 'per default' do
-      it 'there is no button to expand the navigation' do
-        render_inline(component)
-
-        expect(page).to have_css("[data-controller='navigation-tabs']")
-        expect(page).to have_no_css("button[aria-label='Show navigation']")
-      end
+  it 'renders page links and marks the current destination' do
+    render_inline(described_class.new(label: 'Dashboard navigation')) do |component|
+      component.with_tab(href: '/dashboard', active: true) { 'Dashboard' }
+      component.with_tab(href: '/profile') { 'Profile' }
     end
 
-    context 'with expandible configuration' do
-      let(:collapsible) { true }
-
-      it 'has a button to expand the navigation' do
-        render_inline(component)
-
-        expect(page).to have_css("button[aria-label='Show navigation']")
-      end
-    end
+    expect(page).to have_selector(:element, 'nav', 'aria-label': 'Dashboard navigation')
+    expect(page).to have_link('Dashboard', href: '/dashboard')
+    expect(page).to have_link('Profile', href: '/profile')
+    expect(page.find_link('Dashboard')['aria-current']).to eq('page')
+    expect(page.find_link('Profile')['aria-current']).to be_nil
   end
 
-  describe 'with tabs provided' do
-    it 'renders the tabs in a list' do
-      render_inline(component) do |c|
-        c.with_tab { '<a href=#>A link</a>'.html_safe }
-      end
-
-      expect(page).to have_css('ul[role=tablist]', count: 1)
-      expect(page).to have_css('li', count: 1)
-      expect(page).to have_css('[role=tab]', count: 1)
-      expect(page).to have_link('A link', href: '#')
+  it 'shows only the panel of the selected tab' do
+    render_inline(described_class.new(label: 'Quiz editor')) do |component|
+      component.with_tab(controls: 'properties') { 'Quiz settings' }
+      component.with_tab(controls: 'questions', active: true) { 'Questions' }
+      component.with_panel(id: 'properties') { 'Edit settings' }
+      component.with_panel(id: 'questions') { 'Edit questions' }
     end
 
-    context 'with an active tab' do
-      it 'renders a class that marks it active' do
-        render_inline(component) do |c|
-          c.with_tab(active: true) { '<a href=#>A link</a>'.html_safe }
-        end
-
-        expect(page).to have_css('.navigation-tabs__item--active')
-      end
-    end
-  end
-
-  describe 'with panels' do
-    it 'shows only active panels' do
-      render_inline(component) do |c|
-        c.with_tab(controls: 'panel-force-one', active: true) { '<button type="button">Tab 1</button>'.html_safe }
-        c.with_tab(controls: 'panel-force-two') { '<button type="button">Tab 2</button>'.html_safe }
-        c.with_panel(id: 'panel-force-one', active: true) { '<p>Content 1</p>'.html_safe }
-        c.with_panel(id: 'panel-force-two') { '<p>Content 2</p>'.html_safe }
-      end
-
-      expect(page).to have_button('Tab 1')
-      expect(page).to have_button('Tab 2')
-      expect(page).to have_css('[role=tab]', count: 2)
-
-      expect(page).to have_css('div[role=tabpanel]', count: 1)
-      expect(page).to have_text('Content 1')
-    end
+    expect(page).to have_button('Quiz settings')
+    expect(page.find_button('Quiz settings')['aria-selected']).to eq('false')
+    expect(page.find_button('Questions')['aria-selected']).to eq('true')
+    expect(page).to have_selector(:element, text: 'Edit questions', exact_text: true)
+    expect(page).to have_no_selector(:element, text: 'Edit settings', exact_text: true)
+    expect(page).to have_selector(:element, text: 'Edit settings', exact_text: true, visible: :hidden)
   end
 end

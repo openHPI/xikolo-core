@@ -9,34 +9,14 @@ describe 'Account: Confirmations: Update', type: :request do
   end
 
   let(:verifier) { Account::ConfirmationsController.verifier }
-  let(:payload) { verifier.generate(email_id) }
-  let(:user_id) { 'c5ef6c12-50bb-4b1a-a20e-40b90e776d79' }
-  let(:email_id) { '4a0029ed-ffe8-4ebf-85d7-1b8092fd6890' }
+  let(:payload) { verifier.generate(email.uuid) }
+  let(:confirmed) { false }
+  let(:email) { create(:'account_service/email', confirmed:) }
   let(:headers) { {} }
 
-  let(:email) do
-    {
-      id: email_id,
-      user_id:,
-      confirmed: false,
-      self_url: "/account_service/users/#{user_id}/emails/#{email_id}",
-    }
-  end
-
-  let!(:confirm) do
-    Stub.request(:account, :patch, "/users/#{user_id}/emails/#{email_id}")
-      .with(body: hash_including('confirmed' => true))
-      .to_return Stub.json({user_id:})
-  end
-
-  before do
-    Stub.request(:account, :get, "/emails/#{email_id}")
-      .to_return Stub.json(email)
-  end
-
   it 'confirms the email address' do
-    expect(resp).to redirect_to '/sessions/new'
-    expect(confirm).to have_been_requested.once
+    expect { resp }.to change { email.reload.confirmed? }.from(false).to(true)
+    expect(response).to redirect_to '/sessions/new'
   end
 
   context 'with invalid signature' do
@@ -52,7 +32,7 @@ describe 'Account: Confirmations: Update', type: :request do
   end
 
   context 'with already confirmed email address' do
-    let(:email) { super().merge(confirmed: true) }
+    let(:confirmed) { true }
 
     it 'responds with 410 Gone' do
       expect(resp).to have_http_status :gone

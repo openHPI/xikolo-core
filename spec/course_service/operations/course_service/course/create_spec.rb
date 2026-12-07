@@ -3,254 +3,96 @@
 require 'spec_helper'
 
 describe CourseService::Course::Create, type: :operation do
-  subject(:response) { described_class.call(params) }
+  subject(:course) { described_class.call(params) }
 
   let(:params) { {course_code: 'test_code', title: 'Test Course', description: 'Desc'} }
-  let(:handler) { described_class.new params }
-  let(:context_id) { AccountService::Context.root.id }
+  let(:students_config) { {'description' => 'Students of course %s', 'grants' => []} }
+  let(:course_groups) { {'students' => students_config} }
+  let(:visitor_role) { AccountService::Role.resolve('course.visitor') }
 
-  let(:course_visitor_group) { 'all' }
+  before { Xikolo.config.course_groups = course_groups }
 
-  let(:students_group) do
-    {
-      'description' => 'Students of course %s',
-      'grants' => [],
-    }
-  end
-  let(:course_groups) do
-    {
-      'students' => students_group,
-    }
-  end
-
-  let(:context_stub) do
-    Stub.request(
-      :account, :post, '/contexts',
-      body: {
-        parent: 'root',
-        reference_uri: "urn:x-xikolo:course:course:#{params[:course_code]}",
-      }
-    ).to_return Stub.json({id: context_id})
-  end
-  let(:students_group_stub) do
-    Stub.request(
-      :account, :post, '/groups',
-      body: {
-        name: "course.#{params[:course_code]}.students",
-        description: "Students of course #{params[:course_code]}",
-      }
+  it 'persists the course and creates its account context and students group' do
+    expect(course).to be_persisted
+    expect(course).not_to be_changed
+    expect(course.special_groups).to be_empty
+    expect(AccountService::Context.find(course.context_id)).to have_attributes(
+      parent: AccountService::Context.root,
+      reference_uri: "urn:x-xikolo:course:course:#{course.course_code}"
     )
-  end
-  let(:course_visitor_stub) do
-    Stub.request(
-      :account, :post, '/grants',
-      body: {
-        group: course_visitor_group,
-        context: context_id,
-        role: 'course.visitor',
-      }
-    )
+    expect(AccountService::Group.find_by!(name: course.students_group_name))
+      .to have_attributes(description: "Students of course #{course.course_code}")
   end
 
-  before do
-    Xikolo.config.course_groups = course_groups
-    context_stub
-    students_group_stub
-    course_visitor_stub
-  end
-
-  it { is_expected.to be_valid }
-  it { is_expected.not_to be_changed }
-  its(:context_id) { is_expected.to eq context_id }
-  its(:special_groups) { is_expected.to eq [] }
-
-  context 'with additional course groups' do
+  context 'with a configured teachers group' do
     let(:course_groups) do
-      {
-        'students' => students_group,
-        'teachers' => teachers_group,
-      }
+      super().merge('teachers' => {'description' => 'Teachers of %s', 'grants' => grants})
     end
-    let(:teachers_group) do
-      {
-        'description' => 'Teachers of %s',
-        'grants' => grants,
-      }
-    end
-    let!(:teachers_group_stub) do
-      Stub.request(
-        :account, :post, '/groups',
-        body: {
-          name: "course.#{params[:course_code]}.teachers",
-          description: "Teachers of #{params[:course_code]}",
-        }
-      ).to_return Stub.json({name: "course.#{params[:course_code]}.teachers"})
-    end
-    let(:grants) do
-      [
-        {'role' => 'account.teacher', 'context' => 'course'},
-      ]
-    end
-    let!(:teachers_group_grant) do
-      Stub.request(
-        :account, :post, '/grants',
-        body: {
-          group: "course.#{params[:course_code]}.teachers",
-          context: context_id,
-          role: 'account.teacher',
-        }
+    let(:grants) { [{'role' => 'course.teacher', 'context' => 'course'}] }
+
+    it 'creates the teachers group with a course-scoped role' do
+      expect(course.special_groups).to eq(['teachers'])
+      group = AccountService::Group.find_by!(name: "course.#{course.course_code}.teachers")
+      expect(group.grants.sole).to have_attributes(
+        role: AccountService::Role.resolve('course.teacher'), context_id: course.context_id
       )
+      expect(AccountService::Grant.where(context_id: course.context_id, role: visitor_role)).to be_empty
     end
 
-    it { is_expected.to be_valid }
-    it { is_expected.not_to be_changed }
-    its(:context_id) { is_expected.to eq context_id }
-    its(:special_groups) { is_expected.to eq ['teachers'] }
+    context 'when the teachers group also has a global role' do
+      let(:grants) { super() + [{'role' => 'account.tracer', 'context' => 'root'}] }
 
-    it 'calls all stubs' do
-      response
-      expect(context_stub).to have_been_requested
-      expect(students_group_stub).to have_been_requested
-      expect(teachers_group_stub).to have_been_requested
-      expect(teachers_group_grant).to have_been_requested
-    end
+      it 'assigns both roles at their configured scope' do
+        group = AccountService::Group.find_by!(name: "course.#{course.course_code}.teachers")
 
-    it 'does not grant all users the permission to visit the course details page' do
-      response
-      expect(course_visitor_stub).not_to have_been_requested
-    end
-
-    context 'with global grant' do
-      let(:grants) do
-        [
-          {'role' => 'account.teacher', 'context' => 'course'},
-          {'role' => 'course.teacher.global', 'context' => 'root'},
-        ]
-      end
-      let!(:teachers_group_grant2) do
-        Stub.request(
-          :account, :post, '/grants',
-          body: {
-            group: "course.#{params[:course_code]}.teachers",
-            context: 'root',
-            role: 'course.teacher.global',
-          }
+        expect(group.grants).to contain_exactly(
+          have_attributes(role: AccountService::Role.resolve('course.teacher'), context_id: course.context_id),
+          have_attributes(role: AccountService::Role.resolve('account.tracer'), context: AccountService::Context.root)
         )
       end
-
-      it { is_expected.to be_valid }
-      it { is_expected.not_to be_changed }
-      its(:context_id) { is_expected.to eq context_id }
-      its(:special_groups) { is_expected.to eq ['teachers'] }
-
-      it 'calls student and teacher group stubs' do
-        response
-        expect(context_stub).to have_been_requested
-        expect(students_group_stub).to have_been_requested
-        expect(teachers_group_stub).to have_been_requested
-        expect(teachers_group_grant).to have_been_requested
-        expect(teachers_group_grant2).to have_been_requested
-      end
-
-      it 'does not grant all users the permission to visit the course details page' do
-        response
-        expect(course_visitor_stub).not_to have_been_requested
-      end
     end
   end
 
-  context 'without valid course parameters' do
-    let(:params) { {course_code: 'test_code', title: 'Test Course'} }
+  context 'with invalid course parameters' do
+    let(:params) { super().except(:description) }
 
     it { is_expected.not_to be_valid }
     it { is_expected.to be_changed }
   end
 
-  context 'with http errors' do
-    context 'on creating context' do
-      let(:context_stub) do
-        Stub.request(
-          :account, :post, '/contexts',
-          body: {
-            parent: 'root',
-            reference_uri: "urn:x-xikolo:course:course:#{params[:course_code]}",
-          }
-        ).to_return Stub.response(status: 503)
-      end
+  context 'when the account service rejects a course group' do
+    let(:course_groups) { {'invalid group' => students_config} }
 
-      it 'does not change the number of courses' do
-        expect { response }.not_to change(CourseService::Course, :count).from(0)
-      end
-
-      it 'has an error attached' do
-        expect(response.errors.size).to eq 1
-        expect(response.errors[:base]).to eq ['error creating context']
-      end
-    end
-
-    context 'on creating group' do
-      let(:students_group_stub) do
-        Stub.request(
-          :account, :post, '/groups',
-          body: {
-            name: "course.#{params[:course_code]}.students",
-            description: "Students of course #{params[:course_code]}",
-          }
-        ).to_return Stub.response(status: 422)
-      end
-
-      it 'does not change the number of courses' do
-        expect { response }.not_to change(CourseService::Course, :count).from(0)
-      end
-
-      it 'has an error attached' do
-        expect(response.errors.size).to eq 1
-        expect(response.errors[:base]).to eq ['error creating group']
-      end
-    end
-
-    context 'with active course' do
-      let(:params) { super().merge(start_date: 1.day.ago, end_date: 4.weeks.from_now, published: true) }
-
-      context 'on granting course.visitor role' do
-        let(:course_visitor_stub) do
-          Stub.request(
-            :account, :post, '/grants',
-            body: {
-              group: course_visitor_group,
-              context: context_id,
-              role: 'course.visitor',
-            }
-          ).to_return Stub.response(status: 422)
-        end
-
-        it 'does not change the number of courses' do
-          expect { response }.not_to change(CourseService::Course, :count).from(0)
-        end
-
-        it 'has an error attached' do
-          expect(response.errors.size).to eq 1
-          expect(response.errors[:base]).to eq ['error granting role']
-        end
-      end
+    it 'rolls back the course and the account context' do
+      expect { course }.not_to change(CourseService::Course, :count)
+      expect(course.errors[:base]).to eq(['error creating group'])
+      expect(AccountService::Context.exists?(reference_uri: "urn:x-xikolo:course:course:#{params[:course_code]}")).to be(false)
     end
   end
 
-  context 'with active course' do
+  context 'with a published course' do
     let(:params) { super().merge(start_date: 1.day.ago, end_date: 4.weeks.from_now, published: true) }
 
-    it 'grants all users the permission to visit the course details page' do
-      response
-      expect(course_visitor_stub).to have_been_requested
+    it 'grants all users permission to visit the course' do
+      expect(AccountService::Grant.where(context_id: course.context_id, role: visitor_role).sole.principal)
+        .to eq(AccountService::Group.all_users)
     end
 
-    context 'with group restrictions' do
-      let(:course_visitor_group) { 'xikolo.affiliated' }
-      let(:params) { super().merge(groups: [course_visitor_group]) }
+    context 'when the course is restricted to a group' do
+      let(:group) { create(:'account_service/group') }
+      let(:params) { super().merge(groups: [group.name]) }
 
-      it 'grants the permission to visit the course details page to the respective group' do
-        response
-        expect(course_visitor_stub).to have_been_requested
+      it 'grants permission to that group' do
+        expect(AccountService::Grant.where(context_id: course.context_id, role: visitor_role).sole.principal).to eq(group)
+      end
+    end
+
+    context 'when the course is restricted to an unknown group' do
+      let(:params) { super().merge(groups: ['unknown.group']) }
+
+      it 'rolls back the course' do
+        expect { course }.not_to change(CourseService::Course, :count)
+        expect(course.errors[:base]).to eq(['error granting role'])
       end
     end
   end

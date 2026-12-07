@@ -87,14 +87,7 @@ module Certificate
     end
 
     def issue_date
-      return Time.zone.now.to_date if @record.type == 'ConfirmationOfParticipation'
-      return @record.course.end_date&.to_date || Time.zone.today if @record.enrollment.nil?
-
-      if @record.enrollment['completed_at'].blank?
-        @record.course.end_date&.to_date || Time.zone.today
-      else
-        Date.parse(@record.enrollment['completed_at'])
-      end
+      @record.issue_date
     end
 
     protected

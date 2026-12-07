@@ -4,6 +4,7 @@ require 'spec_helper'
 
 describe AccountService::API::EmailsController, type: :controller do
   include_context 'account_service API controller'
+
   let(:user)  { create(:'account_service/user') }
   let(:email) { create(:'account_service/email', user:).reload }
   let(:params) { {} }

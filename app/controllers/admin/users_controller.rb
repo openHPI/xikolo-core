@@ -14,6 +14,7 @@ class Admin::UsersController < Abstract::FrontendController
     @users = users
       .unscope(:order)
       .order('lower(full_name) asc')
+      .preload(:top_talent)
       .paginate(page: params[:page], per_page: 10)
   end
 
@@ -28,7 +29,7 @@ class Admin::UsersController < Abstract::FrontendController
       when 'unconfirmed'
         users.unconfirmed
       when 'top_talent'
-        users.where(top_talent: true)
+        users.where.associated(:top_talent)
       else
         users
     end

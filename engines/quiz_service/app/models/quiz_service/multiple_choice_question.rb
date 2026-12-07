@@ -26,10 +26,8 @@ class MultipleChoiceQuestion < Question # rubocop:disable Layout/IndentationWidt
   private
 
   def update_points(submission_question, user_answer_id)
-    user_answer = Answer.find user_answer_id
-    submission_question.update(
-      points: user_answer.correct ? points : 0
-    )
+    correct_answer = answers.exists?(id: user_answer_id, correct: true)
+    submission_question.update(points: correct_answer ? points : 0)
   end
 end
 end

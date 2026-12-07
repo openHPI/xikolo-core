@@ -24,31 +24,7 @@ module OmniAuth
         env['rack.session'].options[:secure] = true
         env['rack.session'].options[:same_site] = :none
 
-        ### PART II: Delete all information from the current session
-        # If the cookie is not included with the SLO request, we cannot invalidate the existing session in
-        # the account service. Thus, any user previously obtaining a copy of the cookie would still be able to use it.
-        # The following mechanism is taken from `SessionHelper#logout`.
-        begin
-          Xikolo.api(:account).value!
-            .rel(:session)
-            .delete(id: session['id'])
-            .value!
-
-          # If the session does not exists it has already been deleted by the
-          # Account service which is perfectly fine. We do not need to anything
-          # then.
-        rescue Restify::NotFound
-          # On any kind of gateway error or service unavailable we will ignore
-          # the error and continue. We invalidate the session on the client anyway.
-          # There is no need to show the user an exception is the logout "mostly"
-          # worked. Leftover sessions need to be recycled by the Account service.
-          #
-          # We attach the error to the Sentry trace for recording but is likely
-          # not an exception relevant for developers.
-        rescue Restify::GatewayError, Restify::ResponseError => e
-          ::Sentry.capture_exception(e)
-        end
-
+        AccountService::Session.find_by(id: session['id'])&.destroy!
         session.clear
       }
 

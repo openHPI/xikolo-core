@@ -30,6 +30,7 @@ describe 'Content: Take a Quiz Recap session', type: :system do
 
     sign_in(user:)
     enroll_in(course)
+    visit course_path(course)
   end
 
   it 'Quiz Recap with correct answer' do

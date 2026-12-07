@@ -17,6 +17,7 @@ describe 'Pinboard: List blocked topics', type: :system do
 
     sign_in(user: student)
     enroll_in(course)
+    visit course_path(course)
     click_on('Forum')
     find('.pinboard-topics')
 
@@ -42,6 +43,7 @@ describe 'Pinboard: List blocked topics', type: :system do
 
     sign_in(user: student)
     enroll_in(course)
+    visit course_path(course)
     click_on('Forum')
     find('.pinboard-topics')
 

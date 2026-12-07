@@ -22,12 +22,6 @@ describe Middleware::NewsTracker do
     end
 
     context 'with tracking parameters' do
-      let!(:mark_announcement_as_read) do
-        Stub.request(
-          :news, :post, '/visits',
-          body: {user_id:, announcement_id:}
-        ).to_return Stub.json({})
-      end
       let(:query) { "?tracking_type=news&tracking_user=#{user_id}&tracking_id=#{announcement_id}" }
 
       context 'that are invalid' do
@@ -37,20 +31,19 @@ describe Middleware::NewsTracker do
         it { is_expected.to eq [200, {'Content-Type' => 'text/plain'}, ['OK']] }
 
         it 'does not try to mark the announcement as read' do
-          response
-          expect(mark_announcement_as_read).not_to have_been_requested
+          expect { response }.not_to change(NewsService::ReadState, :count)
         end
       end
 
       context 'that are valid' do
-        let(:user_id) { SecureRandom.uuid }
-        let(:announcement_id) { SecureRandom.uuid }
+        let(:user_id) { create(:'account_service/user').id }
+        let(:news) { create(:'news_service/news', :global, :published) }
+        let(:announcement_id) { news.id }
 
         it { is_expected.to eq [200, {'Content-Type' => 'text/plain'}, ['OK']] }
 
         it 'marks the announcement as read' do
-          response
-          expect(mark_announcement_as_read).to have_been_requested
+          expect { response }.to change { news.read_states.exists?(user_id:) }.from(false).to(true)
         end
       end
     end

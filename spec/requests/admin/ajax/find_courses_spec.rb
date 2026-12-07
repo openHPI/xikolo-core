@@ -5,31 +5,24 @@ require 'spec_helper'
 describe 'Admin: Ajax: Courses: Index', type: :request do
   let(:find_courses) { get '/admin/find_courses', params:, headers: }
   let(:headers) { {'X-Requested-With': 'XMLHttpRequest'} }
-  let(:params) { {q: 'course1'} }
+  let(:params) { {q: 'my-course'} }
   let(:json) { response.parsed_body }
 
   let(:course1) do
-    build(:'course:course', title: 'My course 1', course_code: 'my-course-1')
+    create(:course, title: 'My course 1', course_code: 'my-course-1')
   end
   let(:course2) do
-    build(:'course:course', title: 'My course 2', course_code: 'my-course-2')
-  end
-
-  before do
-    Stub.request(
-      :course, :get, '/courses',
-      query: hash_including(
-        autocomplete: 'course1',
-        limit: '50'
-      )
-    ).to_return Stub.json([course1, course2])
+    create(:course, title: 'My course 2', course_code: 'my-course-2')
   end
 
   context 'as an AJAX request' do
     it 'lists all matched courses' do
       sign_in(user: create(:'account_service/user', :gdpr_admin))
+      expected = [course1, course2].map {|course| {'id' => course.id, 'text' => "#{course.title} (#{course.course_code})"} }
+
       find_courses
-      expect(json).to contain_exactly({'id' => course1['id'], 'text' => 'My course 1 (my-course-1)'}, {'id' => course2['id'], 'text' => 'My course 2 (my-course-2)'})
+
+      expect(json).to match_array(expected)
     end
   end
 

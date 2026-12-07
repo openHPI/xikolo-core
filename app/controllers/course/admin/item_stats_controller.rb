@@ -7,11 +7,8 @@ class Course::Admin::ItemStatsController < Abstract::FrontendController
   require_permission 'course.item_stats.show'
 
   def show
-    @item_stats = ItemStats::ItemStatsPresenter.for(
-      course_api.rel(:item).get({
-        id: UUID4(params[:item_id]).to_s,
-      }).value!
-    )
+    item = the_course.items.find(UUID4(params[:item_id]).to_s)
+    @item_stats = ItemStats::ItemStatsPresenter.for(item)
 
     Acfs.run
   end
@@ -20,9 +17,5 @@ class Course::Admin::ItemStatsController < Abstract::FrontendController
 
   def auth_context
     the_course.context_id
-  end
-
-  def course_api
-    @course_api ||= Xikolo.api(:course).value!
   end
 end

@@ -3,9 +3,8 @@
 module Global
   class SnowflakesEffectPreview < ViewComponent::Preview
     def default
-      fake_request = Struct.new(:path).new('/courses/xmas2025')
-      component = Global::SnowflakesEffect.new(show_on_paths: ['/courses/xmas2025'])
-      component.define_singleton_method(:request) { fake_request }
+      component = Global::SnowflakesEffect.new
+      component.define_singleton_method(:render?) { true }
       render component
     end
   end

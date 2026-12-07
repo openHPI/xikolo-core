@@ -18,10 +18,12 @@ describe QuizService::Quiz, type: :model do
   describe '#attempt!' do
     subject(:attempt) { quiz.attempt!(user_id) }
 
+    let(:item) { create(:item, content: quiz, exercise_type: 'main') }
+    let(:course) { item.course }
     let(:user_id) { create(:'account_service/user').id }
 
     context 'when there is a submitted submission for the user' do
-      let!(:existing_submission) { create(:'quiz_service/quiz_submission', :submitted, quiz:, user_id:) }
+      let!(:existing_submission) { create(:'quiz_service/quiz_submission', :submitted, quiz:, course:, user_id:) }
 
       context 'for a quiz with unlimited attempts' do
         before { quiz.update(unlimited_attempts: true) }
@@ -31,16 +33,7 @@ describe QuizService::Quiz, type: :model do
           expect(attempt).not_to eq existing_submission
           expect(attempt.user_id).to eq user_id
           expect(attempt.quiz_id).to eq quiz.id
-        end
-
-        context 'when called with additional parameters' do
-          subject(:attempt) { quiz.attempt!(user_id, course_id:) }
-
-          let(:course_id) { generate(:course_id) }
-
-          it 'stores these parameters on the new submission' do
-            expect(attempt.course_id).to eq course_id
-          end
+          expect(attempt.course).to eq course
         end
       end
 
@@ -77,7 +70,9 @@ describe QuizService::Quiz, type: :model do
     end
 
     context 'when the user has an unsubmitted submission that can still be submitted' do
-      let!(:existing_submission) { create(:'quiz_service/quiz_submission', quiz:, user_id:, created_at: 1.hour.ago) }
+      let!(:existing_submission) do
+        create(:'quiz_service/quiz_submission', quiz:, course:, user_id:, created_at: 1.hour.ago)
+      end
 
       before { quiz.update(unlimited_time: false, time_limit_seconds: 2.hours.to_i) }
 
@@ -107,7 +102,9 @@ describe QuizService::Quiz, type: :model do
     end
 
     context 'when the user has an unsubmitted submission that is beyond deadline' do
-      let!(:existing_submission) { create(:'quiz_service/quiz_submission', quiz:, user_id:, created_at: 1.hour.ago) }
+      let!(:existing_submission) do
+        create(:'quiz_service/quiz_submission', quiz:, course:, user_id:, created_at: 1.hour.ago)
+      end
 
       before { quiz.update(unlimited_time: false, time_limit_seconds: 30.minutes.to_i) }
 

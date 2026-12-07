@@ -1,0 +1,27 @@
+<%# locals: (quiz:) %>
+
+<% if quiz.nil? || quiz.new? %>
+  <%= yield %>
+<% else %>
+  <% questions_present = quiz.questions.present? %>
+
+  <%= render Navigation::Tabs.new(label: t(:'items.quiz.nav.label')) do |component| %>
+    <% component.with_tab(controls: 'quiz_properties', active: !questions_present) do %>
+      <%= render Global::FaIcon.new('gear') %>
+      <%= t(:'items.quiz.nav.properties') %>
+    <% end %>
+
+    <% component.with_tab(controls: 'quiz_questions', active: questions_present) do %>
+      <%= render Global::FaIcon.new('lightbulb') %>
+      <%= t(:'items.quiz.nav.questions') %>
+    <% end %>
+
+    <% component.with_panel(id: 'quiz_properties') do %>
+      <%= yield %>
+    <% end %>
+
+    <% component.with_panel(id: 'quiz_questions') do %>
+      <div id="quiz_questions"></div>
+    <% end %>
+  <% end %>
+<% end %>

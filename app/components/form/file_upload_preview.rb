@@ -9,7 +9,7 @@ module Form
       render_with_template
     end
 
-    # Icon and wording are per use case — here, uploading a video.
+    # A video upload with direct upload enabled.
     def video
       render_with_template
     end

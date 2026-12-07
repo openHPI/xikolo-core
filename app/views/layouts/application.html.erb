@@ -102,6 +102,14 @@
     <!-- Matomo fallback for browsers without JavaScript -->
     <%= render 'shared/matomo_noscript' %>
 
+    <!-- SODEV-3480: Temporarily enable snow effect -->
+    <%= render Global::SnowflakesEffect.new(show_on: %w[
+      home/home#index
+      home/channels#show
+      home/courses#index
+      course/courses#show
+    ]) %>
+
     <!-- Flash messages -->
     <%= render Global::FlashBlock.new(flash.tap(&:discard)) %>
 

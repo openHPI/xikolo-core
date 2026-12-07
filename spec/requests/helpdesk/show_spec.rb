@@ -6,16 +6,11 @@ describe 'Helpdesk: Show', type: :request do
   subject(:resp) { get('/helpdesk', headers:); response }
 
   let(:headers) { {} }
-  let(:course) { build(:'course:course', id: generate(:course_id), title: 'First course') }
   let(:page) { Capybara.string(resp.body) }
   let(:user) { create(:'account_service/user') }
 
   before do
-    Stub.request(
-      :course, :get, '/courses',
-      query: hash_including(public: 'true')
-    ).to_return Stub.json([course])
-
+    create(:course, title: 'First course')
     sign_in(user:)
   end
 

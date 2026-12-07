@@ -17,6 +17,7 @@ describe 'Unenroll from a course', type: :system do
   before do
     sign_in(user: user)
     enroll_in(course)
+    visit course_path(course)
   end
 
   describe 'Unenroll from a course' do

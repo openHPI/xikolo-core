@@ -8,15 +8,8 @@ describe 'Account: Password Resets: Show', type: :request do
     response
   end
 
-  let(:token) { '123' }
+  let(:token) { create(:'account_service/password_reset').token }
   let(:page)  { Capybara::Node::Simple.new(resp.body) }
-
-  let(:reset_response) { Stub.json({id: token}) }
-
-  before do
-    Stub.request(:account, :get, "/password_resets/#{token}")
-      .to_return reset_response
-  end
 
   it 'responds with 200 Ok' do
     expect(resp).to have_http_status :ok
@@ -33,7 +26,7 @@ describe 'Account: Password Resets: Show', type: :request do
   end
 
   context 'with missing password reset' do
-    let(:reset_response) { {status: 404} }
+    let(:token) { SecureRandom.hex(16) }
 
     it 'responds with 404 Not Found' do
       expect(resp).to have_http_status :not_found
@@ -42,12 +35,6 @@ describe 'Account: Password Resets: Show', type: :request do
 
   context 'when the request has both an invalid format and an invalid token' do
     let(:token) { 'highLightTitle.png' }
-    let(:reset_response) { {status: 404} }
-
-    before do
-      Stub.request(:account, :get, '/password_resets/highLightTitle')
-        .to_return reset_response
-    end
 
     it 'responds with 404 Not Found' do
       expect(resp).to have_http_status :not_found

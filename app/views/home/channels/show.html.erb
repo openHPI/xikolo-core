@@ -1,17 +1,10 @@
+<% content_for :main_background_class, 'bg-base-100' %>
+
 <% content_for :page_header do %>
   <%= render 'home/channels/header', channel: @channel %>
 <% end %>
 
 <div id="channel-courses" class="scroll-mt-navbar">
-  <% if @channel.info_link? %>
-    <div class="show-more-link">
-      <%= link_to @channel.info_link_url, class: 'bs-a' do %>
-        <%= @channel.info_link_label %>
-        <%= render Global::FaIcon.new('circle-info') %>
-      <% end %>
-    </div>
-  <% end %>
-
   <div data-hide-on-submit="#course-list__content" data-show-on-submit="#course-list__loading">
     <%= render Home::Channel::FilterBar.new(user: current_user, results_count: @course_list.courses_count) %>
 
@@ -23,14 +16,13 @@
       <% if @categories.any? %>
         <% @categories.each_with_index do |category, index| %>
           <div class="course-group">
-            <h2 class="h2 category-title">
-              <%= category.title %>
-            </h2>
-            <div class="grid grid-cols-1 gap-8 mt-1 mb-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" data-id="category-<%= index %>">
+            <% if category.title %>
+              <h2 class="h2 category-title"><%= category.title %></h2>
+            <% end %>
+            <div class="grid grid-cols-1 gap-8 <%= category.title ? 'mt-1' : 'mt-5' %> mb-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" data-id="category-<%= index %>">
               <%= render partial: 'home/courses/courses', locals: {courses: category.courses, enrollments: @enrollments} %>
             </div>
 
-            <%# Only self-paced courses are paginated so far, so there is a `next_page` for them. %>
             <% if category.courses.respond_to?(:next_page) && category.courses.next_page.present? %>
               <div class="load-more">
                 <%= button_tag(type: 'button', class: 'btn btn-default btn-outline mb20 mt20',
@@ -47,7 +39,7 @@
             <% end %>
           </div>
         <% end %>
-      <% elsif request.GET.empty? %>
+      <% elsif request.GET.except('sort').compact_blank.empty? %>
         <%# Check if the course list has been filtered and only then show a call to action button to reset all filters. %>
         <%= render State::Empty.new(t(:'channels.show.empty_state')) %>
       <% else %>
@@ -103,15 +95,44 @@
     </div>
   <% end %>
 
-   <% if @channel.other_channels.any? %>
-    <div class="mt-4 mx-auto max-w-main-content p-6">
-      <header class="w-full justify-center text-2xl font-medium text-base-content">
-        <h2 id="other-channels" class="font-medium mr-2">
-          <%= t(:'channels.other_channels') %>
-        </h2>
-      </header>
-      <%= render Home::Channel::List.new(items: @channel.other_channels) %>
+  <% if (logo_url = @channel.logo_url) %>
+    <div class="channel-info mt-4">
+      <h2 class="mb-4 text-xl font-medium">
+        <%= t('channels.show.partner_logo') %>
+      </h2>
+      <div class="x-card w-fit max-w-full border border-base-300 bg-base-100 p-4">
+        <%= image_tag logo_url, alt: '', class: 'max-h-30 object-contain' %>
+      </div>
     </div>
   <% end %>
 
+  <div class="w-full bg-secondary-10">
+    <% if @channel.other_channels.any? %>
+      <div class="mt-4 mx-auto max-w-main-content p-6">
+        <header class="w-full justify-center text-2xl font-medium text-base-content">
+          <h2 id="other-channels" class="font-medium mr-2">
+            <%= t(:'channels.other_channels') %>
+          </h2>
+        </header>
+        <%= render Home::Channel::List.new(items: @channel.other_channels) %>
+      </div>
+    <% end %>
+
+    <% if @channel.faqs.any? %>
+      <div class="mt-4 mx-auto max-w-main-content p-6">
+        <header class="mb-4 w-full justify-center text-2xl font-medium text-base-content">
+          <h2 id="channel-faqs" class="font-medium mr-2">
+            <%= t(:'channels.show.faq') %>
+          </h2>
+        </header>
+        <%= render Global::Accordion.new do |accordion| %>
+          <% @channel.faqs.each do |faq| %>
+            <% accordion.with_section(faq.question, "channel-faq-#{faq.id}") do %>
+              <%= simple_format faq.answer, class: 'm-0' %>
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
 </div>

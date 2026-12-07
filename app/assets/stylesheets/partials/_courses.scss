@@ -17,16 +17,11 @@
 \*------------------------------------*/
 $course-page-padding: 15px;
 
-$xi-course-list-background-color: $white !default;
-
 /*------------------------------------*\
     $Course-List
 \*------------------------------------*/
 .course-list {
   position: relative;
-  padding-top: 20px;
-  border-bottom: 5px solid $gray-600;
-  background-color: $xi-course-list-background-color;
 
   .alert {
     margin-bottom: 0;

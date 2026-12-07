@@ -72,7 +72,7 @@ describe 'Pinboard: Answer a topic', type: :system do
     end
 
     expect(page).to have_text('Here is the document.')
-    expect(page).to have_link('Download attachment')
+    expect(page).to have_link('www_slides.pdf', download: true)
   end
 
   it 'answers a topic in the general forum with an attached image' do

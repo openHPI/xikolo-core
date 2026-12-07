@@ -8,9 +8,7 @@ describe 'Course: Sections: Index', type: :request do
   end
 
   let!(:group) { create(:'account_service/group', name: "course.#{course.course_code}.students") }
-  let!(:stub_course) { build(:'course:course', course_code: 'course_1') }
-  let!(:stub_section) { build(:'course:section', course_id: stub_course['id']) } # rubocop:disable RSpec/LetSetup
-  let!(:course) { create(:course, id: stub_course['id'], course_code: 'course_1') }
+  let!(:course) { create(:course, course_code: 'course_1') }
 
   let(:content_test) { create(:content_test, course:, identifier: 'Gamification') }
   let!(:section) { create(:section, title: 'Week 1', course:) }
@@ -19,19 +17,11 @@ describe 'Course: Sections: Index', type: :request do
 
   let(:page) { Capybara.string(response.body) }
   let(:user) { create(:'account_service/user') }
-  let(:user_id) { user.id }
 
   before do
     sign_in(user:)
     role = create(:'account_service/role', permissions:)
     create(:'account_service/grant', principal: user, role:)
-    Stub.request(
-      :course, :get, '/enrollments',
-      query: {course_id: stub_course['id'], user_id:}
-    ).to_return Stub.json([])
-    Stub.request(
-      :course, :get, '/courses/course_1'
-    ).to_return Stub.json(stub_course)
   end
 
   context 'as logged in course admin' do

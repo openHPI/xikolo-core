@@ -32,6 +32,8 @@ RSpec.describe 'Authentication: Login with SAML', type: :request do
   describe 'callback phase' do
     subject(:saml_callback) { get '/auth/test_saml/callback' }
 
+    let(:saml_session_index) { SecureRandom.uuid }
+
     before do
       OmniAuth.config.add_mock(
         :test_saml,
@@ -39,18 +41,22 @@ RSpec.describe 'Authentication: Login with SAML', type: :request do
         credentials: {
           token: 'abc',
           secret: 'def',
-        }
+        },
+        extra: {session_index: saml_session_index}
       )
-      set_session({provider: 'test_saml', saml_uid: '1', saml_session_index: SecureRandom.uuid})
 
-      Stub.request(:account, :post, '/authorizations')
-      Stub.request(:account, :post, '/sessions')
-        .to_return Stub.json({user_id: generate(:user_id)})
+      create(:'account_service/authorization',
+        provider: 'test_saml', uid: '1', user: create(:'account_service/user'), info: {})
     end
 
     it 'redirects to the dashboard (default target)' do
       saml_callback
       expect(response).to redirect_to 'http://www.example.com/dashboard'
+      expect(session.to_hash).to include(
+        'saml_provider' => 'test_saml',
+        'saml_uid' => '1',
+        'saml_session_index' => saml_session_index
+      )
     end
   end
 end

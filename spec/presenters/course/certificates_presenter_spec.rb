@@ -125,10 +125,12 @@ describe Course::CertificatesPresenter do
         expect(cop.issued_on).to eq 'Not downloaded yet'
       end
 
-      it 'shows the issue date once the record exists' do
-        create(:cop, course:, user: learner, template: Certificate::Template.find_by(course:, certificate_type: 'ConfirmationOfParticipation'))
+      it 'shows the same issue date as the certificate once the record exists' do
+        record = create(:cop, course:, user: learner, created_at: 2.weeks.ago,
+          template: Certificate::Template.find_by(course:, certificate_type: 'ConfirmationOfParticipation'))
 
-        expect(cop.issued_on).to eq I18n.l(Time.zone.today)
+        expect(cop.issued_on).to eq I18n.l(record.render_data.issue_date)
+        expect(cop.issued_on).to eq I18n.l(2.weeks.ago.to_date)
       end
     end
 

@@ -36,6 +36,7 @@ describe 'Enroll in Course', type: :system do
     perform_enqueued_jobs(only: NotificationService::SendCourseWelcomeEmailJob) do
       click_button 'Log in'
 
+      expect(page).to have_current_path(course_overview_path(course))
       expect(page).to have_text 'You have been enrolled successfully.'
     end
 
@@ -55,6 +56,8 @@ describe 'Enroll in Course', type: :system do
 
     it 'allows a logged in user to enroll and start learning' do
       click_on 'Enroll for the course'
+
+      expect(page).to have_current_path(course_overview_path(course))
       expect(page).to have_text 'You have been enrolled successfully.'
 
       click_on 'Continue learning'

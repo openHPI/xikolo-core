@@ -13,8 +13,8 @@
         "@rails/ujs": "^7.1.3-4",
         "@sentry/browser": "^10.28.0",
         "@toast-ui/editor": "^3.2.2",
-        "@videojs/hlsjs-video": "10.5.0",
-        "@videojs/html": "10.5.0",
+        "@videojs/hlsjs-video": "10.7.1",
+        "@videojs/html": "10.7.1",
         "bootstrap": "3.4.1",
         "dropzone": "^6.0.0",
         "flatpickr": "^4.6.13",
@@ -311,23 +311,23 @@
 
     "@typescript-eslint/visitor-keys": ["@typescript-eslint/visitor-keys@8.67.0", "", { "dependencies": { "@typescript-eslint/types": "8.67.0", "eslint-visitor-keys": "^5.0.0" } }, "sha512-fkv8dHRDqfGtTHuJeebdrQ7cX6Ad4WAS00rgHh9UGvMycF1mjBfsxry1XsLIFhWZ6Judlh6UdzK+TYlbpCXgnA=="],
 
-    "@videojs/core": ["@videojs/core@10.5.0", "", { "dependencies": { "@videojs/media": "10.5.0", "@videojs/store": "10.5.0", "@videojs/utils": "10.5.0", "video.js": "10.5.0" } }, "sha512-HzmbJntv2HC9MjNgebwjrb2P63cBLUtzp0XhetSrs5kLRC607W25JFYMd0/f8TJEFGPIFL96sizN5sodSQBiag=="],
+    "@videojs/core": ["@videojs/core@10.7.1", "", { "dependencies": { "@videojs/media": "10.7.1", "@videojs/store": "10.7.1", "@videojs/utils": "10.7.1", "video.js": "10.7.1" } }, "sha512-zXLqxrPi19pE1pXSl1MlmRFEjivjuphRAqfBSni/7duVpLybU1vD81FepPlnfmWhirnFXgqlzvQ2MsNc3wwQzg=="],
 
-    "@videojs/element": ["@videojs/element@10.5.0", "", { "dependencies": { "@lit/context": "^1.1.0", "@videojs/utils": "10.5.0" } }, "sha512-WS7j3Ym3FcmfuruGV6wssV/HduNWHm43j/tbB3DpSxDL9JgtCHAMrirDEOqdmqlj4/pAUjIyzuJ1xGH02ChU5A=="],
+    "@videojs/element": ["@videojs/element@10.7.1", "", { "dependencies": { "@lit/context": "^1.1.0", "@videojs/utils": "10.7.1" } }, "sha512-mLoXKF8SAKhkFIOGZLmZ7vbtMD/T8PeXBIP1igh0FfuEU4xq3AK0pevf5n2y6jVdhnHdr8tENYawk/RaqEEwIA=="],
 
-    "@videojs/hlsjs-video": ["@videojs/hlsjs-video@10.5.0", "", { "dependencies": { "@videojs/media": "10.5.0", "@videojs/native-hls-video": "10.5.0", "@videojs/spf": "10.5.0", "@videojs/utils": "10.5.0", "hls.js": "1.7.4" } }, "sha512-X+laYuEFyQ1My99zeIpiA2xIElOBVbHawDmN/+LMcK24AzpugwWUsUaHYs0NrkKpLfF+3EPACl9tXkknXPrbQg=="],
+    "@videojs/hlsjs-video": ["@videojs/hlsjs-video@10.7.1", "", { "dependencies": { "@videojs/media": "10.7.1", "@videojs/native-hls-video": "10.7.1", "@videojs/spf": "10.7.1", "@videojs/utils": "10.7.1", "hls.js": "1.7.4" } }, "sha512-iVOIfp3TfhzsARo0jB7d5lC8K2LHj6pYF09dBTjLOCYDjYroD9/jykGHRA/838Xko3DHnYWeuEylNb9UJ/JwDA=="],
 
-    "@videojs/html": ["@videojs/html@10.5.0", "", { "dependencies": { "@videojs/core": "10.5.0", "@videojs/element": "10.5.0", "@videojs/media": "10.5.0", "@videojs/native-hls-video": "10.5.0", "@videojs/spf": "10.5.0", "@videojs/store": "10.5.0", "@videojs/utils": "10.5.0" }, "peerDependencies": { "@videojs/cloudflare-video": "10.5.0", "@videojs/dailymotion-video": "10.5.0", "@videojs/dash-video": "10.5.0", "@videojs/google-analytics": "10.5.0", "@videojs/google-cast": "10.5.0", "@videojs/hlsjs-video": "10.5.0", "@videojs/mixcloud-audio": "10.5.0", "@videojs/mux-audio": "10.5.0", "@videojs/mux-data": "10.5.0", "@videojs/mux-video": "10.5.0", "@videojs/playerjs-video": "10.5.0", "@videojs/shaka-video": "10.5.0", "@videojs/soundcloud-audio": "10.5.0", "@videojs/spotify-audio": "10.5.0", "@videojs/tiktok-video": "10.5.0", "@videojs/twitch-video": "10.5.0", "@videojs/vimeo-video": "10.5.0", "@videojs/wistia-video": "10.5.0", "@videojs/youtube-video": "10.5.0" }, "optionalPeers": ["@videojs/cloudflare-video", "@videojs/dailymotion-video", "@videojs/dash-video", "@videojs/google-analytics", "@videojs/google-cast", "@videojs/hlsjs-video", "@videojs/mixcloud-audio", "@videojs/mux-audio", "@videojs/mux-data", "@videojs/mux-video", "@videojs/playerjs-video", "@videojs/shaka-video", "@videojs/soundcloud-audio", "@videojs/spotify-audio", "@videojs/tiktok-video", "@videojs/twitch-video", "@videojs/vimeo-video", "@videojs/wistia-video", "@videojs/youtube-video"] }, "sha512-rWFyDrXWRUanAwSJDcu2rwgpQ7F0kshMiB8swkfsG8JMA+CRLS+WQ5w9GpV9zxgat4LEToprFzi1nuGoqgTIZg=="],
+    "@videojs/html": ["@videojs/html@10.7.1", "", { "dependencies": { "@videojs/core": "10.7.1", "@videojs/element": "10.7.1", "@videojs/media": "10.7.1", "@videojs/native-hls-video": "10.7.1", "@videojs/spf": "10.7.1", "@videojs/store": "10.7.1", "@videojs/utils": "10.7.1" }, "peerDependencies": { "@videojs/cloudflare-video": "10.7.1", "@videojs/dailymotion-video": "10.7.1", "@videojs/dash-video": "10.7.1", "@videojs/google-analytics": "10.7.1", "@videojs/google-cast": "10.7.1", "@videojs/hlsjs-video": "10.7.1", "@videojs/hyperframes-video": "10.7.1", "@videojs/mixcloud-audio": "10.7.1", "@videojs/mux-audio": "10.7.1", "@videojs/mux-data": "10.7.1", "@videojs/mux-video": "10.7.1", "@videojs/playerjs-video": "10.7.1", "@videojs/shaka-video": "10.7.1", "@videojs/soundcloud-audio": "10.7.1", "@videojs/spotify-audio": "10.7.1", "@videojs/tiktok-video": "10.7.1", "@videojs/twitch-video": "10.7.1", "@videojs/vimeo-video": "10.7.1", "@videojs/wistia-video": "10.7.1", "@videojs/youtube-video": "10.7.1" }, "optionalPeers": ["@videojs/cloudflare-video", "@videojs/dailymotion-video", "@videojs/dash-video", "@videojs/google-analytics", "@videojs/google-cast", "@videojs/hlsjs-video", "@videojs/hyperframes-video", "@videojs/mixcloud-audio", "@videojs/mux-audio", "@videojs/mux-data", "@videojs/mux-video", "@videojs/playerjs-video", "@videojs/shaka-video", "@videojs/soundcloud-audio", "@videojs/spotify-audio", "@videojs/tiktok-video", "@videojs/twitch-video", "@videojs/vimeo-video", "@videojs/wistia-video", "@videojs/youtube-video"] }, "sha512-4ZWWHDjfx85IDke7V1bPLhE480zOfd8Hau2n1W+44nRprpgjsRHBF55BmKeiPxkmSKyHMuHRn/0e3rW8tCG7tw=="],
 
-    "@videojs/media": ["@videojs/media@10.5.0", "", { "dependencies": { "@videojs/utils": "10.5.0" } }, "sha512-Yls10cLVOpIjBrlBFr7iaLaKg49MzSwu4beJaQZwP2WJrSmrLiR1ivnLFj6YwHlPVg/UJtQUz6fpUB/AkSpZ/g=="],
+    "@videojs/media": ["@videojs/media@10.7.1", "", { "dependencies": { "@videojs/utils": "10.7.1" } }, "sha512-hR2zSbxhvgsDo+G8LLt6EK45YaNfg0QsUYjuUiZ1Zyl8YXVFKlOjgznEWIvOkO5syuEb15p+nqWpJJrV2q0yjw=="],
 
-    "@videojs/native-hls-video": ["@videojs/native-hls-video@10.5.0", "", { "dependencies": { "@videojs/media": "10.5.0", "@videojs/spf": "10.5.0", "@videojs/utils": "10.5.0" } }, "sha512-m+Q/FKdlVlo+skdIbnXiY92vBKI9sY/A3wgunhUnVd/Z2BPXdaSFJ6LnGnf9D44TqLU4Cs7J579QWy2AkEoCeA=="],
+    "@videojs/native-hls-video": ["@videojs/native-hls-video@10.7.1", "", { "dependencies": { "@videojs/media": "10.7.1", "@videojs/spf": "10.7.1", "@videojs/utils": "10.7.1" } }, "sha512-LOGBF5FMapZJ8mBuUoLvVCQzjjzB8sm/dIAREKeXuwm4ojB/eXllsA8QZVY6DLakNsnVkkGEHoBsjXYV0r1Z5A=="],
 
-    "@videojs/spf": ["@videojs/spf@10.5.0", "", { "dependencies": { "@svta/cml-error-codes": "^0.1.1", "@svta/cml-utils": "^1.6.1", "@videojs/media": "10.5.0", "@videojs/utils": "10.5.0", "signal-polyfill": "^0.2.2" } }, "sha512-wKnM0jyvqKHC/BrYhGLRv+MrrcNPuwZ4tgcPFDvFshsAHMDhLIUw5iWCmt2kLxJXFIVR2CvpzM4GQ5JZXMEXEA=="],
+    "@videojs/spf": ["@videojs/spf@10.7.1", "", { "dependencies": { "@svta/cml-error-codes": "^0.1.1", "@svta/cml-utils": "^1.6.1", "@videojs/media": "10.7.1", "@videojs/utils": "10.7.1", "signal-polyfill": "^0.2.2" } }, "sha512-7mGrc56AtJYexfQMpSvvYAj3sB3LQlNXbgEveHfotrx2engXGxKlR///I41T3qNVPOJ5lLJDCpHBKmzSpvh0dg=="],
 
-    "@videojs/store": ["@videojs/store@10.5.0", "", { "dependencies": { "@videojs/utils": "10.5.0", "react-compiler-runtime": "^1.0.0" }, "peerDependencies": { "@videojs/element": "10.5.0", "react": "^18.0.0 || ^19.0.0" }, "optionalPeers": ["@videojs/element", "react"] }, "sha512-j1zoWvVU9I9DlXe/aTamptsO82xxyDQHlcKXhcQrW/NSDM4xAs7rlji4yWh+s6cGW/YaA4tSjC7CUHDhSeNRwg=="],
+    "@videojs/store": ["@videojs/store@10.7.1", "", { "dependencies": { "@videojs/utils": "10.7.1" }, "peerDependencies": { "@videojs/element": "10.7.1", "react": "^18.0.0 || ^19.0.0" }, "optionalPeers": ["@videojs/element", "react"] }, "sha512-4Dz9L+SzswM+gp06huidmpY9ZxWeXPOf2F8AwyOjhQkDzUQoJLnQTeGBABe2yR8IerO+tmyJv/KSTJRnWyxUtw=="],
 
-    "@videojs/utils": ["@videojs/utils@10.5.0", "", {}, "sha512-hW/8JqUxjVfYlZskkTm73uOX4vtJKHABSp3Xtcrp59MqPU81mIISRkRUqKt1keUUJRHk9ZKhmN/o66lYbuXH9A=="],
+    "@videojs/utils": ["@videojs/utils@10.7.1", "", {}, "sha512-FNV9Q+8jLmIjnLN0WKOczzJn+5yxsK06+pMuf1z8CTwaLN8sOGVm3C7o+572uXrKOSuOz0+rVfaDvqz8XTayuw=="],
 
     "@vimeo/player": ["@vimeo/player@2.27.1", "", { "dependencies": { "native-promise-only": "0.8.1", "weakmap-polyfill": "2.0.4" } }, "sha512-G3lk+BI0qPvJYxh+OguN5uE5aKfJBcGOQODl++NlXNLP9OMe21jZql0iI6AFGGd1KBLXZXuNmpvBKb4PG+fiVw=="],
 
@@ -717,8 +717,6 @@
 
     "react": ["react@19.2.8", "", {}, "sha512-PWaYA1L/q9u2u7xYQi+Y3L3Yfnie7XyLeaJICV1MGD6LprsBxcAqGjYyr0eY3p+QdsA+x/Irkt4Qif8D63+Sbw=="],
 
-    "react-compiler-runtime": ["react-compiler-runtime@1.0.0", "", { "peerDependencies": { "react": "^17.0.0 || ^18.0.0 || ^19.0.0 || ^0.0.0-experimental" } }, "sha512-rRfjYv66HlG8896yPUDONgKzG5BxZD1nV9U6rkm+7VCuvQc903C4MjcoZR4zPw53IKSOX9wMQVpA1IAbRtzQ7w=="],
-
     "react-dom": ["react-dom@19.2.8", "", { "dependencies": { "scheduler": "^0.27.0" }, "peerDependencies": { "react": "^19.2.8" } }, "sha512-rVprimfGBG3DR+Tq0IQG2DT5PxKth1WIGDmj5yPmlzr4YBe7uyE+Du4oVqTDXZSHGGGXRtTJEGSSePyQCMBglQ=="],
 
     "read-cache": ["read-cache@1.0.1", "", { "dependencies": { "pify": "^2.3.0" } }, "sha512-vmdQ4JEAaAINu1pc2H9HdZIeL2+IQehMpelB7BMNiNIA+mFxA5/02ObFUhEHkNAtNZOBS7kFCZxziUr4ho1j7A=="],
@@ -811,7 +809,7 @@
 
     "util-deprecate": ["util-deprecate@1.0.2", "", {}, "sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw=="],
 
-    "video.js": ["video.js@10.5.0", "", {}, "sha512-QWNQ8MgF5C1T4E1D3zyhnC/9ouA7XmEkjqUH7LI59w24SUoeKBB/P+Fva413DO0N1RKxIJxwxBOsFYiRTnJKtw=="],
+    "video.js": ["video.js@10.7.1", "", {}, "sha512-mH1rZLqDzmEUNRexxbPa85JvnP0Tf/YRCHEwq5hEX9Qzs8pAIOttbkG1TeiwmK7SKzuFSfiDBKhgntstUNrc4A=="],
 
     "w3c-keyname": ["w3c-keyname@2.2.8", "", {}, "sha512-dpojBhNsCNN7T82Tm7k26A6G9ML3NkhDsnw9n/eoxSRlVBB4CEtIQ/KTCLI2Fwf3ataSXRhYFkQi3SlnFwPvPQ=="],
 

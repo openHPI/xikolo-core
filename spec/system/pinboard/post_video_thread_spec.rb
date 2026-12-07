@@ -16,6 +16,7 @@ describe 'Pinboard: Post a video topic', type: :system do
   end
 
   it 'posts a topic in a video context' do
+    visit course_path(course)
     within('[data-testid="course-details-card"]') do
       click_on 'Continue course'
     end
@@ -38,6 +39,7 @@ describe 'Pinboard: Post a video topic', type: :system do
       text: 'I have no idea what to ask.',
       item_id: item.id)
 
+    visit course_path(course)
     within('[data-testid="course-details-card"]') do
       click_on 'Continue course'
     end
@@ -55,6 +57,7 @@ describe 'Pinboard: Post a video topic', type: :system do
       item_id: item.id)
     course.update_column(:forum_is_locked, true)
 
+    visit course_path(course)
     within('[data-testid="course-details-card"]') do
       click_on 'Continue course'
     end

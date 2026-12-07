@@ -5,13 +5,15 @@ class Admin::TopTalentsController < ApplicationController
   require_permission 'account.user.delete'
 
   def create
-    AccountService::User.find(params[:user_id]).grant_top_talent!(source: 'admin')
+    user = AccountService::User.find(params[:user_id])
+    TopTalent.create!(user:, source: 'admin')
     add_flash_message :success, I18n.t(:'flash.success.user_marked_top_talent')
     redirect_to user_path(params[:user_id]), status: :see_other
   end
 
   def destroy
-    AccountService::User.find(params[:user_id]).revoke_top_talent!(source: 'admin')
+    user = AccountService::User.find(params[:user_id])
+    user.top_talent&.destroy!
     add_flash_message :success, I18n.t(:'flash.success.user_unmarked_top_talent')
   ensure
     redirect_to user_path(params[:user_id]), status: :see_other

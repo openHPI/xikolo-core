@@ -11,6 +11,7 @@ describe 'Pinboard: Attachment Specs', type: :system do
   end
 
   it 'displays error message when select unacceptable attachments for question' do
+    visit course_path(course)
     click_on 'Forum'
 
     click_on 'Start a new topic'

@@ -32,6 +32,13 @@ describe PinboardService::TagsController, type: :controller do
         get :index, params: {question_id: question_with_tags.id}
         expect(json).to include PinboardService::ExplicitTagDecorator.new(tag).as_json.stringify_keys
       end
+
+      it 'filters tags by the API type name' do
+        tagged_question = create(:'pinboard_service/question_with_implicit_tags')
+        get :index, params: {question_id: tagged_question.id, type: 'ExplicitTag'}
+
+        expect(json.pluck('id')).to eq([tag.id])
+      end
     end
 
     describe 'with tag name' do

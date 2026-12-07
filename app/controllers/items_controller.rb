@@ -12,31 +12,9 @@ class ItemsController < Abstract::FrontendController
 
   inside_course
   inside_item only: :show
-  before_action :load_section_nav, except: :destroy
+  before_action :load_section_nav, except: %i[destroy signed_url]
 
   respond_to :json, :xml
-
-  def request_section
-    if params[:action] == 'show'
-      course_api.rel(:section).get({id: UUID(item['section_id'])})
-    else
-      super
-    end
-  end
-
-  def request_item
-    return nil unless params[:id]
-    raise Status::NotFound if (uuid = UUID4.try_convert(params[:id])).nil?
-
-    get_params = {id: uuid.to_s}.tap do |p|
-      # Authorized users (e.g., course admins) can always access items, but
-      # for regular learners the user-specific access is verified.
-      p[:user_id] = current_user.id unless current_user.allowed? 'course.content.access'
-      p[:for_user] = current_user.id if current_user.feature? 'course.reactivated'
-    end
-
-    course_api.rel(:item).get(get_params)
-  end
 
   def show
     Acfs.run
@@ -61,16 +39,17 @@ class ItemsController < Abstract::FrontendController
   # course/item availability checks as the item page itself.
   def signed_url
     course = the_course
-    item = the_item.value!
-    record = CourseService::Item.find(item['id'])
+    item = item_for_navigation
     # `check_course_path` does not run for this action, so verify the item
     # belongs to the course in the URL to avoid cross-course access.
-    raise Status::NotFound unless record.section.course_id == course.id
+    raise Status::NotFound unless item.course_id == course.id
 
-    stream = record.content.bunny_stream if record.video?
+    stream = item.content.bunny_stream if item.video?
     raise Status::NotFound if stream.nil?
 
     redirect_to BunnySignedURL.new.call(stream.provider_video_id).fetch(:video), allow_other_host: true
+  rescue ActiveRecord::RecordNotFound
+    raise Status::NotFound
   end
 
   def new(status: nil)
@@ -95,7 +74,7 @@ class ItemsController < Abstract::FrontendController
     @lti_providers_global ||= Lti::Provider.global
     @lti_providers_course ||= Lti::Provider.where(course_id: @course.id)
 
-    @navsec ||= CourseService::Section.find(params[:section_id])
+    @navsec ||= section_for_navigation
     @items ||= @navsec.items
     @section = @navsec
 
@@ -110,7 +89,7 @@ class ItemsController < Abstract::FrontendController
   end
 
   def edit(status: nil)
-    @item = CourseService::Item.find(UUID(params[:id]).to_s)
+    @item = item_for_navigation
     case @item.content
       when Video::Video
         @video = @item.content
@@ -164,7 +143,7 @@ class ItemsController < Abstract::FrontendController
 
   def edit_exam(status: nil)
     @exam = true
-    @item = CourseService::Item.find(UUID(params[:id]).to_s)
+    @item = item_for_navigation
     load_quiz_content!(@item)
 
     load_exam_form_context
@@ -234,7 +213,7 @@ class ItemsController < Abstract::FrontendController
     # The content resource may already be persisted depending on the content type.
     # I.e. video and lti exercise items are already persisted at this point.
     begin
-      item = Item::Create.call(item: @item, content: @content, section:)
+      item = Item::Create.call(item: @item, content: @content, section: section_for_navigation)
     rescue Item::Create::ContentCreationError => e
       e.errors.each do |msg|
         msg[1].each do |m|
@@ -282,7 +261,7 @@ class ItemsController < Abstract::FrontendController
   end
 
   def update
-    @item = CourseService::Item.find(UUID(params[:id]).to_s)
+    @item = item_for_navigation
     case @item.content
       when Video::Video
         @video = @item.content
@@ -395,9 +374,8 @@ class ItemsController < Abstract::FrontendController
   end
 
   def move
-    if CourseService::Course.find(the_course.id).legacy?
-      item = CourseService::Item.find(params[:id])
-
+    item = item_for_navigation
+    if the_course.legacy?
       # if item is moved to a different section
       # note we cannot use section_id as param as this is already used by the nested ressource itself
       case params[:position]
@@ -426,10 +404,10 @@ class ItemsController < Abstract::FrontendController
     else
       return if params[:new_section_node_id].blank? && params[:left_sibling].blank? && params[:right_sibling].blank?
 
-      node = CourseService::Item.find(params[:id]).node
+      node = item.node
       if params[:new_section_node_id]
         section_node = CourseService::Structure::Node.find(params[:new_section_node_id])
-        node.item.update(section: section_node.section)
+        item.update(section: section_node.section)
         node.move_to_child_of(section_node)
       end
 
@@ -443,42 +421,40 @@ class ItemsController < Abstract::FrontendController
   end
 
   def destroy
-    item = course_api.rel(:item).get({id: UUID4(params[:id]).to_s}).then do |resource|
-      case resource['content_type']
-        when 'QuizService::Quiz'
-          Xikolo.api(:quiz).value!.rel(:quiz).delete({id: resource['content_id']})
-          @notice = I18n.t('items.deleted_quiz')
-        when 'CourseService::Richtext'
-          @content = CourseService::Richtext.find(resource['content_id'])
-        when 'Lti::Exercise'
-          @content = Lti::Exercise.find(resource['content_id'])
-        when 'Video::Video'
-          @content = Video::Video.find(resource['content_id'])
-        when 'Cmi5::Item'
-          @content = Cmi5::Item.find(resource['content_id'])
-        else
-          @notice = I18n.t('items.deleted_item')
-      end
-      resource
-    end.value!
+    item = CourseService::Item.find(UUID4(params[:id]).to_s)
+    item.destroy!
 
-    # Destroy the item via `xi-course` (ItemsController#destroy) to
-    # trigger callbacks on destroy that are only available in the
-    # service model. Once, `xi-quiz` is part of the monolith, we can
-    # destroy the `CourseService::Item` record in `xi-web`, which also triggers
-    # the destruction of the content.
-    course_api.rel(:item).delete({id: item['id']}).value!
-
-    # Quizzes are destroyed by `xi-quiz`.
-    unless %w[QuizService::Quiz].include?(item['content_type'])
-      @content.destroy!
-      @notice = I18n.t('items.deleted_item')
-    end
-
-    redirect_to course_sections_path, notice: @notice, status: :see_other
+    notice = I18n.t(item.quiz? ? 'items.deleted_quiz' : 'items.deleted_item')
+    redirect_to course_sections_path, notice:, status: :see_other
   end
 
   private
+
+  def section_for_navigation
+    @section_for_navigation ||= if action_name == 'show'
+                                  item_for_navigation.section
+                                elsif params[:section_id].present? && params[:section_id] != 'technical_issues'
+                                  CourseService::Section.find(UUID(params[:section_id]).to_s)
+                                end
+    section = @section_for_navigation
+    if section && !current_user.allowed?('course.content.access') &&
+       (!section.published? || section.effective_start_date&.future?)
+      raise Status::Redirect.new 'Section not available', course_resume_path(the_course.id)
+    end
+
+    section
+  end
+
+  def item_for_navigation
+    return unless params[:id]
+
+    @item_for_navigation ||= begin
+      uuid = UUID4.try_convert(params[:id])
+      raise Status::NotFound if uuid.nil?
+
+      load_course_item(uuid.to_s)
+    end
+  end
 
   # Exams are created through a dedicated form (not the general item form).
   # Re-render that form when creating an exam fails.
@@ -540,7 +516,7 @@ class ItemsController < Abstract::FrontendController
     @lti_providers_global ||= Lti::Provider.global
     @lti_providers_course ||= Lti::Provider.where(course_id: @course.id)
 
-    @navsec ||= CourseService::Section.find(params[:section_id])
+    @navsec ||= section_for_navigation
     @items ||= @navsec.items
     @section = @navsec
   end
@@ -549,10 +525,8 @@ class ItemsController < Abstract::FrontendController
     return super unless params[:action] == 'show'
 
     # TODO: we restrict open mode to video items for now; this restriction will have to be removed later
-    the_item.then do |item|
-      super unless item['open_mode']
-    end&.value!
-  rescue Restify::NotFound
+    super unless item_for_navigation.open_mode?
+  rescue ActiveRecord::RecordNotFound
     super # See if there is already another more fitting reason to redirect, e.g. a missing enrollment
 
     # This will redirect to the last visited item or to the first public or to the course info
@@ -725,10 +699,6 @@ class ItemsController < Abstract::FrontendController
 
   def create_richtext_uploads!
     @richtext_reading_material_upload = FileUpload.new(purpose: :richtext_material)
-  end
-
-  def course_api
-    @course_api ||= Xikolo.api(:course).value!
   end
 
   def valid_content_type_attributes?

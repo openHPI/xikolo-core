@@ -8,12 +8,6 @@ shared_examples 'an item with a manipulated URL' do
 
     let(:other_course) { create(:'course_service/course', course_code: 'tatort') }
 
-    before do
-      Stub.request(:course, :get, '/courses/tatort').to_return Stub.json(other_course)
-      Stub.request(:course, :get, '/sections', query: {course_id: other_course['id']})
-        .to_return Stub.json([build(:'course:section', id: section.id, course_id: other_course['id'])])
-    end
-
     it 'responds with 404 Not Found' do
       expect { show_item }.to raise_error(Status::NotFound)
     end
@@ -69,7 +63,8 @@ end
 
 shared_examples 'an item with prerequisites' do |quiz: false|
   let(:required_item) { create(:item, content_type: 'CourseService::Richtext') }
-  let(:item_params) { super().merge(required_item_ids: [required_item.id]) }
+
+  before { item.update!(required_item_ids: [required_item.id]) }
 
   context 'with unfulfilled prerequisites' do
     it_behaves_like 'an accessible item', quiz: do
@@ -107,40 +102,17 @@ end
 
 shared_context 'for quizzes' do
   let(:quiz) { create(:'quiz_service/quiz') }
-
-  before do
-    Stub.request(:quiz, :get, "/quizzes/#{item.content_id}")
-      .to_return Stub.json(quiz.decorate.as_json(api_version: 1))
-  end
 end
 
 describe 'Course: Items: Show', type: :request do
   subject(:show_item) { get "/learn/#{course.course_code}/items/#{item.id}" }
 
   let(:course) { create(:course, course_code: 'example') }
-  let(:section) { create(:section, course:) }
-  let(:item) { create(:item, :richtext, section:, title: 'The Item') }
+  let(:section) { create(:section, course:, published: true) }
+  let(:item) { create(:item, :richtext, section:, title: 'The Item', open_mode: false) }
   let(:user) { create(:'account_service/user') }
-  let(:course_resource) { build(:'course:course', id: course.id, course_code: course.course_code) }
-  let(:section_resource) { build(:'course:section', id: section.id, course_id: course.id) }
-  let(:item_resource) { build(:'course:item', **item_params) }
-  let(:item_params) do
-    {id: item.id, section_id: section.id, content_id: item.content_id, content_type: item.content_type, title: item.title}
-  end
-  let(:get_item_for_user_request) do
-    Stub.request(:course, :get, "/items/#{item.id}", query: {user_id:})
-      .to_return Stub.json(item_resource)
-  end
-
-  before do
-    Stub.request(:course, :get, "/courses/#{course.course_code}")
-      .to_return Stub.json(course_resource)
-    get_item_for_user_request
-  end
 
   context 'when the user is anonymous' do
-    let(:user_id) { 'anonymous' }
-
     it_behaves_like 'an inaccessible item', 'Please log in to proceed.' do
       let(:redirect_target) { '/learn/example' }
     end
@@ -149,21 +121,11 @@ describe 'Course: Items: Show', type: :request do
   context 'when the user is logged in' do
     let(:permissions) { [] }
     let(:user_id) { user.id }
-    let(:item_resources) { [item_resource] }
 
     before do
       sign_in(user:)
       role = create(:'account_service/role', permissions:)
       create(:'account_service/grant', principal: user, role:)
-      Stub.request(:account, :get, "/users/#{user_id}/preferences")
-        .to_return Stub.json({properties: {}})
-      Stub.request(:course, :get, '/sections', query: {course_id: course.id})
-        .to_return Stub.json([section_resource])
-      Stub.request(:course, :get, '/items',
-        query: {published: true, section_id: section.id, state_for: user_id}).to_return Stub.json(item_resources)
-      Stub.request(:course, :get, "/sections/#{section.id}").to_return Stub.json(section_resource)
-      Stub.request(:course, :get, '/items', query: {section_id: section.id})
-        .to_return Stub.json(item_resources)
     end
 
     context 'when the user is not enrolled' do
@@ -173,23 +135,21 @@ describe 'Course: Items: Show', type: :request do
 
       context 'with a video item in open mode' do
         let(:item) { create(:item, :video, section:, title: 'The Video', open_mode: true) }
-        let(:item_params) { super().merge(open_mode: item.open_mode) }
 
         it_behaves_like 'an accessible item', enrolled: false do
           let(:type_specific_content) { item.content.description.to_s }
-
-          before do
-            Stub.request(:pinboard, :get, '/topics', query: {item_id: item.id})
-              .to_return Stub.json([])
-          end
         end
       end
     end
 
     context 'when the user is an admin' do
       let(:permissions) { %w[course.content.access] }
-      let(:get_item_for_user_request) do
-        Stub.request(:course, :get, "/items/#{item.id}").to_return Stub.json(item_resource)
+
+      it 'shows the section title in the item header' do
+        show_item
+
+        header = response.parsed_body.at_css('#course-item-header')
+        expect(header.text).to include(section.title)
       end
 
       it_behaves_like 'an item with a manipulated URL'
@@ -209,7 +169,6 @@ describe 'Course: Items: Show', type: :request do
 
         context 'when it is unpublished' do
           let(:item) { create(:item, section:, content: quiz, title: 'The Quiz', exercise_type: 'selftest', published: false) }
-          let(:item_params) { super().merge(published: false) }
 
           it_behaves_like 'an accessible item', quiz: true, enrolled: false do
             let(:type_specific_content) { 'What is the answer?' }
@@ -218,9 +177,7 @@ describe 'Course: Items: Show', type: :request do
       end
 
       context 'with an unpublished item' do
-        let(:permissions) { %w[course.content.access] }
-        let(:item_resource) { build(:'course:item', **item_params) }
-        let(:item_params) { super().merge(published: false) }
+        let(:item) { create(:item, :richtext, section:, published: false) }
 
         it_behaves_like 'an accessible item' do
           let(:type_specific_content) { item.content.text.to_s }
@@ -239,9 +196,6 @@ describe 'Course: Items: Show', type: :request do
 
       context 'with an item scheduled for later' do
         let(:item) { create(:item, :video, section:, start_date: 1.day.from_now) }
-        let(:item_params) do
-          super().merge(published: true, effective_start_date: item.start_date.iso8601)
-        end
 
         it_behaves_like 'an inaccessible item', nil do
           let(:redirect_target) { "/learn/#{course.id}/resume" }
@@ -250,24 +204,14 @@ describe 'Course: Items: Show', type: :request do
 
       context 'with an unpublished item' do
         let(:item) { create(:item, :richtext, section:, title: 'The Item', published: false) }
-        let(:item_params) { super().merge(published: false) }
 
         it_behaves_like 'an inaccessible item', nil do
           let(:redirect_target) { "/learn/#{course.id}/resume" }
         end
       end
 
-      context 'with an item from another branch' do
-        subject(:show_item) { get "/learn/example/items/#{unaccessible_item_id}" }
-
-        let(:unaccessible_item_id) { generate(:item_id) }
-
-        before do
-          Stub.request(:course, :get, "/items/#{unaccessible_item_id}")
-            .to_return Stub.json([])
-          Stub.request(:course, :get, "/items/#{unaccessible_item_id}", query: {user_id:})
-            .to_return status: 404, headers: {}
-        end
+      context 'with a missing item' do
+        subject(:show_item) { get "/learn/#{course.course_code}/items/#{generate(:item_id)}" }
 
         it 'redirects to resume' do
           expect(show_item).to redirect_to course_resume_path course.id
@@ -276,17 +220,9 @@ describe 'Course: Items: Show', type: :request do
 
       context 'with a quiz item' do
         let(:item) { create(:item, section:, content: quiz, title: 'The Quiz', exercise_type: 'selftest') }
-        let(:item_params) { super().merge(exercise_type: 'selftest', required_item_ids: []) }
 
         include_context 'for quizzes' do
-          before do
-            create(:enrollment, course:, user_id:)
-
-            Stub.request(:quiz, :get, '/quiz_submissions',
-              query: {newest_first: true, quiz_id: item.content_id, user_id:}).to_return Stub.json([])
-            Stub.request(:quiz, :get, '/user_quiz_attempts',
-              query: {quiz_id: item.content_id, user_id:}).to_return Stub.json({attempts: 1, additional_attempts: 10})
-          end
+          before { create(:enrollment, course:, user_id:) }
         end
 
         it 'redirects to the quiz' do
@@ -300,7 +236,7 @@ describe 'Course: Items: Show', type: :request do
         end
 
         context 'when the quiz is graded' do
-          let(:item_params) { super().merge(exercise_type: 'main', required_item_ids: []) }
+          let(:item) { create(:item, section:, content: quiz, title: 'The Quiz', exercise_type: 'main') }
 
           it_behaves_like 'a startable quiz'
 
@@ -310,11 +246,6 @@ describe 'Course: Items: Show', type: :request do
 
       context 'with a video item' do
         let(:item) { create(:item, :video, section:) }
-
-        before do
-          Stub.request(:pinboard, :get, '/topics', query: {item_id: item.id})
-            .to_return Stub.json([])
-        end
 
         it 'sets the meta tags properly' do
           show_item
@@ -327,7 +258,7 @@ describe 'Course: Items: Show', type: :request do
       end
 
       context 'with an LTI exercise item' do
-        let(:item) { create(:item, :lti_exercise, section:) }
+        let(:item) { create(:item, :lti_exercise, section:, max_points: 10.5) }
 
         it_behaves_like 'an accessible item' do
           let(:type_specific_content) { 'Launch exercise tool' }
@@ -335,7 +266,6 @@ describe 'Course: Items: Show', type: :request do
 
         context 'when the exercise is graded' do
           let(:lti_gradebook) { create(:lti_gradebook, exercise: item.content, user_id:) }
-          let(:item_params) { super().merge(max_points: 10.5, unlocked: true) }
 
           before do
             create(:lti_grade, gradebook: lti_gradebook, value: 0.25)

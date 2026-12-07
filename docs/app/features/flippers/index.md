@@ -155,22 +155,14 @@ if current_user.feature?('feature_name')
 end
 ```
 
-When running code in other services, such as in a cron job or background job and not for of spcific user, it may be necessary to check whether a feature is enabled for the platform.
-In this case, the anonymous session can be used to check for the status of the feature for all users:
+When a cron job or background job needs to check a platform-wide feature outside a request, look up the feature for the anonymous user in the root context.
+This lookup includes features assigned to `AccountService::Group.all_users`.
 
 ``` ruby
-Xikolo.api(:account).value!
-      .rel(:session).get(id: 'anonymous', embed: 'features').value!
-
-=> {"id"=>nil,
-    "self_url"=>"http://localhost:3100/sessions/anonymous",
-    "user_id"=>"02e4fdd9-23f3-45f5-ba45-95cbc41c42f0",
-    "user_url"=>"http://localhost:3100/users/02e4fdd9-23f3-45f5-ba45-95cbc41c42f0",
-    "user_agent"=>nil,
-    "masqueraded"=>false,
-    "interrupt"=>false,
-    "interrupts"=>[],
-    "features"=>{"for_everyone"=>"t"}}
+AccountService::Feature.lookup(
+  owner: AccountService::User.anonymous,
+  context: AccountService::Context.root
+).exists?(name: 'feature_name')
 ```
 
 ### Disable features

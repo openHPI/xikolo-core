@@ -3,7 +3,7 @@
 CourseService::Engine.routes.draw do
   defaults format: :json do
     get '/items/current', to: 'items#current'
-    resources :items, except: %i[new edit] do
+    resources :items, only: %i[index create update] do
       resources :users, only: [] do
         resource :grade, controller: :item_grade, only: :show
         resources :results, only: :create

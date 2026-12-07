@@ -8,8 +8,6 @@ describe Admin::CourseManagementController, type: :controller do
   let(:user_id) { SecureRandom.uuid }
   let(:enroll_user_id) { SecureRandom.uuid }
   let(:course_id) { SecureRandom.uuid }
-  let(:submission_id) { SecureRandom.uuid }
-  let(:snapshot_id) { SecureRandom.uuid }
   let(:course_code) { 'the-code' }
   let(:course) { create(:'course_service/course', id: course_id, course_code:) }
   let(:course_context) { AccountService::Context.root }
@@ -19,25 +17,6 @@ describe Admin::CourseManagementController, type: :controller do
   before do
     course
     sign_in(user: user, permissions:) if user
-
-    Stub.request(
-      :course, :post, '/enrollments',
-      body: hash_including(user_id: enroll_user_id, course_id:)
-    ).to_return Stub.json({
-      course_id:,
-      user_id: enroll_user_id,
-    })
-
-    Stub.request(
-      :quiz, :get, "/quiz_submissions/#{submission_id}"
-    ).to_return Stub.json({
-      id: submission_id,
-    })
-    Stub.request(
-      :quiz, :get, "/quiz_submission_snapshots/#{snapshot_id}"
-    ).to_return Stub.json({
-      id: snapshot_id,
-    })
   end
 
   describe '#import_quizzes' do
@@ -111,16 +90,52 @@ describe Admin::CourseManagementController, type: :controller do
       end
 
       context 'with submission and snapshot params' do
-        let(:params) { {id: course_id, submission_id:, snapshot_id:} }
+        let(:submission) { create(:'quiz_service/quiz_submission', course_id:) }
+        let(:question) { create(:'quiz_service/multiple_choice_question', quiz: submission.quiz) }
+        let(:answer) { create(:'quiz_service/answer', question:, correct: true) }
+        let(:snapshot_data) { {question.id => answer.id} }
+        let(:snapshot) { submission.create_quiz_submission_snapshot!(data: snapshot_data) }
+        let(:params) { {id: course_id, submission_id: submission.id, snapshot_id: snapshot.id} }
 
-        it 'is successful' do
-          action.call
+        it 'hands in and grades the saved answers' do
+          expect { action.call }.to have_enqueued_job(QuizService::UpdateQuestionStatisticsJob).with(question.id, anything)
+
           expect(response).to have_http_status :see_other
+          expect(flash[:success]).to include 'Submission was successfully converted from existing snapshot!'
+          expect(submission.reload).to have_attributes(submitted: true, points: question.points)
+          expect(submission.quiz_submission_questions.sole.quiz_submission_answers.sole.quiz_answer_id).to eq(answer.id)
         end
 
-        it 'sets a flash error message' do
-          action.call
-          expect(flash[:success]).to include 'Submission was successfully converted from existing snapshot!'
+        context 'with a finalized question-pool attempt' do
+          let(:quiz) { create(:'quiz_service/quiz', question_pool: true) }
+          let(:submission_time) { 1.hour.ago.change(usec: 0) }
+          let(:submission) do
+            create(:'quiz_service/quiz_submission', course_id:, quiz:, quiz_submission_time: submission_time)
+          end
+          let(:question) { create(:'quiz_service/multiple_answer_question', quiz:) }
+          let(:second_answer) { create(:'quiz_service/answer', question:, correct: true) }
+          let(:snapshot_data) { {question.id => [answer.id, second_answer.id]} }
+          let!(:assigned_question) do
+            submission.quiz_submission_questions.create!(quiz_question_id: question.id, position: 1)
+          end
+
+          it 'grades and reports the saved selections while preserving the original hand-in time' do
+            expect { action.call }.to have_enqueued_job(QuizService::ReportQuizResultsJob).with(submission.id)
+
+            expect(submission.reload).to have_attributes(quiz_submission_time: submission_time, points: question.points)
+            expect(assigned_question.quiz_submission_answers.pluck(:quiz_answer_id))
+              .to contain_exactly(answer.id, second_answer.id)
+          end
+        end
+
+        it 'rejects a snapshot from another submission' do
+          other_snapshot = create(:'quiz_service/quiz_submission').snapshot!(snapshot.data)
+
+          expect do
+            post :convert_submission, params: params.merge(snapshot_id: other_snapshot.id)
+          end.to raise_error(Status::NotFound)
+
+          expect(submission.reload.submitted).to be false
         end
       end
     end
@@ -150,13 +165,6 @@ describe Admin::CourseManagementController, type: :controller do
       before do
         create(:'account_service/user', id: enroll_user_id)
         create(:'course_service/item', :homework, section:, content: quiz, title: 'Homework 1')
-
-        Stub.request(:quiz, :get, "/quizzes/#{quiz.id}")
-          .to_return Stub.json(quiz.decorate.as_json(api_version: 1))
-        Stub.request(
-          :quiz, :get, '/user_quiz_attempts',
-          query: {user_id: enroll_user_id, quiz_id: quiz.id}
-        ).to_return Stub.json({additional_attempts: 0, attempts: 0})
       end
 
       it 'lists the homework submissions for the user' do
@@ -174,7 +182,7 @@ describe Admin::CourseManagementController, type: :controller do
 
       let(:submission) do
         create(:'quiz_service/quiz_submission',
-          id: submission_id, course_id: course_id, user_id: user_id)
+          course_id:, user_id:)
       end
 
       it 'returns submissions json file' do

@@ -5,7 +5,7 @@ module ItemContextHelper
     # for some reason some other module seems to want to include this
     return unless base_controller.respond_to? :before_action
 
-    base_controller.helper_method :course_item_bottom_bar
+    base_controller.helper_method :course_item_bottom_bar, :item_section_title
 
     # disabled when_course_loaded would be called to early
     # (would try to access user):
@@ -21,8 +21,37 @@ module ItemContextHelper
 
   private
 
+  def load_section_nav
+    super { item_for_navigation }
+  end
+
+  def load_course_item(id)
+    record = CourseService::Item.find(id)
+    user_id = item_user_id
+    if user_id && !record.accessible_for(user_id:)
+      raise ActiveRecord::RecordNotFound
+    end
+
+    record.for_user!(user_id) if current_user.feature?('course.reactivated')
+    if !current_user.allowed?('course.content.access') && !(record.effective_published && record.unlocked?)
+      raise Status::Redirect.new 'Item not available', course_resume_path(the_course.id)
+    end
+
+    record
+  end
+
+  def item_user_id
+    return current_user.id if current_user.feature?('course.reactivated')
+
+    current_user.id unless current_user.allowed?('course.content.access')
+  end
+
+  def item_section_title
+    section_for_navigation&.title
+  end
+
   def course_item_bottom_bar
-    current_item = CourseService::Item.find(item['id'])
+    current_item = item_for_navigation
     navigation_context = {
       user_id: current_user.id,
       preview: current_user.allowed?('course.content.access'),
@@ -54,11 +83,7 @@ module ItemContextHelper
   end
 
   def check_course_path
-    # Ensure that the requested item belongs to the given course
-    course = the_course
-    if the_section.value!['course_id'] != course.id
-      raise Status::NotFound
-    end
+    raise Status::NotFound unless section_for_navigation.course_id == the_course.id
   end
 
   def create_item_presenter!
@@ -72,14 +97,17 @@ module ItemContextHelper
     return if request.headers['X-Sec-Purpose'].to_s.include?('prefetch')
     return if @item_presenter.required_items.present?
 
-    visit = CourseService::Visit.create_or_find_by!(user_id: current_user.id, item_id: item['id'])
+    visit = CourseService::Visit.create_or_find_by!(user_id: current_user.id, item_id: item_for_navigation.id)
     visit.touch # rubocop:disable Rails/SkipsModelValidations
   end
 
   def item
-    @item ||= the_item.value!
-  rescue Restify::NotFound
-    # This will redirect to the last visited item or to the first public or to the course info
-    raise Status::Redirect.new 'Item not available', course_resume_path(the_course.id)
+    @item ||= begin
+      record = item_for_navigation
+      CourseService::ItemDecorator.new(
+        record,
+        context: {user_id: item_user_id, position_from_tree: !record.course.legacy?}
+      ).fields.stringify_keys
+    end
   end
 end

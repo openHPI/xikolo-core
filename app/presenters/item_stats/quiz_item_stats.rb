@@ -5,10 +5,9 @@ module ItemStats
     def initialize(item)
       super
 
-      @item = item
-      @quiz_promise = quiz_api.rel(:quiz).get({id: item['content_id']})
+      @quiz_promise = quiz_api.rel(:quiz).get({id: item.content_id})
       @stats_promise = quiz_api.rel(:submission_statistic).get({
-        id: item['content_id'],
+        id: item.content_id,
         embed: 'avg_submit_duration',
       })
     end
@@ -30,7 +29,7 @@ module ItemStats
         )
       end
 
-      if @item['exercise_type'] != 'survey'
+      if @item.exercise_type != 'survey'
         percentage_avg = format(
           '%.2f',
           stats['avg_points'] / stats['max_points'] * 100

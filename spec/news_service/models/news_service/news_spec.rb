@@ -58,29 +58,22 @@ describe NewsService::News, type: :model do
     describe '#for_groups' do
       subject(:relation) { described_class.for_groups(user: user_id) }
 
-      let(:user_id) { generate(:user_id) }
+      let(:user_id) { user.id }
+      let(:user) { create(:'account_service/user') }
+      let(:member_of_matching_group) { true }
       let!(:global_announcement) { create(:'news_service/news', :global) }
-      let!(:matching_restricted_announcement) { create(:'news_service/news', :global, audience: 'matching_group') }
-      let!(:other_restricted_announcement) { create(:'news_service/news', :global, audience: 'other_group') }
-      let(:user_groups_response) do
-        Stub.json([
-          {name: 'matching_group'},
-          {name: 'admins'},
-        ])
-      end
-      let(:user_permissions_response) { Stub.json([]) }
+      let!(:matching_restricted_announcement) { create(:'news_service/news', :global, audience: 'test.matching') }
+      let!(:other_restricted_announcement) { create(:'news_service/news', :global, audience: 'test.other') }
 
       before do
         # Create another course announcement to ensure unwanted announcements
         # do not show up in the various responses.
         create(:'news_service/news')
 
-        Stub.request(:account, :get, '/groups', query: hash_including(user: user_id))
-          .to_return user_groups_response
-        Stub.request(:account, :get, "/users/#{user_id}")
-          .to_return Stub.json({permissions_url: "/account_service/users/#{user_id}/permissions"})
-        Stub.request(:account, :get, "/users/#{user_id}/permissions")
-          .to_return user_permissions_response
+        if member_of_matching_group
+          group = create(:'account_service/group', name: 'test.matching')
+          create(:'account_service/membership', group:, user:)
+        end
       end
 
       it "returns all announcements targeted at any of the user's groups" do
@@ -88,34 +81,25 @@ describe NewsService::News, type: :model do
       end
 
       context 'when the user has no groups' do
-        let(:user_groups_response) { Stub.json([]) }
+        let(:member_of_matching_group) { false }
 
         it { is_expected.to eq [global_announcement] }
       end
 
       context 'when the user has no groups, but is an admin' do
-        let(:user_groups_response) { Stub.json([]) }
-        let(:user_permissions_response) do
-          Stub.json(['news.announcement.show'])
-        end
+        let(:member_of_matching_group) { false }
+        let(:user) { create(:'account_service/user', :admin) }
 
         it 'returns all announcements targeted at any user group' do
           expect(relation).to contain_exactly(global_announcement, matching_restricted_announcement, other_restricted_announcement)
         end
       end
 
-      context 'when fetching user groups fails' do
-        let(:user_groups_response) { Stub.response(status: 502) }
+      context 'when the account no longer exists' do
+        let(:user_id) { SecureRandom.uuid }
+        let(:member_of_matching_group) { false }
 
         it { is_expected.to eq [global_announcement] }
-      end
-
-      context 'when fetching user permissions fails' do
-        let(:user_permissions_response) { Stub.response(status: 502) }
-
-        it 'assumes a normal user and applies group restrictions' do
-          expect(relation).to contain_exactly(global_announcement, matching_restricted_announcement)
-        end
       end
 
       context 'without a user ID' do

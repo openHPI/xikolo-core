@@ -29,7 +29,7 @@ class ResultReporter # rubocop:disable Layout/IndentationWidth
     return submission.points unless submission.quiz.question_pool?
     return 0 if submission.max_points.zero?
 
-    submission.points / submission.max_points * item['max_points']
+    (submission.points / submission.max_points * item['max_points']).round(1)
   end
 
   def course_api

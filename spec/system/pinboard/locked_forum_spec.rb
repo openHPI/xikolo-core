@@ -9,6 +9,7 @@ describe 'Pinboard: Cant see new topic button in locked forum', type: :system do
   before do
     sign_in(user: student)
     enroll_in(course)
+    visit course_path(course)
   end
 
   it 'does not show the new topic button and shows locked message' do

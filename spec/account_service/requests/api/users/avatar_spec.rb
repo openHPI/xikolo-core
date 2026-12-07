@@ -242,6 +242,7 @@ describe 'User\'s avatar upload', type: :request do
 
         context 'when upload is successful' do
           it_behaves_like 'updates the avatar'
+
           it 'schedules the removal of the old avatar image' do
             expect { update_avatar }.to have_enqueued_job(AccountService::FileDeletionJob).with(old_avatar_uri)
           end
@@ -300,6 +301,7 @@ describe 'User\'s avatar upload', type: :request do
 
         context 'when upload is successful' do
           it_behaves_like 'updates the avatar'
+
           it 'schedules the removal of the old avatar image' do
             expect { update_avatar }.to have_enqueued_job(AccountService::FileDeletionJob).with(old_avatar_uri)
           end

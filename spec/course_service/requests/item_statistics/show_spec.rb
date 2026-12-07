@@ -4,14 +4,10 @@ require 'spec_helper'
 
 RSpec.describe 'ItemStatistics: Show', type: :request do
   subject(:show) do
-    api
-      .rel(:item).get(item_params).value!
-      .rel(:statistics).get(statistics_params).value!
+    restify_with_headers(course_service.item_statistics_url(item_id: item.id, **statistics_params)).get.value!
   end
 
-  let(:api) { restify_with_headers(course_service.root_url).get.value! }
   let(:item) { create(:'course_service/item') }
-  let(:item_params) { {id: item.id} }
   let(:statistics_params) { {} }
 
   it { is_expected.to respond_with :ok }

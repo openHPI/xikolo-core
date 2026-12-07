@@ -12,17 +12,12 @@ describe 'Course: Details', type: :request do
   let(:user) { create(:'account_service/user') }
   let(:page) { Capybara::Node::Simple.new(response.body) }
   let(:permissions) { %w[course.course.show] }
-  let(:course) { create(:course, course_code: 'the-course') }
-  let(:course_resource) { build(:'course:course', id: course.id, course_code: course.course_code) }
+  let!(:course) { create(:course, course_code: 'the-course') }
 
   before do
     sign_in(user:)
     role = create(:'account_service/role', permissions:)
     create(:'account_service/grant', principal: user, role:)
-
-    Stub.request(
-      :course, :get, '/courses/the-course'
-    ).to_return Stub.json(course_resource)
   end
 
   it 'shows the course overview' do

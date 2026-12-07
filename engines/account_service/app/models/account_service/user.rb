@@ -3,6 +3,7 @@
 module AccountService
 class User < ApplicationRecord # rubocop:disable Layout/IndentationWidth
   self.table_name = :users
+  self.ignored_columns += %w[top_talent]
 
   delegate :url_helpers, to: 'AccountService::Engine.routes'
 
@@ -101,9 +102,9 @@ class User < ApplicationRecord # rubocop:disable Layout/IndentationWidth
   has_many :grants, as: :principal, dependent: :destroy, inverse_of: :principal
   has_many :features, as: :owner, dependent: :destroy, inverse_of: :owner
   has_many :tokens, dependent: :destroy
-  has_many :user_top_talents, class_name: 'UserTopTalent', dependent: :destroy
 
   has_one :primary_email, -> { primary }, class_name: 'Email', inverse_of: false
+  has_one :top_talent, class_name: 'TopTalent', dependent: :destroy, inverse_of: :user
 
   after_find :sanitize_language
 
@@ -331,27 +332,7 @@ class User < ApplicationRecord # rubocop:disable Layout/IndentationWidth
   end
 
   def top_talent?
-    user_top_talents.active.exists?
-  end
-
-  def grant_top_talent!(source:)
-    with_lock do
-      user_top_talents.find_or_initialize_by(source:).update!(revoked_at: nil)
-      sync_top_talent!
-    end
-  end
-
-  def revoke_top_talent!(source:)
-    with_lock do
-      record = user_top_talents.find_by(source:)
-      record&.update!(revoked_at: Time.current)
-      sync_top_talent!
-    end
-  end
-
-  def sync_top_talent!
-    # rubocop:disable-next Rails/SkipsModelValidations
-    update_columns(top_talent: user_top_talents.active.exists?)
+    top_talent.present?
   end
 
   class << self

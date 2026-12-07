@@ -425,69 +425,15 @@ describe AccountService::User, type: :model do
     end
   end
 
-  describe '#grant_top_talent!' do
-    subject(:grant) { user.grant_top_talent!(source: 'admin') }
-
-    it 'marks the user as top talent and creates an active record' do
-      expect { grant }
-        .to change { user.reload.top_talent? }.from(false).to(true)
-        .and change { UserTopTalent.where(user:).count }.from(0).to(1)
-
-      record = UserTopTalent.where(user:).first
-      expect(record.revoked_at).to be_nil
-      expect(record.source).to eq 'admin'
-    end
-
-    it 'is idempotent' do
-      user.grant_top_talent!(source: 'admin')
-
-      expect { user.grant_top_talent!(source: 'admin') }.not_to change { UserTopTalent.where(user:).count }
-    end
-  end
-
-  describe '#revoke_top_talent!' do
-    subject(:revoke) { user.revoke_top_talent!(source: 'admin') }
-
-    before { user.grant_top_talent!(source: 'admin') }
-
-    it 'unmarks the user but keeps the (revoked) record' do
-      expect { revoke }.to change { user.reload.top_talent? }.from(true).to(false)
-
-      expect(UserTopTalent.where(user:).count).to eq 1
-      record = UserTopTalent.where(user:).first
-      expect(record.revoked_at).to be_present
-      expect(UserTopTalent.where(user:).active.exists?).to be false
-    end
-
-    it 'can be granted again, reusing the same record' do
-      revoke
-
-      expect { user.grant_top_talent!(source: 'admin') }
-        .to change { user.reload.top_talent? }.from(false).to(true)
-
-      expect(UserTopTalent.where(user:).count).to eq 1
-      expect(UserTopTalent.where(user:).first.revoked_at).to be_nil
-    end
-  end
-
   describe '#top_talent?' do
-    context 'with no records' do
-      it { expect(user.top_talent?).to be false }
+    it 'returns false without an award' do
+      expect(user.top_talent?).to be false
     end
 
-    context 'with an active record' do
-      before { user.grant_top_talent!(source: 'admin') }
+    it 'returns true with an award' do
+      TopTalent.create!(user:, source: 'admin')
 
-      it { expect(user.top_talent?).to be true }
-    end
-
-    context 'with only a revoked record' do
-      before do
-        user.grant_top_talent!(source: 'admin')
-        user.revoke_top_talent!(source: 'admin')
-      end
-
-      it { expect(user.top_talent?).to be false }
+      expect(user.top_talent?).to be true
     end
   end
 

@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 class Account::SessionsController < Abstract::FrontendController
-  include Xikolo::Account
   include SessionHelper
 
   skip_before_action :verify_authenticity_token, only: [:authorization_callback]
@@ -26,8 +25,7 @@ class Account::SessionsController < Abstract::FrontendController
     end
 
     if session[:saml_uid] && request.get?
-      @authorization = Authorization.find_by(uid: session[:saml_uid])
-      Acfs.run
+      @authorization = AccountService::Authorization.find_by(uid: session[:saml_uid])
 
       # Do not offer to connect an already connected authorization!
       render 'auth_connect' if @authorization&.user_id.blank?
@@ -35,18 +33,18 @@ class Account::SessionsController < Abstract::FrontendController
   end
 
   def create
-    @handler = AuthenticationHandler.new(login:)
-
-    handle!
-  rescue AuthenticationHandler::UnsupportedAuthMethod => e
-    # The error can be thrown from AuthenticationHandler when incomplete
-    # parameters are passed (for example, only "password" but no
-    # "login"). This should never happen in normal requests and might
-    # indicate broken or invalid forms.
+    handle! Authentication.from_params(login)
+  rescue Authentication::UnsupportedAuthMethod => e
+    # The error can be thrown when incomplete parameters are passed (for
+    # example, only "password" but no "email"). This should never happen
+    # in normal requests and might indicate broken or invalid forms.
     ::Sentry.capture_exception(e)
 
-    add_flash_message :error, t(:'flash.error.generic')
-    redirect_to new_session_path, status: :see_other
+    return_to_login_form
+  rescue ActiveRecord::RecordNotFound
+    # The authorization the user wanted to connect to does not exist anymore,
+    # e.g. because the form was open while it was deleted.
+    return_to_login_form
   end
 
   def destroy
@@ -56,9 +54,7 @@ class Account::SessionsController < Abstract::FrontendController
   end
 
   def authorization_callback
-    @handler = AuthenticationHandler.new(omniauth: request.env['omniauth.auth'])
-
-    handle!
+    handle! Authentication::OmniAuth.call(request.env['omniauth.auth'], current_user:)
   end
 
   private
@@ -128,57 +124,38 @@ class Account::SessionsController < Abstract::FrontendController
     end
   end
 
-  def handle!
-    if @handler.authenticated?
-      handle_authenticated!
-    elsif @handler.new_authorization? && current_user.logged_in?
-      handle_new_authorization!
+  def return_to_login_form
+    add_flash_message :error, t(:'flash.error.generic')
+    redirect_to new_session_path, status: :see_other
+  end
+
+  def handle!(result)
+    if result.authenticated?
+      handle_authenticated!(result)
+    elsif result.new_authorization? && current_user.logged_in?
+      handle_new_authorization!(result)
     else
-      handle_failure!
+      handle_failure!(result)
     end
   end
 
-  def handle_authenticated!
-    assign_session!
+  def handle_authenticated!(result)
+    assign_session!(result.session)
 
-    if login[:connect_auth_id].present?
-      authorization =
-        Xikolo::Account::Authorization.find login[:connect_auth_id]
-      Acfs.run
-      begin
-        authorization.update_attributes!({user_id: @handler.session.user_id})
-      rescue Acfs::InvalidResource => e
-        # If there is already an account with the authorization's email address,
-        # don't add the authorization to the current user
-        if e.errors['provider'].include? 'email_already_used_for_another_account'
-          add_flash_message :error,
-            helpers.t(:'flash.error.enterprise_login_already_assigned', site_name: Xikolo.config.site_name)
-          redirect_to dashboard_url, status: :see_other and return
-        end
+    connect_auth_id = login[:connect_auth_id]
+    authorization = connect_auth_id && AccountService::Authorization.find(connect_auth_id)
+    authorization ||= result.authorization if result.new_authorization?
 
-        raise
-      end
-    end
+    # Connecting an authorization can be refused, which redirects on its own.
+    return if authorization && !connect_authorization(authorization, result.session.user_id)
 
-    if @handler.new_authorization? || authorization
-      authorization ||= @handler.authorization
-      add_flash_message :success, t(:'flash.success.auth_added',
-        brand: Xikolo.config.site_name,
-        provider: t(:"account.sessions.auth_connect.provider_label.#{authorization.provider}"))
-    end
-
-    target = if current_user.logged_in?
-               target_url(fallback: dashboard_profile_url)
-             else
-               target_url
-             end
-    cookies.delete :stored_location if cookies.signed[:stored_location]
-    redirect_to target, status: :see_other
+    # Users who connected an authorization while logged in belong on their profile.
+    fallback = current_user.logged_in? ? dashboard_profile_url : dashboard_url
+    redirect_after_login fallback
   end
-  # rubocop:enable all
 
-  def handle_failure!
-    if @handler.user_creation_required?
+  def handle_failure!(result)
+    if result.user_creation_required?
       # For SLO support, the name of the authorization provider is copied to the user's cookie.
       # Additionally, preserving the SAML session allows to identify the authorization based on the SAML uid later on
       # without exposing the authorization ID anymore.
@@ -190,67 +167,76 @@ class Account::SessionsController < Abstract::FrontendController
     else
       ActiveSupport::Notifications.instrument('login.failure',
         remote_ip: request.remote_ip,
-        email: @handler.ident)
+        email: login[:email])
       session[:login_failed] = true
       store_location(redirect_param)
       # This can also happen for SSO authentication, i.e., when native
       # login is disabled.
       redirect_external(
         login_url,
-        error: format_error_message(@handler.error_code)
+        error: format_error_message(result.error_code)
       )
     end
   end
 
-  def handle_new_authorization!
-    @handler.authorization.update_attributes!({user_id: current_user.id})
+  def handle_new_authorization!(result)
+    return unless connect_authorization(result.authorization, current_user.id)
 
-    add_flash_message :success, t(:'flash.success.auth_added',
-      provider: t(:"account.sessions.auth_connect.provider_label.#{@handler.authorization.provider}"))
-
-    target = target_url(fallback: dashboard_profile_url)
-    cookies.delete :stored_location if cookies.signed[:stored_location]
-    redirect_to target, status: :see_other
-  rescue Acfs::InvalidResource => e
-    # If there is already an account with the authorization's email address,
-    # don't add the authorization to the current user
-    raise unless e.errors['provider'].include? 'email_already_used_for_another_account'
-
-    add_flash_message :error,
-      helpers.t(:'flash.error.enterprise_login_already_assigned', site_name: Xikolo.config.site_name)
-    redirect_to dashboard_url, status: :see_other
+    redirect_after_login dashboard_profile_url
   end
 
-  def assign_session!
-    session = @handler.session
+  ##
+  # Connects an authorization to an account and confirms it to the user.
+  # Returns false after redirecting if the authorization's e-mail address
+  # already belongs to a different account.
+  #
+  def connect_authorization(authorization, user_id)
+    authorization.update!({user_id:})
 
-    if session&.valid? && session.user_id.present?
-      # Clear all information within the user's cookie except for the SAML session
-      preserve_saml_session do
-        reset_session
-        self.session[:id] = session.id
-      end
-    else
-      raise ArgumentError.new "INVALID SESSION: #{session.errors}"
+    add_flash_message :success, t(:'flash.success.auth_added',
+      provider: t(:"account.sessions.auth_connect.provider_label.#{authorization.provider}"))
+    true
+  rescue ActiveRecord::RecordInvalid => e
+    # If there is already an account with the authorization's email address,
+    # don't add the authorization to the current user
+    raise unless e.record.errors['provider'].include?(AccountService::Authorization::EMAIL_ALREADY_USED)
+
+    add_flash_message :error,
+      t(:'flash.error.enterprise_login_already_assigned', site_name: Xikolo.config.site_name)
+    redirect_to dashboard_url, status: :see_other
+    false
+  end
+
+  def redirect_after_login(fallback = dashboard_url)
+    target = target_url(fallback:)
+    cookies.delete :stored_location if cookies.signed[:stored_location]
+    redirect_to target, status: :see_other
+  end
+
+  # Clear all information within the user's cookie except for the SAML session
+  def assign_session!(new_session)
+    preserve_saml_session do
+      reset_session
+      session[:id] = new_session.id
     end
   end
 
-  def format_error_message(ident)
-    case ident
-      when 'invalid_credentials'
+  def format_error_message(code)
+    case code
+      when :invalid_credentials
         t :'flash.error.invalid_credentials'
 
-      when 'unconfirmed_user'
+      when :unconfirmed_user
         verifier = ::Account::ConfirmationsController.verifier
-        payload = verifier.generate(@handler.ident.to_s, expires_in: 1.hour)
+        payload = verifier.generate(login[:email].to_s, expires_in: 1.hour)
 
         t :'flash.error.unconfirmed_user',
           url: new_account_confirmation_path(request: payload)
 
-      when 'invalid_digest'
+      when :invalid_digest
         t :'flash.error.invalid_digest', url: new_account_reset_path
 
-      when 'banned_user'
+      when :banned_user
         t :'flash.error.banned_user'
 
       else

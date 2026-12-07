@@ -10,6 +10,7 @@ describe 'Pinboard: Forum overview statistics', type: :system do
   before do
     sign_in(user:)
     enroll_in(course)
+    visit course_path(course)
   end
 
   it 'shows zero reply and vote counts initially' do

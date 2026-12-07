@@ -32,17 +32,7 @@ describe DashboardController, type: :controller do
     end
 
     context 'with user' do
-      let(:enrollments) { [] }
-      let(:next_dates) { [] }
-
-      before do
-        Stub.request(
-          :course, :get, '/next_dates',
-          query: {user_id: user.id}
-        ).to_return Stub.json(next_dates)
-
-        sign_in user: user
-      end
+      before { sign_in(user:) }
 
       its(:status) { is_expected.to eq 200 }
 

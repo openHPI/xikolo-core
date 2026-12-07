@@ -54,5 +54,18 @@ describe Course::BottomBar, type: :component do
     expect(page).to have_css('nav', count: 1)
     expect(page).to have_link('Next')
     expect(page).to have_button('Submit')
+    expect(page).to have_css('.col-start-2.justify-center > button', text: 'Submit')
+  end
+
+  it 'places the action where the next link would be when only a previous link exists' do
+    render_inline(component) do |bar|
+      bar.with_navigation(component: Course::BottomNavigation.new(
+        previous_link: {url: '/learn/example/items/previous', title: 'Previous', icon: 'text'}
+      ))
+      bar.with_primary_action { '<button>Submit</button>'.html_safe }
+    end
+
+    expect(page).to have_link('Previous')
+    expect(page).to have_css('.col-start-3.justify-end > button', text: 'Submit')
   end
 end

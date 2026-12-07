@@ -32,20 +32,7 @@ describe Voucher::Claim, type: :operation do
         enabled: true
     YML
 
-    Stub.request(
-      :course, :post, '/enrollments',
-      body: {course_id: course.id, user_id: current_user.id}
-    ).to_return Stub.json({reactivations_url: '/course_service/enrollment/0/reactivations'})
-    Stub.request(
-      :course, :post, '/enrollment/0/reactivations',
-      body: hash_including(:submission_date)
-    ).to_return do
-      # HACK: The code relies on the reactivated enrollment,
-      # so let's simulate that here.
-      create(:enrollment, :reactivated, course:, user_id: current_user.id)
-
-      Stub.response(status: 201)
-    end
+    create(:'account_service/group', name: course.students_group_name)
   end
 
   describe '(early failures)' do
@@ -209,17 +196,8 @@ describe Voucher::Claim, type: :operation do
     end
   end
 
-  context 'with failure when claiming, i.e. activating, the product' do
-    before do
-      Stub.request(
-        :course, :post, '/enrollments',
-        body: {course_id: course.id, user_id: current_user.id}
-      ).to_return Stub.json({reactivations_url: '/course_service/enrollment/1/reactivations'})
-      Stub.request(
-        :course, :post, '/enrollment/1/reactivations',
-        body: hash_including(:submission_date)
-      ).to_return Stub.json({errors: {submission_date: 'running'}}, status: 422)
-    end
+  context 'when the account context for the reactivation is missing' do
+    let(:course) { create(:course, :self_paced, :offers_reactivation, context_id: SecureRandom.uuid) }
 
     it 'responds with error' do
       expect(

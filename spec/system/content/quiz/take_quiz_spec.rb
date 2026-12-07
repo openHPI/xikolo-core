@@ -59,6 +59,7 @@ describe 'Content: Take a quiz', type: :system do
         section:, content: quiz, title: 'An Example Item',
         max_dpoints: 30)
 
+      visit course_path(course)
       within('[data-testid="course-details-card"]') do
         click_on 'Continue course'
       end
@@ -104,6 +105,7 @@ describe 'Content: Take a quiz', type: :system do
       create(:'course_service/item', :quiz,
         section:, content: quiz, title: 'An Example Item', max_dpoints: 30)
 
+      visit course_path(course)
       within('[data-testid="course-details-card"]') { click_on 'Continue course' }
 
       check 'The Internet consists of cookies.'
@@ -147,6 +149,7 @@ describe 'Content: Take a quiz', type: :system do
         section:, content: quiz, title: 'An Example Item',
         max_dpoints: 30)
 
+      visit course_path(course)
       within('[data-testid="course-details-card"]') do
         click_on 'Continue course'
       end
@@ -196,6 +199,7 @@ describe 'Content: Take a quiz', type: :system do
         section:, content: quiz, title: 'An Example Item',
         max_dpoints: 30)
 
+      visit course_path(course)
       within('[data-testid="course-details-card"]') do
         click_on 'Continue course'
       end
@@ -260,6 +264,7 @@ describe 'Content: Take a quiz', type: :system do
         section:, content: quiz, title: 'An Example Item',
         max_dpoints: 30)
 
+      visit course_path(course)
       within('[data-testid="course-details-card"]') do
         click_on 'Continue course'
       end
@@ -310,6 +315,7 @@ describe 'Content: Take a quiz', type: :system do
         section:, content: quiz, title: 'An Example Item',
         max_dpoints: 30)
 
+      visit course_path(course)
       within('[data-testid="course-details-card"]') do
         click_on 'Continue course'
       end
@@ -340,7 +346,7 @@ describe 'Content: Take a quiz', type: :system do
       click_on 'Start quiz now'
       click_on 'Yes, sure'
       check 'The Internet is a global system of interconnected computer networks'
-      click_on 'Send my final answers'
+      within('nav[aria-label="Course actions"]') { click_on 'Send my final answers' }
 
       expect(page).to have_text 'Your quiz solution has been submitted successfully.'
       within('nav[aria-label="Course actions"]') { click_on 'Retake quiz' }
@@ -357,6 +363,7 @@ describe 'Content: Take a quiz', type: :system do
         max_dpoints: 30,
         submission_deadline: 2.days.from_now)
 
+      visit course_path(course)
       within('[data-testid="course-details-card"]') do
         click_on 'Continue course'
       end
@@ -415,6 +422,7 @@ describe 'Content: Take a quiz', type: :system do
         max_dpoints: 30,
         submission_deadline: 2.days.ago)
 
+      visit course_path(course)
       within('[data-testid="course-details-card"]') do
         click_on 'Continue course'
       end
@@ -428,6 +436,7 @@ describe 'Content: Take a quiz', type: :system do
         section:, content: quiz, title: 'An Example Item',
         max_dpoints: 30)
 
+      visit course_path(course)
       within('[data-testid="course-details-card"]') do
         click_on 'Continue course'
       end
@@ -468,6 +477,7 @@ describe 'Content: Take a quiz', type: :system do
       end
 
       it 'takes two attempts with the same questions and different scores' do
+        visit course_path(course)
         within('[data-testid="course-details-card"]') do
           click_on 'Continue course'
         end
@@ -511,6 +521,7 @@ describe 'Content: Take a quiz', type: :system do
       end
 
       it 'does not allow to take the quiz' do
+        visit course_path(course)
         within('[data-testid="course-details-card"]') do
           click_on 'Continue course'
         end

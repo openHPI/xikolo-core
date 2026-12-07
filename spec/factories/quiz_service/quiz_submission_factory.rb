@@ -2,6 +2,7 @@
 
 FactoryBot.define do
   factory :'quiz_service/quiz_submission' do
+    association :course
     association :quiz, factory: :'quiz_service/quiz'
     association :user, factory: :'account_service/user'
     quiz_submission_time { nil }

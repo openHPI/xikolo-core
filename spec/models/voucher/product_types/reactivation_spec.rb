@@ -11,37 +11,20 @@ describe Voucher::ProductTypes::Reactivation do
   describe '#claim!' do
     subject(:claim) { reactivation.claim! }
 
-    before do
-      Stub.request(
-        :course, :post, '/enrollments',
-        body: {course_id: course.id, user_id: user.id}
-      ).to_return Stub.json({reactivations_url: '/course_service/enrollment/0/reactivations'})
-    end
-
-    let(:reactivations_url) { '/enrollment/0/reactivations' }
-    let!(:stub) do
-      Stub.request(
-        :course, :post, reactivations_url,
-        body: hash_including(:submission_date)
-      ).to_return Stub.response(status: 201)
-    end
+    before { create(:'account_service/group', name: course.students_group_name) }
 
     it "reactivates the user's course enrollment" do
       claim
-      expect(stub).to have_been_requested
+
+      expect(course.enrollments.find_by!(user_id: user.id)).to be_reactivated
     end
 
-    context 'with an enrollment reactivation error' do
-      let!(:stub) do
-        Stub.request(
-          :course, :post, reactivations_url,
-          body: hash_including(:submission_date)
-        ).to_return Stub.json({errors: {submission_date: 'running'}}, status: 422)
-      end
+    context 'with a running reactivation' do
+      before { create(:enrollment, :reactivated, course:, user_id: user.id) }
 
       it 'raises an error' do
-        expect { claim }.to raise_error(Restify::UnprocessableEntity) do
-          expect(stub).to have_been_requested
+        expect { claim }.to raise_error(Restify::UnprocessableEntity) do |error|
+          expect(error.errors).to include('submission_date' => 'running')
         end
       end
     end

@@ -36,6 +36,7 @@ describe 'Reactivate a course', type: :system do
   context 'Enrolled learner can reactivate with voucher' do
     before do
       enroll_in(course)
+      visit course_path(course)
     end
 
     it 'reactivates the course' do

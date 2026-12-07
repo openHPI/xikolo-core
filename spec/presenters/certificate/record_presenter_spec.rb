@@ -159,10 +159,8 @@ describe Certificate::RecordPresenter, type: :presenter do
     end
   end
 
-  context 'if the enrollment has no completed_at date' do
-    let(:course_params) do
-      super().merge(end_date: Time.new(1977, 0o6, 0o7, 1, 0, 0).utc)
-    end
+  context 'with an issue date' do
+    let(:record) { create(:roa, user:, course:, template:, created_at: Time.zone.local(1977, 6, 7, 12)) }
 
     describe '#issued_at' do
       it 'returns the formatted date' do

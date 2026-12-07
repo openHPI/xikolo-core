@@ -15,10 +15,6 @@ describe Admin::CoursesController, type: :controller do
   before do
     course
     sign_in(user: user, permissions:) if user
-
-    Stub.request(
-      :course, :get, '/channels', query: {per_page: 250}
-    ).to_return Stub.json([])
   end
 
   describe 'GET new' do
@@ -94,22 +90,12 @@ describe Admin::CoursesController, type: :controller do
       let(:permissions) { %w[course.course.delete course.content.access] }
 
       it 'answers with a page' do
-        pending 'CourseService::Course::Destroy calls destroy_context!' \
-                'that is not implimented in account_service.' \
-                'Destruction will work in production with a silent failure in ' \
-                'the context destruction.'
-
         action.call
 
         expect(response).to have_http_status :see_other
       end
 
       it 'sets a flash notice message' do
-        pending 'CourseService::Course::Destroy calls destroy_context!' \
-                'that is not implimented in account_service.' \
-                'Destruction will work in production with a silent failure in ' \
-                'the context destruction.'
-
         action.call
         expect(flash[:notice]).to include 'The course has been deleted.'
       end

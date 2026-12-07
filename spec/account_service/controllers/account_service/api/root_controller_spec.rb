@@ -11,8 +11,6 @@ describe AccountService::API::RootController, type: :request do
 
     it 'includes all expected relations' do
       expect(relations.keys).to match_array %w[
-        authorization
-        authorizations
         context
         contexts
         email
@@ -28,30 +26,14 @@ describe AccountService::API::RootController, type: :request do
         policies
         role
         roles
-        session
-        sessions
         statistics
         system_info
-        token
-        tokens
         treatment
         treatments
         user
         users
       ]
     end
-  end
-
-  context 'rel(authorization)' do
-    subject { super().rel(:authorization).template.variables }
-
-    it { is_expected.to eq %w[id] }
-  end
-
-  context 'rel(authorizations)' do
-    subject { super().rel(:authorizations).template.variables }
-
-    it { is_expected.to eq %w[provider uid user] }
   end
 
   context 'rel(context)' do
@@ -132,18 +114,6 @@ describe AccountService::API::RootController, type: :request do
     it { is_expected.to eq %w[] }
   end
 
-  context 'rel(session)' do
-    subject { super().rel(:session).template.variables }
-
-    it { is_expected.to eq %w[id embed context] }
-  end
-
-  context 'rel(sessions)' do
-    subject { super().rel(:sessions).template.variables }
-
-    it { is_expected.to eq %w[] }
-  end
-
   context 'rel(statistics)' do
     subject { super().rel(:statistics).template.variables }
 
@@ -154,18 +124,6 @@ describe AccountService::API::RootController, type: :request do
     subject { super().rel(:system_info).template.variables }
 
     it { is_expected.to eq %w[id] }
-  end
-
-  context 'rel(token)' do
-    subject { super().rel(:token).template.variables }
-
-    it { is_expected.to eq %w[id] }
-  end
-
-  context 'rel(tokens)' do
-    subject { super().rel(:tokens).template.variables }
-
-    it { is_expected.to eq %w[token] }
   end
 
   context 'rel(treatment)' do

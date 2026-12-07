@@ -4,41 +4,26 @@ require 'spec_helper'
 
 describe 'Course: Enrollments: Destroy', type: :request do
   subject(:action) do
-    delete "/enrollments/#{enrollment['id']}"
+    delete "/enrollments/#{enrollment.id}"
   end
 
   let(:user) { create(:'account_service/user') }
-  let(:user_id) { user.id }
-  let(:enrollment) { build(:'course:enrollment', user_id:) }
-  let(:delete_stub) do
-    Stub.request(
-      :course, :delete, "/enrollments/#{enrollment['id']}"
-    ).to_return Stub.json({}, status: 204)
-  end
+  let(:learner) { user }
+  let(:enrollment) { create(:'course_service/enrollment', user: learner) }
 
-  before do
-    sign_in(user:)
-    Stub.request(
-      :course, :get, "/enrollments/#{enrollment['id']}"
-    ).to_return Stub.json(
-      enrollment.merge(url: "/course_service/enrollments/#{enrollment['id']}")
-    )
-
-    delete_stub
-  end
+  before { sign_in(user:) }
 
   it 'redirects to the dashboard' do
     action
     expect(response).to redirect_to dashboard_path
   end
 
-  it 'deletes the enrollment' do
-    action
-    expect(delete_stub).to have_been_requested
+  it 'archives the enrollment' do
+    expect { action }.to change { enrollment.reload.deleted? }.from(false).to(true)
   end
 
   context 'for another user\'s enrollment' do
-    let(:user_id) { generate(:user_id) }
+    let(:learner) { create(:'account_service/user') }
 
     it 'redirects to the homepage' do
       action
@@ -46,8 +31,7 @@ describe 'Course: Enrollments: Destroy', type: :request do
     end
 
     it 'does not delete the enrollment' do
-      action
-      expect(delete_stub).not_to have_been_requested
+      expect { action }.not_to change { enrollment.reload.deleted? }
     end
   end
 end

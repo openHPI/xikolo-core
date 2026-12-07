@@ -29,7 +29,7 @@
     <%= navigation_content %>
 
     <% if primary_action_content.present? %>
-      <div class="row-start-1 flex min-w-0 justify-end <%= navigation_content.present? ? 'col-start-2' : 'ml-auto' %>">
+      <div class="row-start-1 flex min-w-0 <%= primary_action_classes %>">
         <%= primary_action_content %>
       </div>
     <% end %>

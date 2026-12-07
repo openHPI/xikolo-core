@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_18_120313) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_122432) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
@@ -187,14 +187,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_18_120313) do
     t.datetime "created_at", precision: nil
     t.hstore "description"
     t.boolean "highlight", default: false
-    t.jsonb "info_link", default: {}, null: false
     t.uuid "logo_id"
     t.string "logo_uri"
     t.uuid "mobile_visual_id"
     t.string "mobile_visual_uri"
     t.integer "position"
     t.boolean "public", default: true, null: false
-    t.text "stage_statement"
     t.uuid "stage_visual_id"
     t.string "stage_visual_uri"
     t.jsonb "title_translations", default: {}
@@ -465,6 +463,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_18_120313) do
     t.datetime "updated_at", precision: nil
     t.uuid "user_id"
     t.index ["public"], name: "index_events_on_public"
+  end
+
+  create_table "faqs", id: :uuid, default: -> { "uuid_generate_v7ms()" }, force: :cascade do |t|
+    t.uuid "channel_id"
+    t.jsonb "question_translations", default: {}
+    t.jsonb "answer_translations", default: {}
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["channel_id"], name: "index_faqs_on_channel_id"
   end
 
   create_table "fixed_learning_evaluations", primary_key: ["user_id", "course_id"], force: :cascade do |t|
@@ -935,6 +942,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_18_120313) do
     t.datetime "quiz_version_at", precision: nil
     t.datetime "updated_at", precision: nil
     t.uuid "user_id"
+    t.integer "lock_version", default: 0, null: false
     t.index ["course_id"], name: "index_quiz_submissions_on_course_id"
     t.index ["quiz_id", "user_id"], name: "index_quiz_submissions_on_quiz_id_and_user_id"
     t.index ["user_id", "course_id"], name: "index_quiz_submissions_on_user_id_and_course_id"
@@ -1267,7 +1275,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_18_120313) do
     t.datetime "revoked_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["user_id", "source"], name: "index_user_top_talents_on_user_id_and_source", unique: true
+    t.index ["user_id"], name: "index_user_top_talents_on_user_id", unique: true
   end
 
   create_table "users", id: :uuid, default: -> { "uuid_generate_v7ms()" }, force: :cascade do |t|

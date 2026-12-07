@@ -4,38 +4,16 @@ require 'spec_helper'
 
 describe NotificationService::SendConfirmEmailJob, type: :job do
   let(:confirm_email_url) { 'https://xikolo.de/confirm_email' }
-  let(:user_id) { 'c088d006-8886-4b3c-a6ac-d45f168abc5b' }
-  let(:email_id) { '7dbf9da5-f3de-4b83-b5af-299d3fbf9e11' }
+  let(:user) { create(:'account_service/user', language: user_language) }
+  let(:email) { create(:'account_service/email', user:, address: 'john@theuniverse.com', confirmed: false) }
   let(:user_language) { 'en' }
 
   let(:payload) do
     {
-      id: email_id,
+      id: email.uuid,
       url: confirm_email_url,
-      user_id: user_id,
+      user_id: user.id,
     }
-  end
-
-  before do
-    Stub.request(
-      :account, :get, "/users/#{user_id}"
-    ).to_return Stub.json({
-      id: user_id,
-      display_name: 'John Smith',
-      email: 'john@example.de',
-      language: user_language,
-      email_url: "/account_service/users/#{user_id}/emails/{id}",
-    })
-
-    Stub.request(
-      :account, :get, "/users/#{user_id}/emails/#{email_id}"
-    ).to_return Stub.json({
-      id: email_id,
-      user_id: user_id,
-      address: 'john@theuniverse.com',
-      primary: true,
-      confirmed: false,
-    })
   end
 
   describe '#perform' do

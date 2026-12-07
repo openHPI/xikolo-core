@@ -1,0 +1,13 @@
+<mjml lang="<%= I18n.locale %>">
+  <mj-head>
+    <mj-title><%= yield :mail_title %></mj-title>
+    <mj-attributes>
+      <mj-all font-family="Arial, Helvetica, sans-serif" />
+      <mj-text font-size="16px" line-height="1.5" />
+    </mj-attributes>
+    <% if content_for?(:mail_styles) %>
+    <mj-style><%= yield :mail_styles %></mj-style>
+    <% end %>
+  </mj-head>
+  <mj-body> <%= yield %> </mj-body>
+</mjml>

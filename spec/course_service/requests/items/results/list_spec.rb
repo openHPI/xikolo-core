@@ -3,10 +3,9 @@
 require 'spec_helper'
 
 describe 'Item Results: List', type: :request do
-  subject(:resource) { item_api.rel(:results).get(params).value! }
+  subject(:resource) { api.rel(:item_results).get(params.merge(item_id: item.id)).value! }
 
   let(:api) { restify_with_headers(course_service.root_url).get.value! }
-  let(:item_api) { api.rel(:item).get({id: item.id}).value! }
   let!(:item) { create(:'course_service/item') }
 
   let(:params) { {} }

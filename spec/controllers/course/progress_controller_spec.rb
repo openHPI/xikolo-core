@@ -11,19 +11,9 @@ describe Course::ProgressController, type: :controller do
   let(:course_id) { '00000001-636e-4444-9999-000000000044' }
   let(:course_code) { 'the_course' }
   let(:action) { -> { get :show, params: {course_id:} } }
-  let(:course_context) { AccountService::Context.root }
 
   before do
     course
-    Stub.request(
-      :course, :get, '/enrollments',
-      query: {user_id: user.id, course_id:, learning_evaluation: 'true'}
-    ).to_return Stub.json([
-      {
-        course_id:,
-        certificates: [],
-      },
-    ])
   end
 
   describe 'show' do
@@ -55,24 +45,13 @@ describe Course::ProgressController, type: :controller do
 
       before do
         sign_in(user: user, permissions: ['course.content.access.available'])
-
-        Stub.request(
-          :course, :get, '/enrollments',
-          query: {user_id: user.id, course_id:}
-        ).to_return Stub.json([
-          {course_id:, user_id: user.id},
-        ])
-        Stub.request(
-          :course, :get, '/progresses',
-          query: {course_id:, user_id: user.id}
-        ).to_return Stub.json([])
       end
 
       it 'renders the empty progress page' do
         action.call
         expect(response).to have_http_status :ok
         expect(response.body).to include 'Progress | Test Course'
-        expect(response.body).to include 'here are no items yet, so we cannot show you any progress now. Come back later.'
+        expect(Capybara.string(response.body)).to have_no_css('[data-testid="item-card"]')
       end
     end
 
@@ -85,71 +64,26 @@ describe Course::ProgressController, type: :controller do
         end
       end
 
-      let(:course) { create(:'course_service/course', id: course_id, course_code:, title: 'Test Course') }
-      let(:section) { build(:'course:section', course_id: course.id) }
-      let(:video) { build(:'course:item', :video, section:) }
-
-      let(:progresses) do
-        [
-          {
-            resource_id: section['id'],
-            kind: 'section',
-            visits: {
-              total: 1,
-              user: 0,
-              percentage: 0,
-            },
-            available: true,
-            items: [video],
-          },
-          {
-            resource_id: course_id,
-            kind: 'course',
-          },
-        ]
-      end
-
-      let!(:user_progress_statistic) do
-        Stub.request(
-          :course, :get, '/progresses',
-          query: {course_id:, user_id: other_user.id}
-        ).to_return Stub.json(progresses)
-      end
+      let(:section) { create(:'course_service/section', course:) }
+      let!(:video) { create(:'course_service/item', section:, optional: true) }
 
       before do
-        other_user
-        sign_in(user: user, permissions: ['course.course.teaching', 'course.content.access.available'])
-
-        Stub.request(
-          :course, :get, '/enrollments',
-          query: {user_id: other_user.id, course_id:, learning_evaluation: 'true'}
-        ).to_return Stub.json([
-          {
-            course_id:,
-            certificates: [],
-          },
-        ])
-        Stub.request(
-          :course, :get, '/enrollments',
-          query: {user_id: user.id, course_id:}
-        ).to_return Stub.json([
-          {course_id:, user_id: user.id},
-        ])
-        Stub.request(
-          :account, :get, "/users/#{other_user.id}"
-        ).to_return Stub.json(other_user.decorate.as_json)
+        create(:enrollment, course:, user_id: other_user.id)
+        create(:'course_service/visit', item: video, user_id: other_user.id)
+        sign_in(user:, permissions: ['course.course.teaching', 'course.content.access.available'])
       end
 
-      it 'loads progress for requested user' do
+      it 'resumes at the requested learner’s last visited item' do
         action.call
-        expect(user_progress_statistic).to have_been_requested
+
+        expect(assigns(:current_item)).to eq(video)
       end
 
       it 'renders the progress page with a linked item' do
         action.call
         expect(response.body).to include 'My learning progress'
 
-        video_id = UUID4.try_convert(video['id']).to_s(format: :base62)
+        video_id = short_uuid(video.id)
         expect(Capybara.string(response.body))
           .to have_css "a[data-testid='item-card'][href='/learn/#{course_code}/items/#{video_id}']", visible: :all
       end
@@ -164,31 +98,22 @@ describe Course::ProgressController, type: :controller do
         -> { get :show, params: }
       end
 
-      let!(:user_progress_statistic) do
-        Stub.request(
-          :course, :get, '/progresses',
-          query: {course_id:, user_id: user.id}
-        ).to_return Stub.json([])
-      end
+      let(:section) { create(:'course_service/section', course:) }
+      let!(:own_video) { create(:'course_service/item', section:) }
+      let!(:other_video) { create(:'course_service/item', section:) }
 
       before do
-        sign_in(user: user, permissions: ['course.content.access.available'])
-
-        Stub.request(
-          :course, :get, '/enrollments',
-          query: {user_id: user.id, course_id:}
-        ).to_return Stub.json([
-          {course_id:, user_id: user.id},
-        ])
-        Stub.request(
-          :course, :get, '/sections',
-          query: {course_id:}
-        ).to_return Stub.json([])
+        create(:enrollment, course:, user_id: user.id)
+        create(:enrollment, course:, user_id: other_user.id)
+        create(:'course_service/visit', item: own_video, user_id: user.id)
+        create(:'course_service/visit', item: other_video, user_id: other_user.id)
+        sign_in(user:, permissions: ['course.content.access.available'])
       end
 
-      it 'loads progress for current, not requested user' do
+      it 'resumes at the current user’s last visited item' do
         action.call
-        expect(user_progress_statistic).to have_been_requested
+
+        expect(assigns(:current_item)).to eq(own_video)
       end
     end
   end

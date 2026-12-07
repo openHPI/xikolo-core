@@ -4,6 +4,7 @@ require 'spec_helper'
 
 describe AccountService::API::PasswordResetsController, type: :controller do
   include_context 'account_service API controller'
+
   describe '#create' do
     subject(:response) { post :create, params: }
 

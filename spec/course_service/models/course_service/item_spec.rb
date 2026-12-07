@@ -1002,6 +1002,21 @@ describe CourseService::Item, type: :model do
     end
   end
 
+  describe '#unlocked?' do
+    let(:end_date) { Time.zone.local(2026, 10, 15, 12) }
+    let(:course) { create(:course, start_date: nil) }
+    let(:section) { create(:section, course:, end_date:) }
+    let(:item_params) { {section:, start_date: nil, end_date: nil} }
+
+    it 'keeps the item unlocked at the section end time' do
+      travel_to(end_date) { expect(item).to be_unlocked }
+    end
+
+    it 'locks the item after the section end time' do
+      travel_to(end_date + 1.second) { expect(item).not_to be_unlocked }
+    end
+  end
+
   context 'in a section with start and end date' do
     # NOTE: We don't consider course start / end dates here.
     let!(:course) { create(:'course_service/course', start_date: nil, end_date: nil) }

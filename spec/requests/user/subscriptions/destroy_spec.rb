@@ -3,24 +3,10 @@
 require 'spec_helper'
 
 describe 'Pinboard: Subscription: Destroy', type: :request do
-  subject(:destroy_subscription) { post "/subscriptions/unsubscribe/#{question_resource['id']}", headers: }
+  subject(:destroy_subscription) { post "/subscriptions/unsubscribe/#{question.id}" }
 
-  let(:question_resource) { build(:'pinboard:question', user_id: user.id) }
-  let(:subscription) { build(:'pinboard:subscription', user_id: user.id, question_id: question_resource['id']) }
+  let(:question) { create(:'pinboard_service/question', user_id: user.id) }
   let(:user) { create(:'account_service/user') }
-
-  before do
-    Stub.request(
-      :pinboard, :get, '/subscriptions',
-      query: {
-        question_id: question_resource['id'],
-        user_id: question_resource['user_id'],
-      }
-    ).to_return Stub.json([subscription])
-    Stub.request(
-      :pinboard, :delete, "/subscriptions/#{subscription['id']}"
-    ).to_return Stub.json([subscription])
-  end
 
   context 'as anonymous user' do
     it 'redirects to login page' do
@@ -31,8 +17,10 @@ describe 'Pinboard: Subscription: Destroy', type: :request do
   context 'as logged in user' do
     it 'deletes the subscription' do
       sign_in(user:)
+      subscription = create(:'pinboard_service/subscription', user_id: user.id, question:)
 
-      expect(destroy_subscription).to redirect_to 'http://www.example.com/preferences'
+      expect { destroy_subscription }.to change { PinboardService::Subscription.exists?(subscription.id) }.from(true).to(false)
+      expect(response).to redirect_to 'http://www.example.com/preferences'
       expect(request.flash[:success].first).to eq 'Succesfully unfollowed the topic.'
     end
   end

@@ -117,10 +117,14 @@ RSpec.describe 'Quiz question pools', type: :model do
   end
 
   describe '#attempt!' do
+    let(:item) { create(:item, content: quiz, exercise_type: 'exam') }
     let(:first_user) { create(:'account_service/user').id }
     let(:second_user) { create(:'account_service/user').id }
 
-    before { add_pool_questions }
+    before do
+      add_pool_questions
+      create(:'course_service/course_progress', course: item.course, user_id: first_user)
+    end
 
     it 'randomly persists exactly the configured number of questions' do
       submission = quiz.attempt!(first_user)
@@ -174,6 +178,8 @@ RSpec.describe 'Quiz question pools', type: :model do
     end
 
     it 'selects an independent set for another learner' do
+      create(:'course_service/course_progress', course: item.course, user_id: second_user)
+
       first_attempt = quiz.attempt!(first_user)
       second_attempt = quiz.attempt!(second_user)
 

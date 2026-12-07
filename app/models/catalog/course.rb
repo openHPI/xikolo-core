@@ -69,6 +69,17 @@ module Catalog
         reorder(Arel.sql('COALESCE(display_start_date, start_date) ASC NULLS LAST, title ASC'))
       end
 
+      def in_listing_sections
+        [current, upcoming, self_paced].map {|scope| scope.except(:order, :reordering) }.reduce(:or)
+      end
+
+      def by_popularity
+        reorder(Arel.sql(<<~SQL.squish), :title, :id)
+          ((SELECT COUNT(*) FROM enrollments WHERE enrollments.course_id = embed_courses.id)
+            + embed_courses.enrollment_delta) DESC
+        SQL
+      end
+
       ##
       # Order courses by relevance for the user, i.e. show the current or
       # soon starting courses first as they need to be worked on first.
@@ -137,6 +148,14 @@ module Catalog
           where.not(placement: []).for_groups(user:),
           enrolled_for(user),
         ].reduce(:or)
+      end
+
+      ##
+      # Courses that users may enroll in by themselves, i.e. without being
+      # restricted to invitations or linked to an external platform.
+      #
+      def for_self_service_enrollable
+        where(invite_only: false, external_course_url: [nil, ''])
       end
 
       ##

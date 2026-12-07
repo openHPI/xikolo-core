@@ -1,11 +1,9 @@
 # frozen_string_literal: true
 
-# rubocop:disable-next Metrics/BlockLength
 AccountService::Engine.routes.draw do
   scope module: 'api', defaults: {format: :json} do
     resources :users, except: %i[new edit] do
       resource :preferences, only: %i[show update]
-      resources :sessions, only: [:index]
       resources :emails, except: %i[new edit] do
         delete 'suspension', to: 'email_suspensions#destroy'
       end
@@ -22,12 +20,6 @@ AccountService::Engine.routes.draw do
       delete 'features' => 'features#destroy'
     end
 
-    resources :sessions, only: %i[create show destroy] do
-      resource :masquerade, only: %i[create destroy]
-    end
-
-    resources :tokens, only: %i[index show create]
-    resources :authorizations, except: %i[new edit]
     resources :password_resets, only: %i[create show update]
     resources :policies, only: %i[index create]
     resources :groups, only: %i[index create show update destroy],

@@ -3,7 +3,7 @@
   <%= render Items::Header.new(
         title: item.title,
         icon_class: item.icon_class,
-        section_title: promises[:section]&.value!&.fetch('title', nil),
+        section_title: item_section_title,
         lang: item.lang
       ) do |item_header| %>
     <% if current_user.allowed? 'course.content.edit' %>

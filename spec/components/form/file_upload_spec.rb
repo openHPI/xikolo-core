@@ -3,7 +3,7 @@
 require 'spec_helper'
 
 describe Form::FileUpload, type: :component do
-  subject(:component) { described_class.new(form, :video, **options) }
+  subject(:component) { described_class.file(form, :video, **options) }
 
   let(:form) { ActionView::Helpers::FormBuilder.new(:short, nil, vc_test_controller.view_context, {}) }
   let(:options) { {} }
@@ -128,6 +128,37 @@ describe Form::FileUpload, type: :component do
         'input[type="file"][accept="video/*"][multiple][data-direct-upload-url]',
         visible: :all
       )
+    end
+  end
+
+  describe '.video' do
+    def render_upload(**options)
+      render_in_view_context(described_class, options) do |component, upload_options|
+        form_with(scope: :stream, url: '/videos') do |form|
+          render component.video(form, :video, **upload_options)
+        end
+      end
+    end
+
+    it 'renders a required direct upload with the shared video wording' do
+      render_upload(required: true)
+
+      expect(page).to have_css('form[enctype="multipart/form-data"]')
+      expect(page).to have_text('Upload video')
+      expect(page).to have_text('Drop a video file here or pick one from your device.')
+      expect(page).to have_css('label[for="stream_video"]', text: 'Select video')
+      expect(page).to have_css(
+        'input[type="file"][name="stream[video]"][accept="video/*"][required][data-direct-upload-url]',
+        visible: :all
+      )
+    end
+
+    it 'accepts custom wording and leaves the upload optional by default' do
+      render_upload(title: 'Upload teaser', hint: 'Pick a teaser video.')
+
+      expect(page).to have_text('Upload teaser')
+      expect(page).to have_text('Pick a teaser video.')
+      expect(page).to have_css('input[type="file"]:not([required])', visible: :all)
     end
   end
 end

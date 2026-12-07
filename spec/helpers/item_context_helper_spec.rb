@@ -6,15 +6,15 @@ class SimpleItemContextController
   include ItemContextHelper
 
   attr_accessor :current_user, :request, :item_presenter
-  attr_reader :item
+  attr_reader :item_for_navigation
 
   def initialize(item:)
-    @item = item
+    @item_for_navigation = item
   end
 end
 
 describe ItemContextHelper, type: :helper do
-  let(:instance) { SimpleItemContextController.new(item: {'id' => item_record.id}) }
+  let(:instance) { SimpleItemContextController.new(item: item_record) }
   let(:course) { create(:'course_service/course', skip_account_groups: true) }
   let(:section) { create(:'course_service/section', course:) }
   let(:item_record) { create(:'course_service/item', section:) }

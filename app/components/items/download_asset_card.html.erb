@@ -1,4 +1,9 @@
-<article class="x-card bg-accent-25 relative mb-5 w-full sm:h-[128px] sm:w-[242px]">
+<a
+  href="<%= @url %>"
+  download
+  class="x-card bg-accent-25 relative mb-5 w-full sm:h-32 sm:w-60.5"
+  aria-label="<%= helpers.t(:'global.download') %> <%= @title %>"
+>
   <div class="flex grow flex-col gap-2 p-6">
     <div class="line-clamp-2 text-base sm:text-xl" title="<%= @title %>">
       <%= @title %>
@@ -11,15 +16,10 @@
     <% end %>
   </div>
 
-  <a
-    href="<%= @url %>"
-    download
-    class="
-      x-btn bg-base-100 absolute right-5 -bottom-5 rounded-2xl border
-      border-black shadow-none
-    "
-    aria-label="<%= helpers.t(:'global.download') %> <%= @title %>"
+  <span
+    class="x-btn x-btn-outline bg-base-100 absolute right-5 -bottom-5"
+    aria-hidden="true"
   >
     <%= helpers.pixelart_icon 'download', css_class: 'size-4' %>
-  </a>
-</article>
+  </span>
+</a>

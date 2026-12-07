@@ -15,24 +15,16 @@ class Admin::CourseManagementController < Admin::BaseController
     @course = the_course
     Acfs.run # TODO: refactor with callback
 
-    submissions = QuizService::QuizSubmission
-      .where(course_id: @course.id)
+    submissions = @course.quiz_submissions
       .then {|submissions| params[:user_id] ? submissions.where(user_id: params[:user_id]) : submissions }
       .includes(:quiz_submission_questions, :quiz_submission_snapshot, quiz: :item, user: [:primary_email])
       .reorder(quiz_submission_time: :desc)
-
-    # The JSON export should include all matching submissions, not just one page.
-    @submissions = request.format.json? ? submissions : submissions.paginate(page: params[:page])
 
     # TODO: decide how to handle deleted items
     if params[:user_id]
       @user = Xikolo::Account::User.find params[:user_id]
       @homework_submissions = []
-      CourseService::Item.where(
-        section_id: CourseService::Section.where(course_id: @course.id).select(:id),
-        content_type: 'QuizService::Quiz',
-        exercise_type: %w[main bonus]
-      ).course_order.each do |item|
+      @course.items.quiz.where(exercise_type: %w[main bonus]).course_order.each do |item|
         @homework_submissions << result = {title: item.title}
 
         Xikolo::Quiz::Quiz.find item.content.id do |quiz|
@@ -43,8 +35,7 @@ class Admin::CourseManagementController < Admin::BaseController
           )
 
           if item.section_id
-            section = CourseService::Section.find item.section_id
-            result[:title] = "#{section.title}/#{result[:title]}"
+            result[:title] = "#{item.section.title}/#{result[:title]}"
           end
 
           quiz_api.rel(:user_quiz_attempts).get({
@@ -68,9 +59,11 @@ class Admin::CourseManagementController < Admin::BaseController
     Acfs.run
 
     respond_to do |format|
-      format.html # renders the default view
+      format.html do
+        @submissions = submissions.paginate(page: params[:page]).preload(:quiz_submission_answers)
+      end
       format.json do
-        data = @submissions.map {|submission|
+        data = submissions.map {|submission|
           {
             quiz_id: submission.quiz_id,
             submission_id: submission.id,
@@ -88,20 +81,15 @@ class Admin::CourseManagementController < Admin::BaseController
   def convert_submission
     authorize! 'quiz.submission.manage'
     if params[:submission_id] && params[:snapshot_id]
-      submission = quiz_api.rel(:quiz_submission).get({id: params[:submission_id]}).value!
-      snapshot = quiz_api.rel(:quiz_submission_snapshot).get({id: params[:snapshot_id]}).value!
-
-      if snapshot['loaded_data']
-        submission.rel(:self).patch({
-          submission: snapshot['loaded_data'],
-          submitted: true,
-        }).value!
-      end
+      submission = the_course.quiz_submissions
+        .eager_load(:quiz_submission_snapshot)
+        .find_by!(id: params[:submission_id], quiz_submission_snapshots: {id: params[:snapshot_id]})
+      submission.quiz_submission_snapshot.recover!
 
       add_flash_message :success, t(:'flash.success.submission_converted')
     end
     redirect_back_or_to(root_path, status: :see_other)
-  rescue Restify::ClientError
+  rescue ActiveRecord::RecordNotFound
     raise Status::NotFound
   end
 

@@ -4,6 +4,7 @@ require 'spec_helper'
 
 describe CourseService::SectionChoicesController, type: :controller do
   include_context 'course_service API controller'
+
   let(:json) { JSON.parse response.body }
   let(:data) { json.to_struct }
   let(:default_params) { {format: 'json'} }

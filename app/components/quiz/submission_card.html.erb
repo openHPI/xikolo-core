@@ -72,19 +72,8 @@
       </div>
 
       <div class="ml-auto">
-        <% if show_results %>
-          <% if @item_presenter.allow_retake_quiz? %>
-            <%= render 'items/quiz/retake_action', url: new_course_item_quiz_submission_path %>
-          <% end %>
-        <% elsif @item_presenter.quiz_submittable? %>
-          <button
-            type="submit"
-            form="quiz_form"
-            id="quiz_submit_button"
-            class="x-btn x-btn-primary rounded-2xl font-semibold shadow-none"
-          >
-            <%= t("quiz_submission.submit.#{@item_presenter.exercise_type}") %>
-          </button>
+        <% if show_results && @item_presenter.allow_retake_quiz? %>
+          <%= render 'items/quiz/retake_action', url: new_course_item_quiz_submission_path %>
         <% end %>
       </div>
     </div>

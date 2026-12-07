@@ -240,6 +240,7 @@ RSpec.describe 'Teachers: Update with picture', type: :request do
         end
 
         it_behaves_like 'updates with picture'
+
         it 'schedules the removal of the old picture' do
           expect { update_teacher }.to have_enqueued_job(CourseService::FileDeletionJob)
             .with(old_picture_uri)
@@ -312,6 +313,7 @@ RSpec.describe 'Teachers: Update with picture', type: :request do
         end
 
         it_behaves_like 'updates with picture'
+
         it 'schedules the removal of the old picture' do
           expect { update_teacher }.to have_enqueued_job(CourseService::FileDeletionJob)
             .with(old_picture_uri)

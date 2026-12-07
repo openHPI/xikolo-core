@@ -5,9 +5,8 @@ class Admin::MasqueradesController < ApplicationController
 
   def create
     authorize! 'account.user.masquerade'
-    Xikolo.api(:account).value!.rel(:session).get({id: current_user.session.id}).then do |session|
-      session.rel(:masquerade).post({user: params[:user_id]})
-    end.value!
+
+    current_user.session.masquerade!(AccountService::User.find(params[:user_id]))
 
     # Temporarily change the CSRF token. This will cause a new CSRF
     # token to be generated on the next request, which will invalidate
@@ -22,9 +21,7 @@ class Admin::MasqueradesController < ApplicationController
   end
 
   def destroy
-    Xikolo.api(:account).value!.rel(:session).get({id: current_user.session.id}).then do |session|
-      session.rel(:masquerade).delete
-    end.value!
+    current_user.session.demasquerade!
 
     # Restore the previous CSRF token so that the admin can submit forms
     # in previously opened tabs. At the same time, this prevents

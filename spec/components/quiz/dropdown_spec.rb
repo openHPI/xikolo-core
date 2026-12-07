@@ -36,27 +36,10 @@ describe Quiz::Dropdown, type: :component do
   context 'with a submitted user answer' do
     subject(:component) { described_class.new question, submission: }
 
-    let(:submission) do
-      Xikolo::Submission::QuizSubmissionQuestion.new(
-        id: generate(:uuid),
-        quiz_submission_id: submission_id,
-        quiz_question_id: question.id
-      )
-    end
-    let(:submission_id) { generate(:uuid) }
+    let(:submission) { create(:'quiz_service/quiz_submission_question', quiz_question_id: question.id) }
 
     before do
-      # Same as above - setup will get easier with actual database models
-      submission.instance_variable_set(
-        :@quiz_submission_answers,
-        [
-          Xikolo::Submission::QuizSubmissionSelectableAnswer.new(
-            id: generate(:uuid),
-            quiz_submission_question_id: submission.id,
-            quiz_answer_id: question.answers[2].id
-          ),
-        ]
-      )
+      create(:'quiz_service/quiz_submission_selectable_answer', quiz_submission_question: submission, quiz_answer_id: question.answers[2].id)
     end
 
     it 'renders the dropdown and pre-selects the user-defined answer' do
@@ -77,8 +60,8 @@ describe Quiz::Dropdown, type: :component do
     subject(:component) { described_class.new question, snapshot: }
 
     let(:snapshot) do
-      Xikolo::Submission::QuizSubmissionSnapshot.new(
-        loaded_data: {question.id => question.answers[4].id}
+      QuizService::QuizSubmissionSnapshot.new(
+        data: {question.id => question.answers[4].id}
       )
     end
 

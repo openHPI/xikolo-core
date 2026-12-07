@@ -5,15 +5,8 @@ require 'spec_helper'
 describe Account::ChangePassword, type: :operation do
   subject(:operation) { described_class.call(current_user, params) }
 
-  before do
-    Stub.request(
-      :account, :post, '/sessions',
-      body: hash_including(ident: current_user.email, password: 'old_secret')
-    ).to_return check_password_response
-  end
-
-  let(:user) { create(:'account_service/user', primary_email: build(:'account_service/email', address: 'bob@example.com')) }
-  let(:current_session) { create(:'account_service/session', user:) }
+  let(:user) { create(:'account_service/user', password: 'old_secret') }
+  let!(:current_session) { create(:'account_service/session', user:) }
   let(:current_user) { CurrentUser::User.new(session: current_session, context_id: 'root') }
   let!(:other_sessions) { create_list(:'account_service/session', 3, user:) }
   let!(:other_user_sessions) { create_list(:'account_service/session', 2) }
@@ -25,23 +18,18 @@ describe Account::ChangePassword, type: :operation do
     }
   end
 
-  let!(:change_password_stub) do
-    Stub.request(
-      :account, :patch, "/users/#{current_user.id}",
-      body: hash_including(password: 'new_secret')
-    ).to_return change_password_response
-  end
-  let(:change_password_response) { Stub.response(status: 204) }
-  let(:check_password_response) { Stub.json({user_id: current_user.id}) }
-
   it { is_expected.to be_success }
 
-  it 'actually sets the new password via xi-account' do
+  it 'does not start an additional session for the old password check' do
+    expect(AccountService::Session).not_to receive(:create!)
+
+    operation
+  end
+
+  it 'sets the new password' do
     operation
 
-    expect(
-      change_password_stub.with(body: {password: 'new_secret'})
-    ).to have_been_requested
+    expect(user.reload.authenticate('new_secret')).to eq(user)
   end
 
   it "removes all of the user's sessions except for the current one" do
@@ -55,7 +43,7 @@ describe Account::ChangePassword, type: :operation do
   end
 
   context 'when the old password is not correct' do
-    let(:check_password_response) { Stub.json({errors: {ident: ['invalid_credentials']}}, status: 422) }
+    let(:params) { super().merge(old_password: 'incorrect') }
 
     it 'errors' do
       expect(operation).to be_error
@@ -66,9 +54,7 @@ describe Account::ChangePassword, type: :operation do
     end
 
     it 'does not try to change the password' do
-      operation
-
-      expect(change_password_stub).not_to have_been_requested
+      expect { operation }.not_to change { user.reload.password_digest }
     end
   end
 
@@ -84,26 +70,12 @@ describe Account::ChangePassword, type: :operation do
     end
 
     it 'does not try to change the password' do
-      operation
-
-      expect(change_password_stub).not_to have_been_requested
-    end
-  end
-
-  context 'when xi-account does not know this user' do
-    let(:change_password_response) { Stub.response(status: 404) }
-
-    it 'errors' do
-      expect(operation).to be_error
-
-      expect(
-        operation.on {|result| result.error(&:message) }
-      ).to include 'Saving your new password failed'
+      expect { operation }.not_to change { user.reload.password_digest }
     end
   end
 
   context 'when the new password is not accepted by xi-account' do
-    let(:change_password_response) { Stub.json({errors: {password: ['below_minimum_length']}}, status: 422) }
+    let(:params) { super().merge(new_password: 'abc', password_confirmation: 'abc') }
 
     it 'errors' do
       expect(operation).to be_error

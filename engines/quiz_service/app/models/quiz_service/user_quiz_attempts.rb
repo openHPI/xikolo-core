@@ -16,6 +16,10 @@ class UserQuizAttempts # rubocop:disable Layout/IndentationWidth
     @attempts = QuizSubmission.where(user_id:, quiz_id:).where_submitted(true).count
   end
 
+  def remaining_attempts(allowed_attempts:)
+    allowed_attempts + additional_attempts.to_i - attempts
+  end
+
   def decorate
     UserQuizAttemptsDecorator.new self
   end

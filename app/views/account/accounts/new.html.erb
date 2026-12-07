@@ -49,17 +49,7 @@
             </p>
           <% end %>
 
-          <%= f.label :born_at, t(:'account.accounts.new.label.date_of_birth'), class: 'x-label text-base-content pt-1' %>
-
-          <%= f.date_field :born_at,
-                required: true,
-                autocomplete: 'bday',
-                class: 'x-input rounded-2xl w-full [&::-webkit-calendar-picker-indicator]:opacity-50',
-                data: {guardian_consent_target: 'birthdate', action: 'guardian-consent#update'} %>
-
-          <p class="text-base-content text-[10px]">
-            <%= t(:'account.accounts.new.hint.date_of_birth') %>
-          </p>
+          <%= render 'account/shared/birth_date_field', f: %>
 
           <%= f.label :status, t(:'account.accounts.new.label.status'), class: 'x-label text-base-content pt-1' %>
 
@@ -125,28 +115,7 @@
             <%= render 'account/shared/consent', consents: @required_consents %>
           <% end %>
 
-          <%= tag.div data: {guardian_consent_target: 'disclaimer'}, hidden: !@account.underage? do %>
-            <div class="flex items-start gap-3">
-              <%= f.check_box :guardian_consent,
-                      {required: true,
-                       disabled: !@account.underage?,
-                       class: 'x-checkbox x-checkbox-xs x-checkbox-secondary not-checked:border-base-content shrink-0'},
-                      'true', 'false' %>
-
-              <%= f.label :guardian_consent, class: 'x-label text-base-content leading-5 cursor-pointer whitespace-normal' do %>
-                <p>
-                  <b><%= t(:'account.shared.guardian_consent.label') %></b>:
-                  <span><%= t(:'account.shared.guardian_consent.text') %></span>
-                </p>
-              <% end %>
-            </div>
-
-            <% if @account.errors[:guardian_consent].any? %>
-              <p class="text-error">
-                <%= @account.errors[:guardian_consent].to_sentence %>
-              </p>
-            <% end %>
-          <% end %>
+          <%= render 'account/shared/guardian_consent_field', f: %>
 
           <% if @consents.any? %>
             <%= render 'account/shared/consent', consents: @consents %>

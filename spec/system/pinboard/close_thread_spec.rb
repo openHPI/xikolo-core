@@ -18,6 +18,7 @@ describe 'Pinboard: Closing a topic in a forum', type: :system do
     visit '/'
     sign_in(user: teacher)
     enroll_in(course)
+    visit course_path(course)
   end
 
   it 'closes a topic as teacher' do

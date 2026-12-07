@@ -17,6 +17,17 @@ $head-hero-background-small: hsl(0, 0%, 96%) right -200px top / auto 100%
   no-repeat !default;
 $head-hero-background-large: hsl(0, 0%, 96%) right top / auto 100% no-repeat !default;
 
+// Seasonal winter images, used by the `head-hero--winter` modifier (see Home::HeadHero `winter:` option).
+// The winter images are AI-generated; each file has embedded metadata marking it as such.
+$head-hero-winter-background-color: #e5edf4; // Matches the sky color of the winter images
+$head-hero-winter-image-mobile: url("/startpage/head_hero/winter/mobile.webp");
+$head-hero-winter-image-desktop: url("/startpage/head_hero/winter/desktop.webp");
+$head-hero-winter-heading-backdrop: rgba(
+  $head-hero-winter-background-color,
+  0.8
+); // Faded backdrop behind the claim heading, keeps it readable over the image
+$head-hero-winter-heading-backdrop-fade: 1.5rem; // How far the backdrop softly fades out around the heading
+
 @mixin set-background-with-retina-support(
   $background-properties,
   $background-image
@@ -58,6 +69,35 @@ $head-hero-background-large: hsl(0, 0%, 96%) right top / auto 100% no-repeat !de
       $head-hero-background-large,
       $head-hero-background-image-desktop
     );
+  }
+
+  &--winter {
+    background-color: $head-hero-winter-background-color;
+    background-image: $head-hero-winter-image-mobile;
+    // Fill the whole hero, even when its min-height makes it taller than the
+    // full-width image; the image gets cropped at the sides instead.
+    // Crop more from the left to keep the HPI sign in view.
+    background-position: 75% bottom;
+    background-size: cover;
+
+    @include small {
+      background-image: $head-hero-winter-image-desktop;
+      background-position: right -200px top;
+      background-size: auto 100%;
+    }
+
+    @include large {
+      background-position: right top;
+    }
+
+    .head-hero__heading {
+      // The box shadow continues the backdrop beyond the heading box and
+      // blurs it out, so the backdrop has soft edges instead of a hard border.
+      background-color: $head-hero-winter-heading-backdrop;
+      box-shadow: 0 0 $head-hero-winter-heading-backdrop-fade
+        $head-hero-winter-heading-backdrop-fade
+        $head-hero-winter-heading-backdrop;
+    }
   }
 
   &__image {

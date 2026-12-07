@@ -24,16 +24,37 @@ class NotificationMailer < ApplicationMailer # rubocop:disable Layout/Indentatio
       @payload.mailheader_info = t("notification_service.notifications.#{key}.mailheader_info",
 **payload.symbolize_keys, default: nil)
 
-      mail(
-        to: @receiver.email,
-        subject: subject_for(key, payload),
-        template_path: 'notification_service/notifications',
-        template_name: key.tr('.', '/')
-      )
+      subject = subject_for(key, payload)
+      if key == 'news.announcement'
+        newsletter(subject)
+      else
+        mail(
+          to: @receiver.email,
+          subject:,
+          template_path: 'notification_service/notifications',
+          template_name: key.tr('.', '/')
+        )
+      end
     end
   end
 
   private
+
+  def newsletter(subject)
+    mail(to: @receiver.email, subject:) do |format|
+      format.text { render template: 'notification_service/notifications/news/announcement' }
+      format.html do
+        render template: 'mailers/newsletter', layout: 'mailer', locals: {
+          title: locale_string_from(@payload.title),
+          markdown: locale_string_from(@payload.text),
+          label: @payload.mailheader_type,
+          test: @payload.test?,
+          unsubscribe_announcement_url: @payload.disable_link_local,
+          unsubscribe_all_url: @payload.disable_link_global,
+        }
+      end
+    end
+  end
 
   MAILS_WITH_OLD_LAYOUT = %w[
     pinboard.blocked_item

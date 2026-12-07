@@ -84,15 +84,14 @@ class Account::ProfilesController < Abstract::FrontendController
   end
 
   def delete_authorization
-    Authorization.find params[:id] do |auth|
-      if auth.user_id == current_user.id
-        auth.delete
-        add_flash_message :notice, t(:'flash.notice.auth_deleted')
-      else
-        add_flash_message :error, t(:'flash.error.auth_delete_failed')
-      end
+    auth = AccountService::Authorization.find params[:id]
+
+    if auth.user_id == current_user.id
+      auth.destroy!
+      add_flash_message :notice, t(:'flash.notice.auth_deleted')
+    else
+      add_flash_message :error, t(:'flash.error.auth_delete_failed')
     end
-    Acfs.run
 
     redirect_to profile_path, status: :see_other
   end

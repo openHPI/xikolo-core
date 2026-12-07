@@ -8,27 +8,20 @@ describe 'Admin: ChannelsOrder: Update', type: :request do
   let(:user) { create(:'account_service/user', :admin) }
 
   context 'with permission' do
-    let(:patch_requests) do
-      Stub.request(:course, :patch, '/channels/channel_id_1', body: hash_including({position: 1})).to_return Stub.json({}, status: 200)
-      Stub.request(:course, :patch, '/channels/channel_id_2', body: hash_including({position: 2})).to_return Stub.json({}, status: 200)
-      Stub.request(:course, :patch, '/channels/channel_id_3', body: hash_including({position: 3})).to_return Stub.json({}, status: 200)
-    end
+    let(:channels) { create_list(:'course_service/channel', 3) }
 
-    before do
-      sign_in(user:)
-      patch_requests
-    end
+    before { sign_in(user:) }
 
     context 'valid params' do
       let(:params) do
         {
-          positions: %w[channel_id_1 channel_id_2 channel_id_3],
+          positions: channels.reverse.map(&:id),
         }
       end
 
       it 'updates the channel positions' do
         update_channels_order
-        expect(patch_requests).to have_been_requested
+        expect(channels.map {|channel| channel.reload.position }).to eq [3, 2, 1]
         expect(flash[:success].first).to eq 'The channel order has been updated.'
         expect(update_channels_order).to redirect_to admin_channels_url
       end
@@ -37,13 +30,12 @@ describe 'Admin: ChannelsOrder: Update', type: :request do
     context 'invalid params' do
       let(:params) do
         {
-          data: %w[channel_id_1 channel_id_2 channel_id_3],
+          data: channels.reverse.map(&:id),
         }
       end
 
-      it 'does not send out patch requests' do
-        update_channels_order
-        expect(patch_requests).not_to have_been_requested
+      it 'leaves the channel order alone' do
+        expect { update_channels_order }.not_to change { channels.map {|channel| channel.reload.position } }
         expect(flash[:error].first).to include 'Something went wrong.'
         expect(update_channels_order).to redirect_to admin_channels_url
       end

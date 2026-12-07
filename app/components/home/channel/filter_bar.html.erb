@@ -1,10 +1,15 @@
 <div class="contents" data-controller="filter-bar">
   <div
     id="adjust-anchor"
-    class="mx-auto max-w-main-content scroll-mt-navbar px-4 py-6"
+    class="mx-auto flex max-w-main-content flex-col gap-4 scroll-mt-navbar px-4 py-6"
   >
-    <%= render Global::FilterBar::Form.new(action: channel_path(params[:id], anchor: 'channel-courses'), filters:) %>
+    <%= render_format_tabs %>
+    <%= render Global::FilterBar::Form.new(action: filter_path, filters:, hidden_fields:) do |form| %>
+      <% form.with_actions do %>
+        <%= render sort_filter %>
+      <% end %>
+    <% end %>
   </div>
 
-  <%= render Global::FilterBar::Controls.new(channel_path(params[:id], anchor: 'channel-courses'), '#course-list__content', '#course-list__loading', filters, results_count: @results_count, show_overview: true) %>
+  <%= render Global::FilterBar::Controls.new(reset_path, '#course-list__content', '#course-list__loading', filters, results_count: @results_count, show_overview: true, applied_filter: applied_format) %>
 </div>

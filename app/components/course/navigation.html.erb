@@ -1,5 +1,9 @@
-<%= tag.div class: 'flex items-center justify-between gap-4', data: {controller: ('toast' if @locked)} do %>
-  <nav class="min-w-0 overflow-x-auto" aria-label="<%= t('components.course_navigation.label') %>">
+<%= tag.div class: 'flex items-center justify-between gap-4', data: {controller: token_list('tabs', toast: @locked)} do %>
+  <nav
+    class="min-w-0 overflow-x-auto scrollbar-none"
+    aria-label="<%= t('components.course_navigation.label') %>"
+    data-tabs-target="list"
+  >
     <ul class="flex gap-4 lg:gap-8">
       <% tabs.each do |tab| %>
         <li>

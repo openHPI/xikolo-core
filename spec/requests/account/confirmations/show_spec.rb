@@ -10,16 +10,8 @@ describe 'Account: Confirmations: Show', type: :request do
 
   let(:verifier) { Account::ConfirmationsController.verifier }
   let(:payload) { verifier.generate(email_id) }
-  let(:user_id) { 'c5ef6c12-50bb-4b1a-a20e-40b90e776d79' }
-  let(:email_id) { '4a0029ed-ffe8-4ebf-85d7-1b8092fd6890' }
+  let(:email_id) { create(:'account_service/email', confirmed: false).uuid }
   let(:headers) { {} }
-
-  let(:email_response) { Stub.json({address: 'example@example.org'}) }
-
-  before do
-    Stub.request(:account, :get, "/emails/#{email_id}")
-      .to_return email_response
-  end
 
   it 'responds with 200 Ok' do
     expect(resp).to have_http_status :ok
@@ -30,7 +22,7 @@ describe 'Account: Confirmations: Show', type: :request do
   end
 
   context 'with not found email resource' do
-    let(:email_response) { {status: 404} }
+    let(:email_id) { SecureRandom.uuid }
 
     it 'renders custom confirmation failed template' do
       expect(resp.body).to include('The confirmation period for your account has already ended')

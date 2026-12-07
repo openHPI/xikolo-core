@@ -7,13 +7,8 @@ describe 'Course: Launch', type: :request do
 
   let(:launch_url) { "/learn/#{course_code}/launch" }
   let(:course_code) { 'the-course' }
-  let(:course) { build(:'course:course', course_code:, title: 'The course') }
 
-  before do
-    Stub.request(
-      :course, :get, "/courses/#{course_code}"
-    ).to_return Stub.json(course)
-  end
+  before { create(:course, course_code:, title: 'The course') }
 
   context 'for anonymous user' do
     before do

@@ -6,10 +6,6 @@ require 'rspec/expectations'
 describe Course::CoursesController, type: :controller do
   let(:user) { create(:'account_service/user') }
   let(:course) { create(:course, :with_visual, course_code: 'test') }
-  let(:forward_item_id) { generate(:item_id) }
-  let(:teacher_id) { '00000001-3100-4444-9999-000000000002' }
-  let(:enrollment) { [] }
-  let(:course_context) { AccountService::Context.root }
 
   describe '#resume' do
     subject(:resume) { request; response }
@@ -17,22 +13,6 @@ describe Course::CoursesController, type: :controller do
     let(:request) { get :resume, params: {id: course.course_code} }
     # Anonymous and non-enrolled users only ever see open-mode video items.
     let(:section) { create(:'course_service/section', course:) }
-
-    before do
-      Stub.request(
-        :course, :get, "/courses/#{course.course_code}"
-      ).to_return Stub.json({
-        id: course.id,
-        course_code: course.course_code,
-        published: true,
-        context_id: course_context.id,
-      })
-
-      Stub.request(
-        :course, :get, '/enrollments',
-        query: {course_id: course.id, user_id: user.id}
-      ).to_return Stub.json(enrollment)
-    end
 
     shared_examples 'without any available item' do
       its(:status) { is_expected.to eq 303 }
@@ -71,9 +51,8 @@ describe Course::CoursesController, type: :controller do
     end
 
     context 'as an enrolled user' do
-      let(:enrollment) { create(:enrollment, user_id: user.id, course:) }
-
       before do
+        create(:enrollment, user_id: user.id, course:)
         sign_in user: user, permissions: ['course.content.access.available']
       end
 
@@ -155,12 +134,8 @@ describe Course::CoursesController, type: :controller do
       let(:course) { create(:'course_service/course', :active, course_code: 'the_course', placement:, title: 'Test Course', created_at: now - 2.weeks, updated_at: now - 1.week) }
 
       before do
-        Stub.request(
-          :course, :get, '/teachers',
-          query: {course: course.id}
-        ).to_return Stub.json([
-          {id: teacher_id, name: 'John Doe'},
-        ])
+        teacher = create(:teacher, name: 'John Doe')
+        course.update!(teacher_ids: [teacher.id], updated_at: now - 1.week)
       end
 
       context 'as anonymous user' do
@@ -269,16 +244,7 @@ describe Course::CoursesController, type: :controller do
     context 'for miss-cased course code' do
       subject(:response) { get :show, params: {id: 'TEST'} }
 
-      before do
-        Stub.request(
-          :course, :get, '/courses/TEST'
-        ).to_return Stub.json({
-          id: course.id,
-          course_code: 'test',
-          published: true,
-          context_id: course_context.id,
-        })
-      end
+      before { course }
 
       it 'redirects to the canonical course URL' do
         expect(response).to have_http_status :moved_permanently

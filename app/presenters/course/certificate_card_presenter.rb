@@ -52,7 +52,7 @@ class Course::CertificateCardPresenter
     return EMPTY_STATE unless achieved?
     return I18n.t(:'course.progress.certificates.not_downloaded_yet') if record.nil?
 
-    I18n.l(record.created_at.to_date)
+    I18n.l(record.issue_date)
   end
 
   def download_path

@@ -9,19 +9,7 @@ describe CourseService::Enrollment::Create, type: :operation do
   let(:course) { create(:'course_service/course') }
   let(:params) { {} }
 
-  let(:membership_stub) do
-    Stub.request(
-      :account, :post, '/memberships',
-      body: {
-        group: "course.#{course.course_code}.students",
-        user: user_id,
-      }
-    )
-  end
-
-  before do
-    membership_stub
-  end
+  let(:students) { AccountService::Group.find_by!(name: course.students_group_name) }
 
   it 'creates an enrollment' do
     expect(operation).to be_valid
@@ -29,8 +17,7 @@ describe CourseService::Enrollment::Create, type: :operation do
   end
 
   it 'creates a membership' do
-    operation
-    expect(membership_stub).to have_been_requested
+    expect { operation }.to change { students.memberships.exists?(user_id:) }.from(false).to(true)
   end
 
   it 'enqueues a welcome email job' do
@@ -43,22 +30,14 @@ describe CourseService::Enrollment::Create, type: :operation do
       )
   end
 
-  context 'with error when creating the membership' do
-    let(:membership_stub) do
-      Stub.request(
-        :account, :post, '/memberships',
-        body: {
-          group: "course.#{course.course_code}.students",
-          user: user_id,
-        }
-      ).to_return Stub.response(status: 422)
-    end
+  context 'with an unknown user' do
+    let(:user_id) { SecureRandom.uuid }
 
     it 'does not create the enrollment' do
       expect { operation }.not_to change(CourseService::Enrollment, :count).from(0)
 
       expect(operation.errors.size).to eq 1
-      expect(operation.errors[:base]).to eq ['membership_creation_failed']
+      expect(operation.errors[:user]).not_to be_empty
     end
 
     it 'does not enqueue a welcome email job' do
@@ -74,9 +53,8 @@ describe CourseService::Enrollment::Create, type: :operation do
 
     context 'with user in group' do
       before do
-        Stub.request(:account, :get, '/groups', query: {
-          user: user_id, per_page: 1000
-        }).to_return Stub.json([{name: group}])
+        required_group = create(:'account_service/group', name: group)
+        create(:'account_service/membership', group: required_group, user_id:)
       end
 
       it 'creates enrollment' do
@@ -90,28 +68,6 @@ describe CourseService::Enrollment::Create, type: :operation do
     end
 
     context 'without user in group' do
-      before do
-        Stub.request(:account, :get, '/groups', query: {
-          user: user_id, per_page: 1000
-        }).to_return Stub.json([{name: 'other.group'}])
-      end
-
-      it 'does not create enrollment' do
-        expect { operation }.not_to change(CourseService::Enrollment, :count).from(0)
-      end
-
-      it 'fails with course restriction' do
-        expect(operation.errors[:base]).to eq ['access_restricted']
-      end
-    end
-
-    context 'with response error' do
-      before do
-        Stub.request(:account, :get, '/groups', query: {
-          user: user_id, per_page: 1000
-        }).to_return Stub.response(status: 500)
-      end
-
       it 'does not create enrollment' do
         expect { operation }.not_to change(CourseService::Enrollment, :count).from(0)
       end

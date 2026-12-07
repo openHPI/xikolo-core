@@ -227,6 +227,24 @@ describe 'Global Announcement Mail', type: :request do
     expect(mail.header['List-Unsubscribe'].value).to eq '<https://xikolo.de/notification_user_settings/disable?email=john.smith1%40example.com&hash=a7b19060600e9cf6767ce34c269febdfc9cd70ce58111c3a45dee4d5d77cd284&key=announcement>'
   end
 
+  it 'marks the announcement as read when the recipient loads the logo' do
+    visit = Stub.request(
+      :news, :post, '/visits',
+      body: {user_id: '00000001-3100-4444-9999-000000000101', announcement_id:}
+    ).to_return Stub.json({})
+
+    publish.call
+    html = Nokogiri::HTML(mail.html_part.decoded)
+    logo = URI.parse(html.at_css('a[href*="/dashboard"] img')['src'])
+    expect(visit).not_to have_been_requested
+
+    get logo.request_uri
+
+    expect(visit).to have_been_requested.once
+    expect(response).to have_http_status(:see_other)
+    expect(response.location).to include('/mailers/newsletter/logo-black-')
+  end
+
   it 'sends email only once even on multiple send' do
     publish.call
     publish.call
@@ -286,19 +304,16 @@ describe 'Global Announcement Mail', type: :request do
     publish.call
 
     expect(mails.size).to eq 4
-    expect(conv_str(mail.html_part)).to include mail.to.first
     expect(conv_str(mail.html_part)).to include notification_disable_link_base
   end
 
   it 'sets text direction properly' do
     publish.call
 
-    # content body
-    expect(mail.body.encoded).to include('<div dir=3D"auto">')
+    html = Nokogiri::HTML(mail.html_part.decoded)
 
-    # header title
-    expect(mail.body.encoded)
-      .to include('<p class=3D"template-label text-right" dir=3D"auto"')
+    expect(html.at_css('h1[dir="auto"]').text).to eq('Test Title')
+    expect(html.at_css('div[dir="auto"]').text).to include('Click on', 'to learn more')
   end
 
   describe 'enrollment constraint' do
@@ -342,14 +357,12 @@ describe 'Global Announcement Mail', type: :request do
       publish.call
 
       english_mail = mails.find {|m| m.to[0].eql? 'tom@example.com' }
-      expect(conv_str(english_mail.html_part)).to include 'you are signed up at Xikolo with your address tom@example.com'
-      expect(conv_str(english_mail.html_part)).to include 'receive further announcements'
-      expect(conv_str(english_mail.html_part)).to include 'receive any further emails at all'
+      expect(conv_str(english_mail.html_part)).to include 'You are receiving this newsletter because you are subscribed to news from Xikolo.'
+      expect(conv_str(english_mail.html_part)).to include 'Unsubscribe from this newsletter', 'Unsubscribe from all emails'
 
       german_mail = mails.find {|m| m.to[0].eql? 'kevin.cool@example.com' }
-      expect(conv_str(german_mail.html_part)).to include 'weil Sie mit Ihrer E-Mail-Adresse kevin.cool@example.com bei Xikolo'
-      expect(conv_str(german_mail.html_part)).to include 'Mitteilungen mehr erhalten möchten'
-      expect(conv_str(german_mail.html_part)).to include 'überhaupt keine Benachrichtigungen per E-Mail'
+      expect(conv_str(german_mail.html_part)).to include 'Du erhältst diesen Newsletter, weil du Neuigkeiten von Xikolo abonniert hast.'
+      expect(conv_str(german_mail.html_part)).to include 'Diesen Newsletter abbestellen', 'Alle E-Mails abbestellen'
     end
   end
 
@@ -446,8 +459,10 @@ describe 'Global Announcement Mail', type: :request do
       publish.call
     end
 
-    it 'includes the standard header' do
-      expect(conv_str(mail.html_part)).to include('alt="XiMOOCs logo"')
+    it 'labels the linked logo with the configured site name' do
+      html = Nokogiri::HTML(mail.html_part.decoded)
+
+      expect(html.at_css('a[href*="/dashboard"] img')['alt']).to eq('XiMOOCs')
     end
 
     it 'sends from the configured email address' do

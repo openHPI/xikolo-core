@@ -1,0 +1,8 @@
+<%= tag.div data: {controller: 'tabs'} do %>
+  <%= content_tag panels? ? :div : :nav, safe_join(tabs),
+        role: ('tablist' if panels?),
+        class: 'x-tabs x-tabs-border flex-nowrap overflow-x-auto scrollbar-none',
+        aria: {label: @label},
+        data: {tabs_target: 'list'} %>
+  <%= safe_join(panels) %>
+<% end %>

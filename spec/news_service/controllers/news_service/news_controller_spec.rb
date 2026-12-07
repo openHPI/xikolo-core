@@ -8,7 +8,8 @@ end
 
 describe NewsService::NewsController, type: :controller do
   routes { NewsService::Engine.routes }
-  let!(:news) { create(:'news_service/news', :published) }
+  let(:course) { create(:course) }
+  let!(:news) { create(:'news_service/news', :published, course_id: course.id) }
 
   let(:json) { JSON.parse response.body }
   let(:rt_language) { 'de' }
@@ -20,14 +21,8 @@ describe NewsService::NewsController, type: :controller do
     let(:default_params) { {} }
     let(:rt_language) { 'en' }
 
-    before do
-      Stub.request(
-        :course, :get, '/enrollments',
-        query: {user_id: params[:user_id]}
-      ).to_return Stub.json([
-        {id: '00000001-3100-4444-9999-000000000001', course_id: news.course_id},
-      ])
-    end
+    let(:user) { create(:'account_service/user') }
+    let(:user_id) { user.id }
 
     it { is_expected.to have_http_status :ok }
 
@@ -56,7 +51,9 @@ describe NewsService::NewsController, type: :controller do
       end
 
       context 'when requesting user-specific information' do
-        let(:params) { super().merge(user_id: SecureRandom.uuid) }
+        let(:params) { super().merge(user_id:) }
+
+        before { create(:enrollment, course:, user_id:) }
 
         context 'and the user is enrolled in the requested course' do
           it 'returns only the news for this course' do
@@ -78,9 +75,9 @@ describe NewsService::NewsController, type: :controller do
     end
 
     context 'for a user_id' do
-      let!(:news) { create(:'news_service/news', :published) }
       let(:params) { super().merge(user_id:) }
-      let(:user_id) { '00000000-0000-4444-9999-000000000127' }
+
+      before { create(:enrollment, course:, user_id:) }
 
       context 'that has visited the announcement' do
         before { news.read_states.create(user_id:) }
@@ -118,16 +115,6 @@ describe NewsService::NewsController, type: :controller do
         let(:params) { super().merge(global: 'true') }
         let!(:global_news) { create(:'news_service/news', :global, :published) }
         let!(:restricted_global_news) { create(:'news_service/news', :global, :published, audience: 'xikolo.affiliated') }
-        let(:user_groups) { [{name: 'course.foo1.students'}] }
-
-        before do
-          Stub.request(:account, :get, '/groups', query: hash_including(user: user_id))
-            .to_return Stub.json(user_groups)
-          Stub.request(:account, :get, "/users/#{user_id}")
-            .to_return Stub.json({permissions_url: "/account_service/users/#{user_id}/permissions"})
-          Stub.request(:account, :get, "/users/#{user_id}/permissions")
-            .to_return Stub.json([])
-        end
 
         it 'includes un-restricted global news' do
           index
@@ -135,7 +122,10 @@ describe NewsService::NewsController, type: :controller do
         end
 
         context 'when the user is in a restricted group' do
-          let(:user_groups) { [{name: 'course.foo1.students'}, {name: 'xikolo.affiliated'}] }
+          before do
+            group = AccountService::Group.find_or_create_by!(name: 'xikolo.affiliated')
+            create(:'account_service/membership', group:, user:)
+          end
 
           it "also includes that group's restricted global news" do
             index

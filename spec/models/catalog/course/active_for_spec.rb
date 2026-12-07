@@ -78,14 +78,6 @@ describe Catalog::Course, '.active_for', type: :model do
       title: 'An active and current course (not enrolled)',
       start_date: 5.days.ago,
       end_date: 1.month.from_now)
-
-    # The following stubs are needed to remove already completed courses.
-    Stub.request(
-      :course, :get, '/enrollments',
-      query: hash_including(user_id:, learning_evaluation: 'true')
-    ).to_return Stub.json([
-      build(:'course:enrollment:evaluated', user_id:, course_id: course10.id),
-    ])
   end
 
   it 'returns all non-completed courses the user is enrolled in' do

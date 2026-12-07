@@ -16,7 +16,7 @@ describe 'Quiz submissions: Grant fudge points', type: :request do
       user_id: user.id,
       course_id: course.id,
       quiz_submission_time: 1.hour.ago,
-      fudge_points:)
+      fudge_points: 0)
   end
   let(:fudge_points) { 1.5 }
   let(:course) { create(:'course_service/course') }
@@ -36,9 +36,18 @@ describe 'Quiz submissions: Grant fudge points', type: :request do
       let(:params) { {fudge_points:, id: submission.id} }
 
       it 'redirects back with a success message' do
-        grant_points
+        expect { grant_points }.to change { submission.reload.fudge_points }.from(0).to(fudge_points)
+
         expect(response).to redirect_to '/previous'
         expect(flash[:success].first).to eq('The grading was updated.')
+      end
+
+      it 'leaves a submission in a different course alone' do
+        submission.update!(course_id: create(:'course_service/course').id)
+
+        expect { grant_points }.not_to change { submission.reload.fudge_points }
+
+        expect(flash[:error].first).to eq('The grading could not be updated.')
       end
     end
 

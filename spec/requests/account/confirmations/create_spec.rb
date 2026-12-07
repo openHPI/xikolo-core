@@ -9,16 +9,9 @@ describe 'Account: Confirmations: Create', type: :request do
   end
 
   let(:verifier) { Account::ConfirmationsController.verifier }
-  let(:params)   { {request: verifier.generate('john@example.org')} }
+  let(:email) { create(:'account_service/email', confirmed: false) }
+  let(:params) { {request: verifier.generate(email.address)} }
   let(:headers)  { {} }
-
-  before do
-    Stub.request(:account, :get, '/emails/john@example.org')
-      .to_return Stub.json({
-        id: '45709320-66c3-4732-b786-1f562a882b77',
-        user_id: '8fc575b8-d881-4024-b787-ae010dd2f81b',
-      })
-  end
 
   it 'redirects to login' do
     expect(resp).to redirect_to '/sessions/new'
@@ -28,8 +21,8 @@ describe 'Account: Confirmations: Create', type: :request do
     expect { resp }
       .to have_enqueued_job(NotificationService::SendConfirmEmailJob)
       .with(match(
-        id: '45709320-66c3-4732-b786-1f562a882b77',
-        user_id: '8fc575b8-d881-4024-b787-ae010dd2f81b',
+        id: email.uuid,
+        user_id: email.user_id,
         url: match(%r{/account/confirm/[^/]+$})
       ))
   end

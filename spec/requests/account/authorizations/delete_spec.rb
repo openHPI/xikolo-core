@@ -5,53 +5,31 @@ require 'spec_helper'
 describe 'Account: Authorizations: Delete', type: :request do
   subject(:request) { get '/dashboard/profile' }
 
-  let(:user_resource) do
-    attributes_for(:'account_service/user', id: user.id)
-      .merge(consents_url: "http://localhost:3000/account_service/users/#{user[:id]}/consents")
-  end
   let(:user) { create(:'account_service/user') }
-  let(:features) { {'profile' => true} }
-  let(:user_authorizations) { [] }
-  let(:authorization) do
-    {
-      'id' => '81e01000-0000-4444-a000-000000000001',
-      'user_id' => user_resource[:id],
-      'provider' => 'saml',
-    }
-  end
-  let(:second_authorization) do
-    {
-      'id' => '81e01000-0000-4444-a000-000000000002',
-      'user_id' => user_resource[:id],
-      'provider' => 'saml',
-    }
-  end
+  let(:authorization) { create(:'account_service/authorization', user:, provider: 'saml') }
   let(:page) { Capybara.string(response.body) }
 
-  before do
-    sign_in(user:)
-    Stub.request(:account, :get, "/authorizations?user=#{user_resource[:id]}")
-      .and_return Stub.json(user_authorizations)
-  end
+  before { sign_in(user:) }
 
   context 'with only one authorization' do
-    let(:user_authorizations) { [authorization] }
-
     it 'does allow deleting the last connected account' do
+      authorization_id = authorization.id
+
       request
       expect(page).to have_text 'Single Sign-On (SAML)'
-      expect(page).to have_css('a[data-method="delete"][href="/dashboard/profile/auth/81e01000-0000-4444-a000-000000000001"]')
+      expect(page).to have_css("a[data-method='delete'][href='/dashboard/profile/auth/#{authorization_id}']")
     end
   end
 
   context 'with multiple authorizations' do
-    let(:user_authorizations) { [authorization, second_authorization] }
-
     it 'does allow deleting a connected account' do
+      authorization_id = authorization.id
+      other_id = create(:'account_service/authorization', user:, provider: 'saml').id
+
       request
       expect(page).to have_text 'Single Sign-On (SAML)'
-      expect(page).to have_css('a[data-method="delete"][href="/dashboard/profile/auth/81e01000-0000-4444-a000-000000000001"]')
-      expect(page).to have_css('a[data-method="delete"][href="/dashboard/profile/auth/81e01000-0000-4444-a000-000000000002"]')
+      expect(page).to have_css("a[data-method='delete'][href='/dashboard/profile/auth/#{authorization_id}']")
+      expect(page).to have_css("a[data-method='delete'][href='/dashboard/profile/auth/#{other_id}']")
     end
   end
 end

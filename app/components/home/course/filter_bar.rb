@@ -13,12 +13,34 @@ module Home
       private
 
       def filters
+        return [] if selected_format == 'shorts'
+
         @filters ||= [
           channel_filter,
           language_filter,
-          format_filter(::Catalog::Course.released.for_global_list),
           *cluster_filters,
         ].compact
+      end
+
+      def available_formats
+        @available_formats ||= begin
+          courses = ::Catalog::Course.released.for_global_list
+          formats = course_formats(courses)
+          formats << 'shorts' if ::CourseService::Short.active.with_video.for_courses(courses.for_user(@user)).exists?
+          formats
+        end
+      end
+
+      def selectable_formats
+        [*super, 'shorts']
+      end
+
+      def filter_path(query = {})
+        if query[:course_format] == 'shorts' || selected_format == 'shorts'
+          query = query.slice('q', :course_format)
+        end
+
+        courses_path(params: query)
       end
 
       def channel_filter

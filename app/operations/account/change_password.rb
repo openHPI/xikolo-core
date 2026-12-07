@@ -3,7 +3,7 @@
 module Account
   class ChangePassword < ::ApplicationOperation
     ##
-    # @param current_user [Xikolo::Common::Auth::CurrentUser::Authenticated]
+    # @param current_user [CurrentUser::User]
     #   the CurrentUser object for the user who wants to change the password
     # @param params [Hash] a hash of params (with symbol keys!):
     #   :old_password, :new_password, :password_confirmation
@@ -18,10 +18,7 @@ module Account
     Error = Struct.new(:message)
 
     def call
-      login = {email: @current_user.email, password: @params[:old_password]}
-      handler = AuthenticationHandler.new(login:)
-
-      return error('forgot_password') unless handler.authenticated?
+      return error('forgot_password') unless old_password?
       return error('different_passwords') unless confirmed?
 
       begin
@@ -42,6 +39,15 @@ module Account
 
     def error(type)
       result Error.new I18n.t(:"flash.error.password_change_failed.#{type}")
+    end
+
+    # Verifies the old password without starting a session, so that changing
+    # a password does not leave an unused session behind.
+    def old_password?
+      Authentication::Credentials.verify(
+        ident: @current_user.email,
+        password: @params[:old_password]
+      )
     end
 
     def confirmed?

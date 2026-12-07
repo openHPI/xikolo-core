@@ -45,6 +45,27 @@ describe Authentication, '.from_params' do
     end
   end
 
+  context 'with an authorization that is already linked' do
+    let(:login_params) { {authorization: authorization.id, autocreate: '1'} }
+    let(:authorization) do
+      create(:'account_service/authorization',
+        user:,
+        provider: 'saml',
+        info: {name: user.full_name, email: user.email})
+    end
+
+    before do
+      authorization
+      user.primary_email.update!(address: 'updated@example.com')
+    end
+
+    it 'authenticates the linked user without creating another account' do
+      expect { result }.not_to change(AccountService::User, :count)
+      expect(result.session.user_id).to eq user.id
+      expect(authorization.reload.user_id).to eq user.id
+    end
+  end
+
   context 'with incomplete parameters' do
     let(:login_params) { {password: 'secret123'} }
 

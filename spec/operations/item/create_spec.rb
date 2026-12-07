@@ -3,25 +3,11 @@
 require 'spec_helper'
 
 RSpec.describe Item::Create do
-  subject(:create_item) { described_class.call(item:, content: video, section: section_resource) }
+  subject(:create_item) { described_class.call(item:, content: video, section:) }
 
   let(:course) { create(:course) }
   let(:section) { create(:section, course:) }
-  let(:section_resource) { build(:'course:section', id: section.id, course_id: course.id) }
   let(:item) { build(:item) }
-  # The tags_create_stub is needed for successful item creation and actually
-  # loaded in before actions for scenarios requiring it
-  let(:tags_create_stub) do
-    Stub.request(
-      :pinboard, :post, '/implicit_tags',
-      body: hash_including(course_id: course['id'])
-    ).to_return Stub.response(status: 201)
-  end
-
-  before do
-    Stub.request(:course, :get,
-      "/sections/#{section.id}").to_return Stub.json(section_resource)
-  end
 
   context 'with a video as the content' do
     let(:video) { create(:video) }
@@ -30,7 +16,6 @@ RSpec.describe Item::Create do
     context 'with valid item and a valid video' do
       before do
         item.content = nil
-        tags_create_stub
       end
 
       it 'saves the item' do
@@ -47,7 +32,18 @@ RSpec.describe Item::Create do
 
       it 'creates the pinboard tags' do
         create_item
-        expect(tags_create_stub).to have_been_requested
+        expect(PinboardService::ImplicitTag.find_by(name: item.id, course_id: course.id))
+          .to have_attributes(referenced_resource: 'Xikolo::Course::Item')
+      end
+
+      it 'reuses an existing discussion tag for the item' do
+        item.id = generate(:item_id)
+        tag = PinboardService::ImplicitTag.create!(
+          name: item.id, course_id: course.id, referenced_resource: 'Xikolo::Course::Item'
+        )
+
+        expect(create_item).to be_persisted
+        expect(PinboardService::ImplicitTag.find_by!(name: item.id, course_id: course.id)).to eq(tag)
       end
     end
 
@@ -74,8 +70,7 @@ RSpec.describe Item::Create do
       end
 
       it 'does not create the pinboard tags' do
-        create_item
-        expect(tags_create_stub).not_to have_been_requested
+        expect { create_item }.not_to change(PinboardService::ImplicitTag, :count)
       end
     end
 

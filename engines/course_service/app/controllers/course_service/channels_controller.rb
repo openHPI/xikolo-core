@@ -59,7 +59,6 @@ class ChannelsController < ApplicationController # rubocop:disable Layout/Indent
       :logo_upload_id,
       :stage_visual_upload_id,
       :mobile_visual_upload_id,
-      :stage_statement,
       :public,
       :highlight,
       :archived,
@@ -69,9 +68,6 @@ class ChannelsController < ApplicationController # rubocop:disable Layout/Indent
     ).tap do |white_listed|
       if params[:description]
         white_listed[:description] = params[:description].permit!
-      end
-      if params[:info_link]
-        white_listed[:info_link] = params[:info_link].permit!
       end
     end
   end

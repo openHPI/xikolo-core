@@ -124,10 +124,6 @@ describe 'Course: Admin: Metadata: Update', type: :request do
   end
 
   before do
-    Stub.request(:course, :get, "/courses/#{course.id}")
-      .to_return Stub.json(
-        build(:'course:course', id: course.id, course_code: course.course_code)
-      )
     skills_list_stub
     alignment_list_stub
     license_list_stub

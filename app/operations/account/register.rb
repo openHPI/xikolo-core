@@ -115,8 +115,8 @@ class Account::Register < ApplicationOperation
   def try_authenticate
     return if @form.email.blank? || @form.password.blank?
 
-    session = Xikolo::Account::Session.create ident: @form.email, password: @form.password
-    session if session.valid?
+    result = Authentication::Credentials.call(ident: @form.email, password: @form.password)
+    result.session if result.authenticated?
   end
 
   def account_api

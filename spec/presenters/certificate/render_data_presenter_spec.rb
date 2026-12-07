@@ -6,7 +6,7 @@ describe Certificate::RenderDataPresenter, type: :presenter do
   subject(:render_data) { described_class.new record, template }
 
   let(:course) { create(:course, records_released: true, lang: 'en', start_date: '1977-06-01', end_date: '1977-06-07') }
-  let(:record) { create(:roa, user:, course:, template:) }
+  let(:record) { create(:roa, user:, course:, template:, created_at: Time.zone.local(1977, 6, 7, 12)) }
   let(:template) do
     create(:certificate_template, :roa,
       course:,
@@ -257,53 +257,8 @@ describe Certificate::RenderDataPresenter, type: :presenter do
   end
 
   describe '#issue_date' do
-    it 'is the completed_at date' do
+    it 'is the date the record was created' do
       expect(render_data.issue_date).to eq Date.new(1977, 6, 7)
-    end
-
-    context 'fallback to course end date' do
-      let(:completed_at) { nil }
-
-      it 'is the course end date' do
-        expect(render_data.issue_date).to eq course.end_date&.to_date
-      end
-
-      context 'without an enrollment' do
-        before { allow(record).to receive(:enrollment).and_return(nil) }
-
-        it 'is the course end date' do
-          expect(render_data.issue_date).to eq course.end_date&.to_date
-        end
-      end
-    end
-
-    context 'fallback to now, if course has no end date' do
-      let(:course) do
-        create(:course, records_released: true, lang: 'en', end_date: nil)
-      end
-      let(:completed_at) { nil }
-
-      around {|example| Timecop.freeze(&example) }
-
-      it 'is today' do
-        expect(render_data.issue_date).to eq Time.zone.today
-      end
-    end
-
-    context 'with a Confirmation of Participation' do
-      let(:record) { create(:cop, user:, course:, template:) }
-      let(:template) do
-        create(:certificate_template, :cop,
-          course:,
-          file_uri:,
-          dynamic_content:,
-          qrcode_x: 200,
-          qrcode_y: 100)
-      end
-
-      it 'shows todays date as the issue date' do
-        expect(render_data.issue_date).to eq Time.zone.now.to_date
-      end
     end
   end
 end

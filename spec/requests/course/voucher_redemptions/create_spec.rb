@@ -43,25 +43,7 @@ describe 'Voucher Redemptions: Create', type: :request do
     let(:course) { create(:course, :self_paced, :offers_reactivation, context_id: course_context.id) }
     let(:voucher) { create(:voucher, :reactivation) }
 
-    let!(:claim_stub) do
-      Stub.request(:course, :post, '/enrollment/1/reactivations')
-        .to_return do
-          # HACK: The code relies on the reactivated enrollment,
-          # so let's simulate that here.
-          create(:enrollment, :reactivated, course:, user_id:)
-
-          Stub.response(status: 201)
-        end
-    end
-
-    before do
-      Stub.request(:course, :post, '/enrollments')
-        .with(body: hash_including(
-          course_id: course.id,
-          user_id:
-        ))
-        .to_return Stub.json({reactivations_url: '/course_service/enrollment/1/reactivations'})
-    end
+    before { create(:'account_service/group', name: course.students_group_name) }
 
     it 'redeems the voucher' do
       redeem_voucher
@@ -69,7 +51,7 @@ describe 'Voucher Redemptions: Create', type: :request do
       voucher.reload
       expect(voucher.claimant_id).to eq user_id
       expect(voucher.course_id).to eq course.id
-      expect(claim_stub).to have_been_requested
+      expect(course.enrollments.find_by!(user_id:)).to be_reactivated
     end
 
     it 'redirects to the course page' do

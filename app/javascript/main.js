@@ -102,7 +102,6 @@ import './components/global/slider';
 import './components/global/system-alerts';
 import './components/global/relative-time';
 import './components/global/toggle-menu';
-import './components/navigation/tabs';
 import './components/video/video-player';
 
 import './util/forms/upload';

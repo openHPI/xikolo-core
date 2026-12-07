@@ -77,7 +77,8 @@ RSpec.describe 'Partner course only visible for partners', type: :system do
 
       expect(page).to have_text 'Partner Course'
 
-      enroll_in(partner_course)
+      visit course_path(partner_course)
+      click_on 'Enroll now'
 
       expect(page).to have_text 'You have been enrolled successfully.'
     end

@@ -12,7 +12,6 @@ describe 'Course: Admin: Certificate Templates: Update', type: :request do
   let(:course) { create(:course) }
   let(:user) { create(:'account_service/user') }
   let(:authenticate) { true }
-  let(:course_resource) { build(:'course:course', id: course.id, course_code: course.course_code) }
   let!(:template) { create(:certificate_template, :roa, course:, qrcode_x: 300) }
   let(:upload_id) { 'f13d30d3-6369-4816-9695-af5318c8ac15' }
   let(:params) { {qrcode_x: 333} }
@@ -60,9 +59,6 @@ describe 'Course: Admin: Certificate Templates: Update', type: :request do
     sign_in(user:) if authenticate
     role = create(:'account_service/role', permissions:)
     create(:'account_service/grant', principal: user, role:)
-
-    Stub.request(:course, :get, "/courses/#{course.course_code}")
-      .to_return Stub.json(course_resource)
     upload_stub
     list_stub
     store_stub

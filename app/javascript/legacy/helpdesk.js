@@ -42,8 +42,6 @@ turboReady(() => {
         .querySelector('.helpdesk-closing-button')
         .addEventListener('click', closeHelpdeskLayer);
 
-      window.initTabNavigation();
-
       const helpdeskForm = document.querySelector(
         `#helpdesk-form${helpdeskType}`,
       );

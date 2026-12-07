@@ -16,6 +16,7 @@ describe 'Pinboard: List topics by tag', type: :system do
 
     sign_in(user: student)
     enroll_in(course)
+    visit course_path(course)
     click_on 'Forum'
 
     # Verify all three exist initially

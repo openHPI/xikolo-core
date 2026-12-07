@@ -13,16 +13,8 @@ describe 'Quiz: Submissions: Create', type: :request do
   let(:request_context_id) { course.context_id }
   let(:course_context) { create(:'account_service/context') }
   let!(:course) { create(:course, :active, course_code: 'the_course', context_id: course_context.id) }
-  let(:section) { create(:section, course:) }
-  let(:section_resource) { build(:'course:section', id: section.id, course_id: course.id) }
-  let(:item) { create(:item, section_id: section.id) }
-  let(:item_resource) do
-    build(:'course:item', :quiz, :exam,
-      id: item.id,
-      section_id: section.id,
-      course_id: course.id,
-      content_id: quiz.id)
-  end
+  let(:section) { create(:section, course:, published: true) }
+  let(:item) { create(:item, section:, content: quiz, exercise_type: 'main') }
   let(:short_item_id) { UUID4.new(item.id).to_s(format: :base62) }
   let(:allowed_attempts) { 1 }
   let(:unlimited_time) { false }
@@ -43,25 +35,16 @@ describe 'Quiz: Submissions: Create', type: :request do
       created_at: submission_created_at,
       quiz_submission_time: nil)
   end
-  let(:attempts) { 0 }
+  let(:question) { create(:'quiz_service/multiple_choice_question', quiz:, points: 5) }
+  let(:answer) { create(:'quiz_service/answer', question:, correct: true) }
 
   let(:params) do
     {
       quiz_id: quiz.id,
       quiz_submission_id: submission.id,
-      submission: {
-        # See the `QuizSubmissionsController#update` in xi-quiz for details.
-        # For single select questions:
-        #   question id => id of selected answer
-        generate(:question_id) => SecureRandom.uuid,
-      },
+      submission: {question.id => answer.id},
     }.compact
   end
-  let(:update_submission_stub) do
-    Stub.request(:quiz, :put, "/quiz_submissions/#{submission.id}")
-      .to_return Stub.response(status: 200)
-  end
-
   let(:permissions) { %w[course.content.access.available] }
 
   before do
@@ -70,27 +53,34 @@ describe 'Quiz: Submissions: Create', type: :request do
     sign_in(user:)
 
     create(:enrollment, course:, user_id:)
+  end
 
-    Stub.request(:course, :get, '/courses/the_course')
-      .to_return Stub.json(CourseService::CourseDecorator.new(course).as_json(api_version: 1))
-    Stub.request(:course, :get, '/sections', query: hash_including(course_id: course.id))
-      .to_return Stub.json([section_resource])
-    Stub.request(:course, :get, "/sections/#{section.id}")
-      .to_return Stub.json(section_resource)
-    Stub.request(:course, :get, '/items', query: hash_including(section_id: section.id))
-      .to_return Stub.json([item_resource])
-    Stub.request(:course, :get, "/items/#{item.id}", query: hash_including({}))
-      .to_return Stub.json(item_resource)
+  it 'refuses to hand in another learner’s attempt' do
+    submission.update!(user: create(:'account_service/user'))
 
-    Stub.request(:quiz, :get, "/quizzes/#{quiz.id}")
-      .to_return Stub.json(quiz.decorate.as_json(api_version: 1))
-    Stub.request(
-      :quiz, :get, '/user_quiz_attempts',
-      query: hash_including(quiz_id: quiz.id, user_id:)
-    ).to_return Stub.json({attempts:, additional_attempts: 0})
-    Stub.request(:quiz, :get, "/quiz_submissions/#{submission.id}")
-      .to_return Stub.json(submission.decorate.as_json(api_version: 1))
-    update_submission_stub
+    create_submission
+
+    expect(submission.reload.submitted).to be false
+    expect(flash[:error].first).to eq('Your quiz solution has not been submitted correctly.')
+  end
+
+  it 'keeps the original answers when the learner submits again' do
+    wrong_answer = create(:'quiz_service/answer', question:, correct: false)
+    submission.update_submission!(answers: {question.id => wrong_answer.id}, finalize: true)
+
+    create_submission
+
+    expect(submission.reload.points).to eq(0)
+    expect(submission.quiz_submission_questions.first.quiz_submission_answers.pluck(:quiz_answer_id)).to eq([wrong_answer.id])
+  end
+
+  it 'keeps a granted attempt available when the learner resubmits' do
+    QuizService::AdditionalQuizAttempt.create!(quiz_id: quiz.id, user_id:, count: 1)
+    submission.update_submission!(finalize: true)
+
+    create_submission
+
+    expect(response).to redirect_to course_item_url(id: short_item_id)
   end
 
   context 'without a quiz for the submission (missing content resource)' do
@@ -98,7 +88,7 @@ describe 'Quiz: Submissions: Create', type: :request do
 
     it 'does not update the submission' do
       create_submission
-      expect(update_submission_stub).not_to have_been_requested
+      expect(submission.reload.submitted).to be false
     end
 
     it 'redirects to the quiz item and notifies about failed submission' do
@@ -112,9 +102,7 @@ describe 'Quiz: Submissions: Create', type: :request do
     context 'submitting within the time limit' do
       it 'updates the submission with selected answers' do
         create_submission
-        expect(update_submission_stub.with(
-          body: hash_including(submitted: true, submission: params[:submission])
-        )).to have_been_requested
+        expect(submission.reload).to have_attributes(submitted: true, points: 5)
       end
 
       it 'redirects to and confirms successful submission' do
@@ -126,31 +114,14 @@ describe 'Quiz: Submissions: Create', type: :request do
         expect(flash[:success].first).to eq 'Your quiz solution has been submitted successfully.'
       end
 
-      context 'when the submission data (selected answers) already exists' do
-        let(:update_submission_stub) do
-          Stub.request(:quiz, :put, "/quiz_submissions/#{submission.id}")
-            .with(
-              body: hash_including(submitted: true, submission: params[:submission])
-            ).to_return Stub.response(status: 422)
-        end
+      context 'when an answer refers to an unknown question' do
+        let(:params) { super().merge(submission: {SecureRandom.uuid => answer.id}) }
 
-        it 'marks the submission as submitted' do
+        it 'finalizes the attempt without saving invalid answers' do
           create_submission
-          expect(
-            Stub.request(:quiz, :put, "/quiz_submissions/#{submission.id}")
-              .with(
-                body: hash_including(submitted: true)
-              ).to_return(Stub.response(status: 200))
-          ).to have_been_requested
-        end
 
-        it 'redirects to and confirms successful submission' do
-          create_submission
-          expect(response).to redirect_to course_item_quiz_submission_url(
-            id: short_submission_id,
-            highest_score: false
-          )
-          expect(flash[:success].first).to eq 'Your quiz solution has been submitted successfully.'
+          expect(submission.reload).to have_attributes(submitted: true, points: 0)
+          expect(submission.quiz_submission_questions).to be_empty
         end
       end
 
@@ -159,9 +130,7 @@ describe 'Quiz: Submissions: Create', type: :request do
 
         it 'updates the submission with selected answers' do
           create_submission
-          expect(update_submission_stub.with(
-            body: hash_including(submitted: true, submission: params[:submission])
-          )).to have_been_requested
+          expect(submission.reload).to have_attributes(submitted: true, points: 5)
         end
 
         it 'redirects to the quiz item and confirms successful submission' do
@@ -173,13 +142,14 @@ describe 'Quiz: Submissions: Create', type: :request do
 
       context 'last attempt' do
         let(:allowed_attempts) { 2 }
-        let(:attempts) { 1 }
+
+        before do
+          create(:'quiz_service/quiz_submission', :submitted, quiz:, user:)
+        end
 
         it 'updates the submission with selected answers' do
           create_submission
-          expect(update_submission_stub.with(
-            body: hash_including(submitted: true, submission: params[:submission])
-          )).to have_been_requested
+          expect(submission.reload).to have_attributes(submitted: true, points: 5)
         end
 
         it 'redirects to the submission and notifies about missing answers' do
@@ -197,9 +167,7 @@ describe 'Quiz: Submissions: Create', type: :request do
 
         it 'marks the submission as submitted' do
           create_submission
-          expect(update_submission_stub.with(
-            body: hash_including(submitted: true)
-          )).to have_been_requested
+          expect(submission.reload.submitted).to be true
         end
 
         it 'redirects to the submission and notifies about missing answers' do
@@ -218,9 +186,7 @@ describe 'Quiz: Submissions: Create', type: :request do
 
       it 'marks the submission as submitted' do
         create_submission
-        expect(update_submission_stub.with(
-          body: hash_including(submitted: true)
-        )).to have_been_requested
+        expect(submission.reload.submitted).to be true
       end
 
       it 'redirects to the submission and notifies about the exceeded time limit' do
@@ -239,9 +205,7 @@ describe 'Quiz: Submissions: Create', type: :request do
 
     it 'updates the submission with selected answers' do
       create_submission
-      expect(update_submission_stub.with(
-        body: hash_including(submitted: true, submission: params[:submission])
-      )).to have_been_requested
+      expect(submission.reload).to have_attributes(submitted: true, points: 5)
     end
 
     it 'redirects to and confirms successful submission' do
@@ -259,9 +223,7 @@ describe 'Quiz: Submissions: Create', type: :request do
 
       it 'updates the submission with selected answers' do
         create_submission
-        expect(update_submission_stub.with(
-          body: hash_including(submitted: true, submission: params[:submission])
-        )).to have_been_requested
+        expect(submission.reload).to have_attributes(submitted: true, points: 5)
       end
 
       it 'redirects to the quiz item and confirms successful submission' do

@@ -68,18 +68,6 @@ FactoryBot.define do
     initialize_with { attributes.as_json }
   end
 
-  factory 'course:channel', class: Hash do
-    id { generate(:uuid) }
-    code { 'my-code' }
-    description { {'en' => 'English!', 'de' => 'Deutsch!'} }
-    video_stream_id { nil }
-    stage_statement { '' }
-
-    public { true }
-
-    initialize_with { attributes.as_json }
-  end
-
   xikolo_uuid_sequence(:teacher_id, service: 3300, resource: 3)
 
   factory 'course:teacher', class: Hash do

@@ -4,11 +4,12 @@ require 'spec_helper'
 
 describe Home::Channel::FilterBar, type: :component do
   subject(:rendered) do
-    with_request_url "/channels/#{channel.code}" do
+    with_request_url request_url do
       render_inline described_class.new(user:)
     end
   end
 
+  let(:request_url) { "/channels/#{channel.code}" }
   let(:user) { CurrentUser::AnonymousUser.new(context_id: 'root') }
   let(:channel) { create(:'course_service/channel', code: 'the-channel') }
 
@@ -32,7 +33,20 @@ describe Home::Channel::FilterBar, type: :component do
       end
 
       it 'lists formats that have at least one learning unit in the channel' do
-        expect(rendered).to have_select 'Format', text: "All\nCourse\nWorkshop"
+        expect(rendered).to have_link 'Courses'
+        expect(rendered).to have_link 'Workshops', href: "/channels/#{channel.code}?course_format=workshop#channel-courses"
+      end
+
+      context 'with a selected format, search, and sort order' do
+        let(:request_url) { "/channels/#{channel.code}?course_format=workshop&q=ruby&sort=popular" }
+
+        it 'keeps the search and sort order when switching format' do
+          expect(rendered).to have_select 'Sort by', selected: 'Popular'
+          expect(rendered).to have_field 'course_format', type: 'hidden', with: 'workshop'
+          expect(rendered).to have_link 'Courses',
+            href: "/channels/#{channel.code}?course_format=course&q=ruby&sort=popular#channel-courses"
+          expect(rendered).to have_link 'Reset all filters', href: "/channels/#{channel.code}?sort=popular#channel-courses"
+        end
       end
     end
 
@@ -40,7 +54,7 @@ describe Home::Channel::FilterBar, type: :component do
       before { channel.courses << create(:course, :active, course_format: 'course') }
 
       it 'does not show the format filter' do
-        expect(rendered).to have_no_select 'Format'
+        expect(rendered).to have_no_link 'All learning offers'
       end
     end
 
@@ -52,7 +66,7 @@ describe Home::Channel::FilterBar, type: :component do
       end
 
       it 'only counts learning units within the channel' do
-        expect(rendered).to have_no_select 'Format'
+        expect(rendered).to have_no_link 'All learning offers'
       end
     end
   end

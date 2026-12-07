@@ -1,40 +1,34 @@
 # frozen_string_literal: true
 
-class Navigation::Tabs < ViewComponent::Base
-  renders_many :tabs, ->(controls: nil, active: false, &block) do
-    if controls.present?
-      tag.li(class: "navigation-tabs__item #{'navigation-tabs__item--active' if active}",
-        role: 'tab') do
-        tag.button(
-          type: 'button',
-          class: 'navigation-tabs__button',
-          'aria-controls': controls,
-          &block
-        )
-      end
+class Navigation::Tabs < ApplicationComponent
+  renders_many :tabs, ->(href: nil, controls: nil, active: false, &block) do
+    if href
+      link_to href, class: 'x-tab flex-nowrap gap-2 whitespace-nowrap', aria: {current: ('page' if active)}, &block
     else
-      tag.li(class: "navigation-tabs__item #{'navigation-tabs__item--active' if active}",
-      role: 'tab', &block)
+      @active_panel = controls if active
+      tag.button type: 'button', role: 'tab', class: 'x-tab flex-1 flex-nowrap gap-2 whitespace-nowrap',
+        id: tab_id(controls), tabindex: (active ? 0 : -1), aria: {controls: panel_id(controls), selected: active},
+        data: {tabs_target: 'tab', action: 'tabs#select keydown->tabs#navigate'}, &block
     end
   end
 
-  renders_many :panels, ->(id: nil, active: false, &block) do
-    tag.div(
-      role: 'tabpanel',
-      'data-id': id,
-      hidden: !active,
-      &block
-    )
+  renders_many :panels, ->(id:, &block) do
+    tag.div role: 'tabpanel', class: 'pt-6', id: panel_id(id), hidden: id != @active_panel,
+      aria: {labelledby: tab_id(id)}, data: {tabs_target: 'panel'}, &block
   end
 
-  def initialize(collapsible: false)
-    @collapsible = collapsible
-    @content_id = SecureRandom.uuid
+  def initialize(label:)
+    @label = label
+    @id = "navigation-tabs-#{SecureRandom.uuid}"
   end
 
-  def css_classes
-    classes = ['navigation-tabs__content']
-    classes << 'navigation-tabs__content--collapsible' if @collapsible
-    classes.compact.join(' ')
+  private
+
+  def panel_id(id)
+    "#{@id}-#{id}"
+  end
+
+  def tab_id(id)
+    "#{panel_id(id)}-tab"
   end
 end

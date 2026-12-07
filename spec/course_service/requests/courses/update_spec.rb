@@ -24,26 +24,6 @@ describe 'Course: Update', type: :request do
       invite_only: true,
     }, params: {id: course.id}).value!
   end
-  let(:grant_visitor_group) { 'all' }
-  let!(:grant_visitor_stub) do
-    Stub.request(
-      :account, :post, '/grants',
-      body: {
-        group: grant_visitor_group,
-        context: course.context_id,
-        role: 'course.visitor',
-      }
-    )
-  end
-  let(:existing_grants) { [] }
-  let!(:list_visitor_stub) do
-    Stub.request(
-      :account, :get, '/grants'
-    ).with(query: {
-      context: course.context_id,
-      role: 'course.visitor',
-    }).and_return Stub.json(existing_grants)
-  end
 
   context 'course' do
     subject { course.reload }
@@ -161,177 +141,81 @@ describe 'Course: Update', type: :request do
   end
 
   context '(course visitor grants)' do
-    let(:initial_params) { super().merge published: false }
+    let(:initial_params) { super().merge(published: false) }
+    let(:visitor_role) { AccountService::Role.resolve('course.visitor') }
+    let(:visitor_grants) { AccountService::Grant.where(context_id: course.context_id, role: visitor_role) }
+    let(:all_users) { AccountService::Group.all_users }
 
-    context 'when not publishing the course' do
-      it 'does not grant all users the permission to visit the course details page' do
-        action
-        expect(grant_visitor_stub).not_to have_been_requested
-        expect(list_visitor_stub).to have_been_requested
+    def grant_visitor_access(group)
+      create(:'account_service/grant', principal: group, role: visitor_role, context_id: course.context_id)
+    end
+
+    context 'when keeping the course unpublished' do
+      it 'does not grant visitor access' do
+        expect { action }.not_to change(visitor_grants, :count).from(0)
       end
 
-      context 'with existing grants' do
-        let(:existing_grant_id) { SecureRandom.uuid }
-        let(:existing_grants) do
-          [{
-            context: course.context_id,
-            role_name: 'course.visitor',
-            group: grant_visitor_group,
-            self_url: "http://localhost:3000/account_service/grants/#{existing_grant_id}",
-          }]
-        end
-        let!(:delete_visitor_stub) do
-          Stub.request(
-            :account, :delete, "/grants/#{existing_grant_id}"
-          ).and_return(status: 200)
-        end
+      it 'revokes existing visitor access' do
+        grant_visitor_access(all_users)
 
-        it 'explicitly revokes all grants' do
-          action
-          expect(grant_visitor_stub).not_to have_been_requested
-          expect(list_visitor_stub).to have_been_requested
-          expect(delete_visitor_stub).to have_been_requested
-        end
+        expect { action }.to change(visitor_grants, :count).from(1).to(0)
       end
     end
 
     context 'when publishing the course' do
-      let(:data) do
-        {
-          published: true,
-          start_date: 2.days.from_now,
-          end_date: 10.days.from_now,
-        }
-      end
+      let(:data) { {published: true, start_date: 2.days.from_now, end_date: 10.days.from_now} }
       let(:action) { api.rel(:course).patch(data, params: {id: course.id}).value! }
-      let(:grant_id) { SecureRandom.uuid }
-      let(:existing_grants) do
-        [
-          {
-            context: course.context_id,
-            role_name: 'course.visitor',
-            group: grant_visitor_group,
-            self_url: "http://localhost:3000/account_service/grants/#{grant_id}",
-          },
-        ]
-      end
-      let!(:delete_visitor_stub) do
-        Stub.request(
-          :account, :delete, "/grants/#{grant_id}"
-        ).and_return(status: 200)
-      end
 
-      it 'changes the course state to active' do
+      it 'publishes the course and grants visitor access to all users' do
         expect { action }.to change { course.reload.published }.from(false).to(true)
+        expect(visitor_grants.sole.principal).to eq(all_users)
       end
 
-      it 'grants all users the permission to visit the course details page' do
+      it 'keeps the existing grant for all users' do
+        grant = grant_visitor_access(all_users)
+
         action
-        expect(grant_visitor_stub).to have_been_requested
-        expect(list_visitor_stub).to have_been_requested
-        expect(delete_visitor_stub).not_to have_been_requested
+
+        expect(visitor_grants.sole).to eq(grant)
       end
 
-      context 'with already existing grant' do
-        let(:existing_grant_id) { SecureRandom.uuid }
-        let(:existing_grant) do
-          {
-            context: course.context_id,
-            role_name: 'course.visitor',
-            group: grant_visitor_group,
-            self_url: "http://localhost:3000/account_service/grants/#{existing_grant_id}",
-          }
-        end
-        let!(:grant_visitor_stub) do
-          Stub.request(
-            :account, :post, '/grants',
-            body: {
-              group: grant_visitor_group,
-              context: course.context_id,
-              role: 'course.visitor',
-            }
-          ).and_return(Stub.json(existing_grant))
-        end
+      it 'revokes obsolete grants and keeps the grant for all users' do
+        grant = grant_visitor_access(all_users)
+        grant_visitor_access(create(:'account_service/group'))
 
-        it 'keeps the existing grant' do
-          action
-          expect(delete_visitor_stub).not_to have_been_requested
-          expect(grant_visitor_stub).to have_been_requested.once
+        action
+
+        expect(visitor_grants.sole).to eq(grant)
+      end
+
+      context 'when publishing fails validation' do
+        let(:data) { super().merge(title: '') }
+
+        it 'keeps the existing grants' do
+          grant = grant_visitor_access(create(:'account_service/group'))
+
+          expect { action }.to raise_error(Restify::UnprocessableEntity)
+          expect(visitor_grants.sole).to eq(grant)
         end
       end
 
-      context 'with additional (obsolete) grant' do
-        let(:additional_grant_id) { SecureRandom.uuid }
-        let(:additional_grant) do
-          {
-            context: course.context_id,
-            role_name: 'course.visitor',
-            group: 'xikolo.other_group',
-            self_url: "http://localhost:3000/account_service/grants/#{additional_grant_id}",
-          }
-        end
-        let(:existing_grants) { super() << additional_grant }
-        let!(:delete_additional_grant_stub) do
-          Stub.request(
-            :account, :delete, "/grants/#{additional_grant_id}"
-          ).and_return(status: 200)
-        end
+      context 'when the course is restricted to a group' do
+        let(:group) { create(:'account_service/group') }
+        let(:data) { super().merge(groups: [group.name]) }
 
-        it 'revokes the additional grant only' do
+        it 'grants visitor access to the group' do
           action
-          expect(delete_visitor_stub).not_to have_been_requested
-          expect(delete_additional_grant_stub).to have_been_requested
-        end
-      end
 
-      context 'with not successful course update' do
-        let(:update_operation) { instance_double(CourseService::Course::Update, update: false) }
-
-        before do
-          allow(CourseService::Course::Update).to receive(:call).and_return update_operation
+          expect(visitor_grants.sole.principal).to eq(group)
         end
 
-        it 'does not revoke or grant course visitor permissions' do
+        it 'keeps the group grant and revokes the grant for all users' do
+          grant = grant_visitor_access(group)
+          grant_visitor_access(all_users)
+
           action
-          expect(grant_visitor_stub).not_to have_been_requested
-          expect(list_visitor_stub).not_to have_been_requested
-          expect(delete_visitor_stub).not_to have_been_requested
-        end
-      end
 
-      context 'with group restrictions' do
-        let(:grant_visitor_group) { 'xikolo.affiliated' }
-        let(:data) { super().merge(groups: [grant_visitor_group]) }
-
-        it 'grants the permission to visit the course details page to the respective group' do
-          action
-          expect(grant_visitor_stub).to have_been_requested
-          expect(list_visitor_stub).to have_been_requested
-          expect(delete_visitor_stub).not_to have_been_requested
-        end
-
-        context 'with additional (obsolete) grant' do
-          let(:additional_grant_id) { SecureRandom.uuid }
-          let(:additional_grant) do
-            {
-              context: course.context_id,
-              role_name: 'course.visitor',
-              group: 'all',
-              self_url: "http://localhost:3000/account_service/grants/#{additional_grant_id}",
-            }
-          end
-          let(:existing_grants) { super() << additional_grant }
-          let!(:delete_additional_grant_stub) do
-            Stub.request(
-              :account, :delete, "/grants/#{additional_grant_id}"
-            ).and_return(status: 200)
-          end
-
-          it 'revokes the additional grant only' do
-            action
-            expect(delete_visitor_stub).not_to have_been_requested
-            expect(delete_additional_grant_stub).to have_been_requested
-          end
+          expect(visitor_grants.sole).to eq(grant)
         end
       end
     end

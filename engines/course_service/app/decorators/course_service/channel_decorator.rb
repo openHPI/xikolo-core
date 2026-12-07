@@ -29,12 +29,10 @@ class ChannelDecorator < ApplicationDecorator # rubocop:disable Layout/Indentati
       description:,
       stage_visual_url:,
       mobile_visual_url:,
-      stage_statement:,
       public:,
       highlight:,
       affiliated:,
       position:,
-      info_link:,
     }
   end
 end

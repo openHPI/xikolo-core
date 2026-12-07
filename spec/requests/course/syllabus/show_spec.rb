@@ -3,156 +3,116 @@
 require 'spec_helper'
 
 RSpec.describe 'Course: Syllabus: Show', type: :request do
-  subject(:show_syllabus) { get '/learn/my-course/overview' }
+  subject(:show_syllabus) { get course_overview_path(course.course_code) }
 
+  let(:course) { create(:'course_service/course') }
+  let(:section) { create(:'course_service/section', course:) }
+  let(:video) { create(:'course_service/item', section:, title: 'The Video Item', open_mode: true) }
+  let(:quiz) { create(:'course_service/item', :homework, section:, title: 'The Quiz Item', open_mode: false) }
   let(:user) { create(:'account_service/user') }
-  let(:user_id) { user.id }
-  let(:course) { create(:'course_service/course', title: 'The Course', course_code: 'my-course') }
-  let(:section) do
-    create(:'course_service/section', course:, published: true,
-      start_date: 1.day.ago, end_date: 1.day.from_now)
-  end
-  let(:video) do
-    create(:'course_service/item', section:, title: 'The Video Item',
-      content_type: 'Video::Video', open_mode: true, published: true)
-  end
-  let(:quiz) do
-    create(:'course_service/item', section:, title: 'The Quiz Item',
-      content_type: 'QuizService::Quiz', exercise_type: 'main', open_mode: true, published: true)
-  end
+  let(:open_mode) { false }
+  let(:page) { Capybara.string(response.body) }
+  let(:video_path) { course_item_path(course.course_code, UUID4.new(video.id).to_param) }
+  let(:quiz_path) { course_item_path(course.course_code, UUID4.new(quiz.id).to_param) }
 
   before do
     xi_config <<~YML
       open_mode:
-        enabled: false
-        default_value: false
+        enabled: #{open_mode}
+        default_value: #{open_mode}
     YML
-
-    video
-    quiz
   end
 
-  shared_examples 'a syllabus' do
-    before { show_syllabus }
-
-    it 'responds with a syllabus page' do
-      expect(response.body).to include('item-status')
-      expect(response.body).to include('The Video Item')
-      expect(response.body).to include('The Quiz Item')
+  shared_examples 'a syllabus for an enrolled learner' do
+    before do
+      create(:'course_service/enrollment', course:, user:)
+      user.groups << AccountService::Group.resolve(course.students_group_name)
+      create(:'course_service/visit', item: video, user:)
+      quiz
     end
 
-    it 'links to the quiz item' do
-      expect(response.body).to include("href=\"/learn/my-course/items/#{UUID4.new(quiz.id).to_param}\"")
-    end
-  end
-
-  shared_examples 'a syllabus in open_mode' do
-    before { show_syllabus }
-
-    it 'responds with a syllabus page' do
-      expect(response.body).to include('item-status')
-      expect(response.body).to include('The Video Item')
-      expect(response.body).to include('The Quiz Item')
-    end
-
-    it 'does not link to the quiz item' do
-      expect(response.body).not_to include("href=\"/learn/my-course/items/#{UUID4.new(quiz.id).to_param}\"")
-    end
-  end
-
-  context 'as anonymous user' do
-    let(:user_id) { 'anonymous' }
-
-    it 'does not show the syllabus' do
+    it 'shows section progress and the current item' do
       show_syllabus
 
-      expect(response).to redirect_to '/learn/my-course'
+      expect(response).to have_http_status(:ok)
+      current_section = page.find('details[open]', text: section.title)
+      expect(current_section).to have_css('summary', text: '1/2')
+      expect(current_section).to have_css('progress[aria-label="Completed content"][value="1"][max="2"]')
+      expect(current_section).to have_css('a[aria-current="step"]', text: video.title)
+      expect(current_section).to have_link(video.title, href: video_path)
+      expect(current_section).to have_link(quiz.title, href: quiz_path)
     end
   end
 
-  context 'as logged in user' do
-    let(:permissions) { [] }
-    let(:enrollments) { [] }
-
+  shared_examples 'an open-mode syllabus' do
     before do
-      sign_in(user:)
-      role = create(:'account_service/role', permissions:)
-      create(:'account_service/grant', principal: user, role:)
-
-      Stub.request(
-        :course, :get, '/enrollments',
-        query: {user_id:, course_id: course['id']}
-      ).to_return Stub.json(enrollments)
+      video
+      quiz
     end
 
-    context 'without an enrollment for the current course' do
-      it 'does not show a syllabus' do
-        show_syllabus
+    it 'lists the section items and highlights the previewable video' do
+      show_syllabus
 
-        expect(response).to redirect_to '/learn/my-course'
-      end
+      expect(response).to have_http_status(:ok)
+      expect(page).to have_text("The listed learning units belong to the course #{course.title}")
+      current_section = page.find('details[open]', text: section.title)
+      expect(current_section).to have_css('a[aria-current="step"]', text: video.title)
+      expect(current_section).to have_link(video.title, href: video_path)
+      expect(current_section).to have_text(quiz.title)
     end
 
-    context 'with an enrollment for the current course' do
-      let(:permissions) { ['course.content.access.available'] }
-      let(:enrollments) { [{course_id: course['id'], user_id:}] }
+    it 'redirects when a learner tries to open the restricted quiz' do
+      get quiz_path
 
-      it_behaves_like 'a syllabus'
+      expect(response).to redirect_to(course_path(course.course_code))
     end
   end
 
-  context 'with open mode enabled' do
-    before do
-      xi_config <<~YML
-        open_mode:
-          enabled: true
-          default: false
-      YML
+  context 'as an anonymous user' do
+    it 'redirects to the course page' do
+      video
 
-      Stub.request(
-        :course, :get, '/items/current?',
-        query: {course: course['id'], preview: false, user: user_id}
-      ).to_return Stub.json([])
+      show_syllabus
 
-      Stub.request(
-        :course, :get, '/items',
-        query: {course_id: course['id'], open_mode: true}
-      ).to_return Stub.json([video])
+      expect(response).to redirect_to(course_path(course.course_code))
     end
 
-    context 'as anonymous user' do
-      let(:user_id) { 'anonymous' }
+    context 'with open mode enabled' do
+      let(:open_mode) { true }
 
-      it_behaves_like 'a syllabus in open_mode'
+      it_behaves_like 'an open-mode syllabus'
+    end
+  end
+
+  context 'as a logged-in user' do
+    before { sign_in(user:) }
+
+    it 'redirects to the course page without an enrollment' do
+      video
+
+      show_syllabus
+
+      expect(response).to redirect_to(course_path(course.course_code))
     end
 
-    context 'as logged in user' do
-      let(:enrollments) { [] }
-      let(:authenticate) { true }
+    it_behaves_like 'a syllabus for an enrolled learner'
 
-      before do
-        sign_in(user:)
+    it 'shows the empty state for a course with a section but no items' do
+      create(:'course_service/enrollment', course:, user:)
+      user.groups << AccountService::Group.resolve(course.students_group_name)
+      section
 
-        Stub.request(
-          :course, :get, '/enrollments',
-          query: {user_id:, course_id: course['id']}
-        ).to_return Stub.json(enrollments)
-      end
+      show_syllabus
 
-      context 'without an enrollment for the current course' do
-        it_behaves_like 'a syllabus in open_mode'
-      end
+      expect(response).to have_http_status(:ok)
+      expect(page).to have_text('There is no overview available for this course.')
+    end
 
-      context 'with an enrollment for the current course' do
-        before do
-          role = create(:'account_service/role', permissions: ['course.content.access.available'])
-          create(:'account_service/grant', principal: user, role:)
-        end
+    context 'with open mode enabled' do
+      let(:open_mode) { true }
 
-        let(:enrollments) { [{course_id: course['id'], user_id:}] }
-
-        it_behaves_like 'a syllabus'
-      end
+      it_behaves_like 'an open-mode syllabus'
+      it_behaves_like 'a syllabus for an enrolled learner'
     end
   end
 end

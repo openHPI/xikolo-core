@@ -1,0 +1,29 @@
+<% content_for :page_header do %>
+  <%= render Global::PageHeader.new(t(:'admin.channels.edit_faq.title', channel: @channel.title), subtitle: t(:'admin.page_header')) %>
+<% end %>
+
+<section class="mt-20" id="channel-faqs">
+  <div class="max-w-main-content mx-auto p-2">
+    <header class="text-base-content mb-4 w-full justify-center text-2xl font-medium">
+      <h2 class="text-l"><%= t(:'admin.channels.form_faq.title') %></h2>
+      <p class="text-sm"><%= t(:'admin.channels.form_faq.hint') %></p>
+    </header>
+
+    <div class="flex flex-col gap-4">
+      <p class="text-sm"><%= t(:'admin.channels.form_faq.new_entry') %></p>
+      <%= render 'form', channel: @channel, faq: @new_faq %>
+
+      <p class="text-sm"><%= t(:'admin.channels.form_faq.edit_entry') %></p>
+
+      <%= render Global::Accordion.new do |accordion| %>
+        <% @faqs.each do |faq| %>
+          <% failed_update = faq == @faq %>
+
+          <% accordion.with_section(faq.question, "channel-faq-#{faq.id}", expanded: failed_update) do %>
+            <%= render 'form', channel: @channel, faq: failed_update ? @faq : faq %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</section>

@@ -22,9 +22,9 @@ describe Items::DownloadAssetCard, type: :component do
       before { render_inline(component) }
 
       it 'renders the component' do
-        expect(page).to have_text(title)
-        expect(page).to have_text('.pdf | 3 MB')
-        expect(page).to have_link(href: url, download: true)
+        download = page.find_link(href: url, download: true)
+        expect(download).to have_text(title)
+        expect(download).to have_text('.pdf | 3 MB')
       end
     end
 

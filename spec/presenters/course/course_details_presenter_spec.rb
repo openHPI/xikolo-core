@@ -11,17 +11,6 @@ describe Course::CourseDetailsPresenter do
   let(:session) { create(:'account_service/session') }
   let(:user) { CurrentUser::User.new(session:, context_id: 'root') }
 
-  let(:previewable_items_stub) do
-    Stub.request(
-      :course, :get, '/items',
-      query: {course_id:, open_mode: true}
-    ).to_return Stub.json([])
-  end
-
-  before do
-    previewable_items_stub
-  end
-
   describe '#enrollment_count' do
     let(:count) { 499 }
     let(:user) { CurrentUser::AnonymousUser.new(context_id: 'root') }
@@ -135,11 +124,9 @@ describe Course::CourseDetailsPresenter do
     end
 
     context 'with previewable items' do
-      let(:previewable_items_stub) do
-        Stub.request(
-          :course, :get, '/items',
-          query: {course_id:, open_mode: true}
-        ).to_return Stub.json([{id: SecureRandom.uuid}])
+      before do
+        section = create(:'course_service/section', course:, published: true)
+        create(:'course_service/item', section:, published: true, open_mode: true)
       end
 
       it 'is not in open mode when feature is disabled' do

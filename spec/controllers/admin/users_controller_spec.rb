@@ -71,7 +71,7 @@ describe Admin::UsersController, type: :controller do
 
         let!(:top_talent_user) do
           user = create(:'account_service/user')
-          user.grant_top_talent!(source: 'admin')
+          TopTalent.create!(user:, source: 'admin')
           user
         end
         let!(:regular_user) { create(:'account_service/user') }

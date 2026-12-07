@@ -27,6 +27,7 @@ describe 'Pinboard: Mark a solution in a section as working', type: :system do
   it 'allows the owner of the topic to mark a solution as working' do
     sign_in(user: author)
     enroll_in(course)
+    visit course_path(course)
 
     click_on 'Forum'
 

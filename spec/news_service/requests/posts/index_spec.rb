@@ -94,27 +94,19 @@ RSpec.describe 'Posts: Index', type: :request do
 
   describe 'with user ID' do
     let(:params) { {**super(), user_id:} }
-    let(:user_id) { generate(:user_id) }
-
-    before do
-      Stub.request(:account, :get, '/groups', query: hash_including(user: user_id))
-        .to_return Stub.json(user_groups)
-      Stub.request(:account, :get, "/users/#{user_id}")
-        .to_return Stub.json({permissions_url: "/account_service/users/#{user_id}/permissions"})
-      Stub.request(:account, :get, "/users/#{user_id}/permissions")
-        .to_return Stub.json([])
-    end
+    let(:user_id) { create(:'account_service/user').id }
 
     context 'when the user is not in a special group' do
-      let(:user_groups) { [{name: 'course.foo1.students'}] }
-
       it 'returns all non-restricted global announcements' do
         expect(resource.pluck('id')).to contain_exactly(global_announcement.id, unpublished_announcement.id)
       end
     end
 
     context 'when the user is in a special group' do
-      let(:user_groups) { [{name: 'course.foo1.students'}, {name: 'xikolo.affiliated'}] }
+      before do
+        group = create(:'account_service/group', name: 'xikolo.affiliated')
+        create(:'account_service/membership', group:, user_id:)
+      end
 
       it 'returns all global announcements including the matching restricted one' do
         expect(resource.pluck('id')).to contain_exactly(global_announcement.id, unpublished_announcement.id, restricted_announcement_1.id)

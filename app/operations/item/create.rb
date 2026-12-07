@@ -13,7 +13,7 @@ class Item::Create < ApplicationOperation
     # Ensure the content resource is valid.
     raise ContentCreationError.new({base: ['invalid']}) unless @content.valid?
     # The section ID needs to be set for the item; abort early if it is missing.
-    raise ArgumentError.new('section_required') if @section['id'].blank?
+    raise ArgumentError.new('section_required') if @section.nil?
 
     # Create the content resource; will raise a ContentCreationError
     # if it cannot be created.
@@ -28,7 +28,7 @@ class Item::Create < ApplicationOperation
     else
       @item.content_id = @content.id
     end
-    @item.section_id = @section['id']
+    @item.section = @section
     create_item_resource!
 
     # Create implicit tags for the item
@@ -86,11 +86,10 @@ class Item::Create < ApplicationOperation
   end
 
   def create_pinboard_tags!
-    Xikolo::Pinboard::ImplicitTag.create(
+    PinboardService::ImplicitTag.find_or_create_by!(
       name: @item.id,
-      course_id: @section['course_id'],
+      course_id: @section.course_id,
       referenced_resource: 'Xikolo::Course::Item'
     )
-    Acfs.run
   end
 end

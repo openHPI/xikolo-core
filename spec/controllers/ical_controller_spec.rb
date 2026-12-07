@@ -36,7 +36,10 @@ describe IcalController, type: :controller do
     end
 
     context 'with correct params' do
-      before { get :index, params: {u: uuid, h: ical_hash(user.id)} }
+      before do
+        AccountService::Token.create!(user:)
+        get :index, params: {u: uuid, h: ical_hash(user)}
+      end
 
       it 'answers success' do
         expect(response).to have_http_status :ok

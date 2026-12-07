@@ -78,14 +78,6 @@ describe Catalog::Course, '.upcoming_for', type: :model do
       title: 'A published future course (not enrolled)',
       start_date: Date.tomorrow,
       end_date: nil)
-
-    # The following stubs are needed to remove already completed courses.
-    Stub.request(
-      :course, :get, '/enrollments',
-      query: hash_including(user_id:, learning_evaluation: 'true')
-    ).to_return Stub.json([
-      build(:'course:enrollment:evaluated', user_id:, course_id: course10.id),
-    ])
   end
 
   it 'returns courses with a start date in the future the user is enrolled in' do

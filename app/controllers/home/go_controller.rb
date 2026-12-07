@@ -25,19 +25,19 @@ class Home::GoController < Abstract::FrontendController
   end
 
   def pinboard
-    item = course_api.rel(:item).get({id: params[:id]}).value!
-    course = course_api.rel(:course).get({id: item['course_id']}).value!
+    item = CourseService::Item.find(params[:id])
+    course = item.course
 
     tag = Xikolo.api(:pinboard).value!.rel(:tags).get({
       type: 'ImplicitTag',
-      course_id: course['id'],
-      name: item['id'],
+      course_id: course.id,
+      name: item.id,
     }).value!.first
 
     if tag.present?
-      redirect_to course_pinboard_index_path(course_id: course['course_code'], tags: tag['id']), status: :see_other
+      redirect_to course_pinboard_index_path(course_id: course.course_code, tags: tag['id']), status: :see_other
     else
-      redirect_to course_pinboard_index_path(course_id: course['course_code']), status: :see_other
+      redirect_to course_pinboard_index_path(course_id: course.course_code), status: :see_other
     end
   end
 
@@ -84,13 +84,7 @@ class Home::GoController < Abstract::FrontendController
   end
 
   def item_path_params
-    item = course_api.rel(:item).get({id: UUID4(params[:id]).to_uuid}).value!
-    course = course_api.rel(:course).get({id: item['course_id']}).value!
-
-    {course_id: course['course_code'], id: UUID4(item['id']).to_param}
-  end
-
-  def course_api
-    @course_api ||= Xikolo.api(:course).value!
+    item = CourseService::Item.find(UUID4(params[:id]).to_s)
+    {course_id: item.course.course_code, id: UUID4(item.id).to_param}
   end
 end

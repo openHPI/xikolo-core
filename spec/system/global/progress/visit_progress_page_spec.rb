@@ -17,6 +17,7 @@ describe 'Global/Progress: Visit progress page', type: :system do
     end
     sign_in(user:)
     enroll_in(course)
+    visit course_path(course)
   end
 
   it 'lists the section items with the first one to start with' do

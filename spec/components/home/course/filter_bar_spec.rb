@@ -98,7 +98,10 @@ describe Home::Course::FilterBar, type: :component do
       end
 
       it 'lists formats that have at least one learning unit' do
-        expect(rendered).to have_select 'Format', text: "All\nCourse\nWorkshop\nProject"
+        expect(rendered).to have_link 'All learning offers'
+        expect(rendered).to have_link 'Courses'
+        expect(rendered).to have_link 'Workshops'
+        expect(rendered).to have_link 'Projects'
       end
     end
 
@@ -109,7 +112,25 @@ describe Home::Course::FilterBar, type: :component do
       end
 
       it 'lists formats that have at least one learning unit' do
-        expect(rendered).to have_select 'Format', text: "All\nCourse\nWorkshop"
+        expect(rendered).to have_link 'Workshops'
+        expect(rendered).to have_no_link 'Projects'
+      end
+    end
+
+    context 'with available Shorts and course filters' do
+      subject(:rendered) do
+        with_request_url('/learn?lang=en&locale=en&q=Ruby&sort=popular') { render_inline described_class.new(user:) }
+      end
+
+      before do
+        course = create(:course, :active)
+        create(:'course_service/short', course:, status: 'active', bunny_video_id: 'video-guid')
+      end
+
+      it 'keeps the filters that apply to each format' do
+        expect(rendered).to have_link 'Courses', href: '/learn?course_format=course&lang=en&q=Ruby&sort=popular'
+        expect(rendered).to have_link 'Shorts', href: '/learn?course_format=shorts&q=Ruby'
+        expect(rendered).to have_link 'Reset all filters', href: '/learn?sort=popular'
       end
     end
 
@@ -117,7 +138,7 @@ describe Home::Course::FilterBar, type: :component do
       before { create(:course, :active, course_format: 'course') }
 
       it 'does not show the format filter' do
-        expect(rendered).to have_no_select 'Format'
+        expect(rendered).to have_no_link 'All learning offers'
       end
     end
   end

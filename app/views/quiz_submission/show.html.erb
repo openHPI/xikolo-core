@@ -19,7 +19,7 @@
     <!-- Render all questions as an accordion -->
     <%= render Global::Accordion.new do |accordion| %>
       <% @quiz.questions.each_with_index do |question, index| %>
-        <% submission_question = @submission.get_user_submission_question_for(question.id) %>
+        <% submission_question = @my_result.submission_question_for(question.id) %>
         <% question_label = t(:'items.quiz.question_count', count: index + 1) %>
         <% points = submission_question ? t(:'quiz_submission.quiz_question_points_slashed', points: submission_question.points.round(2), max_points: question.points) : t(:'quiz_submission.question_points', points: question.points.round(2)) %>
         <% status = submission_question ? question_status(question, submission_question:) : nil %>

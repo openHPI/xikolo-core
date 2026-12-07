@@ -56,8 +56,6 @@ $xi-font-ribbon: $corporatefont, sans-serif !default;
 
 $xi-font-filter-nav: $corporatefont, sans-serif !default;
 
-$xi-font-nav-tabs: $corporatefont, sans-serif !default;
-
 /*------------------------------------*\
     $Bootstrap-Import
 \*------------------------------------*/
@@ -209,10 +207,6 @@ nav,
   .nav {
     font-family: $xi-font-filter-nav;
   }
-}
-
-.nav-tabs {
-  font-family: $xi-font-nav-tabs;
 }
 
 // Footer elements

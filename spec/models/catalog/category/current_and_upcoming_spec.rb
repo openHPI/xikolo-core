@@ -47,6 +47,18 @@ describe Catalog::Category::CurrentAndUpcoming, type: :model do
     expect(category.courses).to be_empty
   end
 
+  it 'does not include invite-only courses' do
+    create(:course, :active, invite_only: true)
+
+    expect(category.courses).to be_empty
+  end
+
+  it 'does not include external courses' do
+    create(:course, :active, :external)
+
+    expect(category.courses).to be_empty
+  end
+
   context 'when there are lots of matching courses' do
     before do
       create_list(:course, 3, :active)

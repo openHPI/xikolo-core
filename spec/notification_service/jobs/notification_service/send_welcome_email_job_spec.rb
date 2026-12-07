@@ -7,35 +7,15 @@ RSpec.describe NotificationService::SendWelcomeEmailJob, type: :job do
     described_class.perform_now(user_id, confirmation_url)
   end
 
-  let(:user_id) { 'c088d006-8886-4b3c-a6ac-d45f168abc5b' }
+  let(:user_id) { user.id }
+  let(:user) { create(:'account_service/user', completed_profile:) }
+  let(:completed_profile) { true }
   let(:confirmation_url) { 'https://xikolo.de/welcome_email' }
 
-  let(:user_response) do
-    Stub.json({
-      id: user_id,
-      display_name: 'John Smith',
-      email: 'john@example.de',
-      language: 'en',
-      features_url: "/account_service/users/#{user_id}/features",
-    })
-  end
-
-  before do
-    Stub.request(
-      :account, :get, "/users/#{user_id}"
-    ).to_return user_response
-  end
-
   context 'when the user has an email' do
-    context 'when mandatory profile fields are completed' do
-      before do
-        Stub.request(
-          :account, :get, "/users/#{user_id}/features"
-        ).to_return Stub.json(
-          {'account.profile.mandatory_completed': 't'}
-        )
-      end
+    before { user.primary_email.update!(address: 'john@example.de') }
 
+    context 'when mandatory profile fields are completed' do
       it 'sends the welcome email with mandatory_fields=true' do
         mailer = instance_double(ActionMailer::MessageDelivery)
 
@@ -51,11 +31,7 @@ RSpec.describe NotificationService::SendWelcomeEmailJob, type: :job do
     end
 
     context 'when mandatory profile fields are NOT completed' do
-      before do
-        Stub.request(
-          :account, :get, "/users/#{user_id}/features"
-        ).to_return Stub.json({})
-      end
+      let(:completed_profile) { false }
 
       it 'sends the welcome email with mandatory_fields=false' do
         mailer = instance_double(ActionMailer::MessageDelivery)
@@ -73,13 +49,7 @@ RSpec.describe NotificationService::SendWelcomeEmailJob, type: :job do
   end
 
   context 'when the user has no email' do
-    let(:user_response) do
-      Stub.json({
-        id: user_id,
-        email: nil,
-        features_url: "/account_service/users/#{user_id}/features",
-      })
-    end
+    before { user.emails.destroy_all }
 
     it 'does not send an email' do
       expect(NotificationService::AccountMailer).not_to receive(:welcome_email)
@@ -88,7 +58,7 @@ RSpec.describe NotificationService::SendWelcomeEmailJob, type: :job do
   end
 
   context 'when the user does not exist' do
-    let(:user_response) { Stub.response(status: 404) }
+    let(:user_id) { SecureRandom.uuid }
 
     it 'does not send an email' do
       expect(NotificationService::AccountMailer).not_to receive(:welcome_email)

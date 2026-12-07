@@ -7,18 +7,28 @@ module Form
   # gets a row showing its name, and — for `direct_upload: true` fields — the
   # upload progress once the form is submitted.
   class FileUpload < ApplicationComponent
+    def self.file(form, attribute, **)
+      new(form, attribute, **)
+    end
+
+    def self.video(form, attribute, **)
+      new(form, attribute, type: :video, icon: 'video', accept: 'video/*', direct_upload: true, **)
+    end
+
     # @param form [ActionView::Helpers::FormBuilder] the form the field belongs to
     # @param attribute [Symbol] the attribute to build the field for
+    # @param type [Symbol] the scope for the default wording
     # @param icon [String] name of the Pixelart icon shown in the drop zone
     # @param title [String] headline of the drop zone, e.g. "Upload video"
     # @param hint [String] line below the title, e.g. accepted formats
     # @param button_label [String] label of the file picker button
     # @param options [Hash] additional options for the file field, e.g.
     #   `accept`, `multiple` or `direct_upload`
-    def initialize(form, attribute, icon: 'attachment', title: nil, hint: nil,
+    def initialize(form, attribute, type: :file, icon: 'attachment', title: nil, hint: nil,
                    button_label: nil, **options)
       @form = form
       @attribute = attribute
+      @translation_scope = "components.file_upload.#{type}"
       @icon = icon
       @title = title
       @hint = hint
@@ -29,15 +39,15 @@ module Form
     attr_reader :icon
 
     def title
-      @title || t(:'components.file_upload.title')
+      @title || t("#{@translation_scope}.title")
     end
 
     def hint
-      @hint || t(:'components.file_upload.hint')
+      @hint || t("#{@translation_scope}.hint")
     end
 
     def button_label
-      @button_label || t(:'components.file_upload.button')
+      @button_label || t("#{@translation_scope}.button")
     end
 
     # Validation messages for the attribute, e.g. an unsupported content type.

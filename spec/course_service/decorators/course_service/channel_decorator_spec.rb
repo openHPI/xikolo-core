@@ -19,13 +19,11 @@ describe CourseService::ChannelDecorator do
       description
       stage_visual_url
       mobile_visual_url
-      stage_statement
       public
       highlight
       affiliated
       position
       url
-      info_link
     ]
   end
 
@@ -38,10 +36,8 @@ describe CourseService::ChannelDecorator do
   it { is_expected.to include 'description' => channel.description }
   it { is_expected.to include 'stage_visual_url' => channel.stage_visual_url }
   it { is_expected.to include 'mobile_visual_url' => channel.stage_visual_url }
-  it { is_expected.to include 'stage_statement' => channel.stage_statement }
   it { is_expected.to include 'public' => channel.public }
   it { is_expected.to include 'highlight' => channel.highlight }
   it { is_expected.to include 'affiliated' => channel.affiliated }
   it { is_expected.to include 'position' => channel.position }
-  it { is_expected.to include 'info_link' => channel.info_link }
 end

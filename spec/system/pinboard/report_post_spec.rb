@@ -14,6 +14,7 @@ describe 'Pinboard: Report a post', type: :system do
       user_id: create(:'account_service/user').id)
     sign_in
     enroll_in(course)
+    visit course_path(course)
     click_on 'Forum'
     click_on question.title
   end

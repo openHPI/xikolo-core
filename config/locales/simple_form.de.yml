@@ -74,11 +74,10 @@ de:
         title_de: Name (Deutsch)
         title_en: Name (Englisch)
         subtitle: Untertitel
-        logo_upload_id: Logo
+        logo_upload_id: Partnerlogo
         description: Beschreibung
         video_stream: Stage video
         stage_visual_upload_id: Stage visual
-        stage_statement: Stage statement
         mobile_visual_upload_id: Mobile visual
         public: Sichtbar
       classifier:
@@ -178,7 +177,7 @@ de:
         subtitle: Optionaler kurzer Text für den Kopfbereich der Themenwelt.
         mobile_visual_upload_id: "Das Visual muss eine Mindestgröße von %{width}x%{height} px haben. Größere Bilder werden verkleinert und zugeschnitten."
         code: "Der Themenwelt-Code sollte nur aus Kleinbuchstaben und dem Minuszeichen ('-') bestehen."
-        logo_upload_id: "Das Logo wird mit einer maximalen Höhe von 60 px angezeigt und sollte einen transparenten Hintergrund haben. Bitte bereiten Sie Ihr Logo entsprechend vor."
+        logo_upload_id: "Das Logo sollte unter Beibehaltung seines ursprünglichen Seitenverhältnisses in 800 × 240 px passen. Ein transparenter Hintergrund wird empfohlen. Die maximale Dateigröße beträgt 2 MiB."
         public: "Diese Themenwelt in der Navigationsleiste und anderen Auflistungen von Themenwelten (wie den Filtern der Kursliste) anzeigen. Hinweis: Die Themenweltseite selbst bleibt über eine öffentliche URL erreichbar, so dass die Seite an anderer Stelle verlinkt werden kann."
       classifier:
         title: "Der Tag-ID wird nur bei der Zuweisung von Tags in den Kurs-Einstellungen verwendet. Die ID wird nicht für Lernende angezeigt. Erlaubte Zeichen: a-z, A-Z, 0-9, -, Leerzeichen."
@@ -383,9 +382,6 @@ de:
           translation_title_text: Für Übersetzungen müssen der Titel und der übersetzte Text angegeben werden.
       certificate_templates:
         missing_fonts: "Schriftart(en) nicht unterstützt: %{missing_fonts}. Unterstützte Schriftarten sind %{configured_fonts}."
-      channel:
-        info_link_label:
-          required: Bitte geben Sie einen Titel für die dazugehörige Info-Link URL an.
       course:
         classifiers:
           invalid_format: "Einer der Kurs-Tags erfüllt nicht die Formatanforderungen. Erlaubte Zeichen für Tag-IDs: a-z, A-Z, 0-9, -, Leerzeichen."

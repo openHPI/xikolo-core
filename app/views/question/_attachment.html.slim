@@ -5,7 +5,4 @@
       = link_to resource.attachment_url, class: 'bs-a'
         = image_tag Imagecrop.transform(resource.attachment_url, width: 250)
     - else
-      = render Global::FaIcon.new('paperclip', style: :solid, css_classes: 'mr5')
-      = File.basename attachment_uri.path
-      = link_to resource.attachment_url, class: 'btn btn-primary btn-xs ml10'
-        span = t(:'.download_attachment')
+      = render Items::DownloadAssetCard.new(title: File.basename(attachment_uri.path), url: resource.attachment_url)

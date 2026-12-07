@@ -36,7 +36,7 @@ class TopicContext # rubocop:disable Layout/IndentationWidth
     # the topic's context, and return that context.
     def establish!(topic, section_id: nil, item_id: nil)
       if item_id
-        section_id = Xikolo.api(:course).value!.rel(:item).get({id: item_id}).value!['section_id']
+        section_id = CourseService::Item.find(item_id).section_id
 
         begin
           topic.implicit_tags = [

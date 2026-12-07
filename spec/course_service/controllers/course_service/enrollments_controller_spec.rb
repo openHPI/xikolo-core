@@ -4,6 +4,7 @@ require 'spec_helper'
 
 describe CourseService::EnrollmentsController, type: :controller do
   include_context 'course_service API controller'
+
   let(:json) { JSON.parse(response.body) }
   let(:user_id) { create(:'account_service/user').id }
   let!(:enrollment) { create(:'course_service/enrollment', user_id:) }
@@ -1112,15 +1113,7 @@ describe CourseService::EnrollmentsController, type: :controller do
 
   describe "POST 'create'" do
     let(:enrollment) { new_enrollment }
-    let!(:stub_membership) do
-      Stub.request(
-        :account, :post, '/memberships',
-        body: {
-          user: enrollment.user_id,
-          group: "course.#{enrollment.course.course_code}.students",
-        }
-      )
-    end
+    let(:students) { AccountService::Group.find_by!(name: enrollment.course.students_group_name) }
 
     it 'returns http success' do
       post :create, params: new_enrollment.attributes
@@ -1173,7 +1166,7 @@ describe CourseService::EnrollmentsController, type: :controller do
 
       it 'recreates a group membership' do
         action.call
-        expect(stub_membership).to have_been_requested
+        expect(students.memberships.exists?(user_id: enrollment.user_id)).to be(true)
       end
 
       context 'with empty created_at' do
@@ -1189,16 +1182,12 @@ describe CourseService::EnrollmentsController, type: :controller do
     it 'creates a group membership' do
       post :create, params: new_enrollment.attributes
       expect(response).to have_http_status :created
-      expect(stub_membership).to have_been_requested
+      expect(students.memberships.exists?(user_id: enrollment.user_id)).to be(true)
     end
 
     context 'with failing membership creation' do
-      before do
-        Stub.request(:account, :post, '/memberships',
-          body: {
-            user: enrollment.user_id,
-            group: "course.#{enrollment.course.course_code}.students",
-          }).to_return Stub.response(status: 503)
+      let(:new_enrollment) do
+        build(:'course_service/enrollment', user: nil, user_id: SecureRandom.uuid)
       end
 
       it 'creates a not saved enrollment' do
@@ -1213,11 +1202,8 @@ describe CourseService::EnrollmentsController, type: :controller do
     let(:params) { {id: enrollment.id} }
 
     before do
-      Stub.request(:account, :delete, '/memberships',
-        query: {
-          user: enrollment.user_id,
-          group: "course.#{enrollment.course.course_code}.students",
-        })
+      students = AccountService::Group.find_by!(name: enrollment.course.students_group_name)
+      create(:'account_service/membership', group: students, user: enrollment.user)
     end
 
     it 'archives enrollment' do

@@ -3,6 +3,8 @@
 require 'spec_helper'
 
 describe 'Prevent password reset bombing', type: :request do
+  let(:user) { create(:'account_service/user') }
+
   # Remove localhost from the safelist and reset cache to make tests work as expected
   around do |example|
     removed_safelist = Rack::Attack.safelists.delete('allow from localhost')
@@ -16,10 +18,6 @@ describe 'Prevent password reset bombing', type: :request do
     Rack::Attack.cache.store = ActiveSupport::Cache::MemoryStore.new
     Rack::Attack.cache.store.clear
     Rack::Attack.reset!
-    Stub.request(
-      :account, :post, '/password_resets',
-      body: {email: 'p3k@example.de'}.to_json
-    ).to_return Stub.json({id: 'the_id', user_id: 'the_user_id'})
   end
 
   after do
@@ -30,14 +28,14 @@ describe 'Prevent password reset bombing', type: :request do
   it 'blocks after 10th password reset' do
     10.times do
       post '/account/reset', params: {
-        reset: {email: 'p3k@example.de'},
+        reset: {email: user.email},
       }
     end
 
     expect(response).to have_http_status :too_many_requests
 
     post '/account/reset', params: {
-      reset: {email: 'p3k@example.de'},
+      reset: {email: user.email},
     }
 
     expect(response).to have_http_status :service_unavailable

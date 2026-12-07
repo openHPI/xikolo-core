@@ -7,17 +7,8 @@ describe 'Course: Show', type: :request do
     get '/learn/the-course'
   end
 
-  let(:course) { create(:course, course_code: 'the-course') }
-  let(:course_resource) do
-    build(:'course:course', id: course.id, course_code: course.course_code)
-  end
+  let!(:course) { create(:course, course_code: 'the-course') }
   let(:page) { Capybara::Node::Simple.new(response.body) }
-
-  before do
-    Stub.request(
-      :course, :get, '/courses/the-course'
-    ).to_return Stub.json(course_resource)
-  end
 
   context 'for anonymous user' do
     it 'redirects to the dashboard' do

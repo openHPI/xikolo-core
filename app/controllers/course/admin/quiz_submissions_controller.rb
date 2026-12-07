@@ -23,13 +23,11 @@ class Course::Admin::QuizSubmissionsController < Abstract::FrontendController
   def add_fudge_points
     authorize! 'quiz.submission.manage'
 
-    quiz_api.rel(:quiz_submission).patch(
-      {fudge_points: params.require(:fudge_points).to_f},
-      params: {id: params[:id]}
-    ).value!
+    submission = the_course.quiz_submissions.find(params.expect(:id))
+    submission.update_submission!(fudge_points: params.require(:fudge_points).to_f)
 
     add_flash_message :success, t(:'flash.success.fudge_points_added')
-  rescue Restify::ServerError, Restify::ClientError, ActionController::ParameterMissing
+  rescue ActiveRecord::RecordNotFound, ActiveRecord::RecordInvalid, ActionController::ParameterMissing
     add_flash_message :error, t(:'flash.error.fudge_points_failed')
   ensure
     redirect_back_or_to(root_path)

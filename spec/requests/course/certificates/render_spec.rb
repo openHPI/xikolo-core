@@ -48,6 +48,32 @@ describe 'Course: Certificates: Render', type: :request do
     end
   end
 
+  context 'Confirmation of Participation' do
+    let(:certificate_type) { 'ConfirmationOfParticipation' }
+    let(:course) { create(:course, course_code: 'my-course', records_released: true, lang: 'en') }
+
+    before do
+      create(:certificate_template, :cop, course:, dynamic_content: <<~SVG)
+        <?xml version="1.0" encoding="utf-8"?>
+        <svg xmlns="http://www.w3.org/2000/svg">
+          <text x="100" y="100" font-family="OpenSansRegular">##ISSUED_AT##</text>
+        </svg>
+      SVG
+    end
+
+    def pdf_text
+      PDF::Inspector::Text.analyze(response.body).strings.join(' ')
+    end
+
+    it 'shows the date of the first download on every download' do
+      Timecop.travel(Time.zone.local(2026, 3, 14, 12)) { get '/certificate/render', params: }
+      expect(pdf_text).to include 'March 14, 2026'
+
+      Timecop.travel(Time.zone.local(2026, 3, 28, 12)) { get '/certificate/render', params: }
+      expect(pdf_text).to include 'March 14, 2026'
+    end
+  end
+
   context 'Certificate (RoA)' do
     let(:certificate_type) { 'RecordOfAchievement' }
 

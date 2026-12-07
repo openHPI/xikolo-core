@@ -17,13 +17,31 @@ describe 'Course: Enrollments: Create', type: :request do
     let(:course_group) { AccountService::Group.find_by!(name: course.students_group_name) }
 
     context 'when the user is not yet enrolled' do
-      it 'redirects to the course details page' do
+      it 'redirects to the course overview' do
         action
-        expect(response).to redirect_to course_path course.course_code
+        expect(response).to redirect_to course_overview_path(course)
       end
 
       it 'creates an enrollment' do
         expect { action }.to change(CourseService::Enrollment, :count).by(1)
+      end
+
+      context 'for an upcoming course' do
+        let(:course) { create(:'course_service/course', :upcoming) }
+
+        it 'creates an enrollment and redirects to the course details page' do
+          expect { action }.to change(CourseService::Enrollment, :count).by(1)
+          expect(response).to redirect_to course_path(course)
+        end
+      end
+    end
+
+    context 'when the user re-enrolls' do
+      let!(:enrollment) { create(:'course_service/deleted_enrollment', course:, user:) }
+
+      it 'restores the enrollment and redirects to the course overview' do
+        expect { action }.to change { enrollment.reload.deleted? }.from(true).to(false)
+        expect(response).to redirect_to course_overview_path(course)
       end
     end
 
@@ -78,9 +96,9 @@ describe 'Course: Enrollments: Create', type: :request do
           create(:'account_service/membership', user:, group: course_group)
         end
 
-        it 'redirects to the course details page' do
+        it 'redirects to the course overview' do
           action
-          expect(response).to redirect_to "/learn/#{course.course_code}"
+          expect(response).to redirect_to course_overview_path(course)
         end
 
         it 'creates an enrollment' do
@@ -105,9 +123,9 @@ describe 'Course: Enrollments: Create', type: :request do
     end
 
     context 'when the user is not yet enrolled' do
-      it 'redirects to the course details page' do
+      it 'redirects to the course overview' do
         action
-        expect(response).to redirect_to "/learn/#{course.course_code}"
+        expect(response).to redirect_to course_overview_path(course)
       end
 
       it 'creates an enrollment' do

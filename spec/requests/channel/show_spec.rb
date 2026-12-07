@@ -17,13 +17,21 @@ describe 'Channel: Show', type: :request do
     expect(page).to have_css('header nav.x-breadcrumbs')
     expect(page).to have_css("header[class*='--page-header-bg:var(--color-secondary)']")
     expect(page).to have_link('Channel EN', href: channel_path(channel.code))
+    expect(page).to have_no_text 'Partner Logo'
   end
 
-  context 'with a subtitle, description and both visuals' do
+  it 'keeps the empty channel message when only sorting is selected' do
+    get channel_path(channel.code), params: {q: '', sort: 'popular'}
+
+    expect(page).to have_text 'There are no courses available in this channel yet.'
+  end
+
+  context 'with a subtitle, logo, description and both visuals' do
     let(:attributes) do
       {
         subtitle: {en: 'Discover computer science'},
         description: {en: 'An **introduction** to the channel.'},
+        logo_uri: 's3://xikolo-public/channels/logo.png',
         stage_visual_uri: 's3://xikolo-public/channels/stage.jpg',
         mobile_visual_uri: 's3://xikolo-public/channels/mobile.jpg',
       }
@@ -48,6 +56,13 @@ describe 'Channel: Show', type: :request do
       expect(description).to have_xpath('preceding-sibling::h2', text: 'More information about this channel')
       expect(description).to have_xpath('preceding::a', text: 'An ongoing course')
       expect(description).to have_xpath('following::h2[@id="other-channels"]')
+    end
+
+    it 'shows the partner logo section with a logo' do
+      show_channel
+
+      expect(page).to have_text('Partner Logo')
+      expect(page).to have_css('img[src$="/logo.png"]')
     end
   end
 
@@ -102,6 +117,7 @@ describe 'Channel: Show', type: :request do
       expect(response).to be_successful
       expect(page).to have_css('header [data-controller~="shorts-deck"]', count: 1)
       expect(page).to have_css("header [data-video-src='#{signed_url_short_path(short.id)}']")
+      expect(page).to have_no_link 'Shorts', exact: true
       expect(page).to have_no_css('header picture')
       expect(page).to have_css('h1', exact_text: 'Channel EN', count: 1)
     end
@@ -164,60 +180,49 @@ describe 'Channel: Show', type: :request do
     before do
       channel.courses << create(:course, :active, title: 'A course', course_format: 'course')
       channel.courses << create(:course, :active, title: 'A workshop', course_format: 'workshop')
+      channel.courses << create(:course, :active, title: 'Unscheduled workshop', course_format: 'workshop',
+        start_date: nil, end_date: nil)
     end
 
     it 'lists only matching learning units' do
       show_channel
 
       expect(page).to have_text 'A workshop'
+      expect(page).to have_no_text 'Unscheduled workshop'
+      expect(page).to have_text I18n.t(:'components.filter_bar.filter.results_count', count: 1)
       expect(page).to have_no_text 'A course'
     end
-
-    it 'only lists formats that have at least one learning unit' do
-      show_channel
-
-      # 'course' and 'workshop' learning units exist, but none for 'project'.
-      expect(page).to have_select 'Format', options: %w[All Course Workshop]
-    end
   end
 
-  context 'with an info link configured' do
-    let(:channel) do
-      create(
-        :'course_service/channel',
-        code: 'the-channel',
-        stage_statement: 'Channel Stage',
-        info_link: {
-          'href' => {'en' => 'https://www.example.com/info', 'de' => 'https://www.example.com/de/info'},
-          'label' => {'en' => 'Additional information', 'de' => 'Zusätzliche Informationen'},
-        }
-      )
+  context 'with a format filter and Popular sorting' do
+    subject(:show_channel) { get channel_path(channel.code), params: filters }
+
+    let(:filters) { {course_format: 'workshop', sort: 'popular'} }
+
+    before do
+      stub_const('Home::ChannelsController::COURSES_PER_PAGE', 2)
+
+      channel.courses << create(:course, :self_paced, title: 'Recent workshop', course_format: 'workshop')
+      channel.courses << create(:course, :upcoming, title: 'Upcoming workshop', course_format: 'workshop')
+      popular_workshop = create(:course, :self_paced, title: 'Top workshop', course_format: 'workshop')
+      channel.courses << popular_workshop
+      create(:enrollment, course: popular_workshop)
+
+      channel.courses << create(:course, :self_paced, title: 'A channel course')
+      create(:course, :self_paced, title: 'A workshop outside the channel', course_format: 'workshop')
     end
 
-    it 'shows the info link' do
+    it 'continues the filtered ranking on the next page' do
       show_channel
 
-      expect(page).to have_link('Additional information', href: 'https://www.example.com/info')
-    end
+      expect(page).to have_button 'Show me more!'
+      expect(page.all('#course-list__content h3').map {|heading| heading.text.strip })
+        .to eq ['Top workshop', 'Recent workshop']
 
-    context 'for logged-in user' do
-      subject(:show_channel) { get "/channels/#{channel.code}" }
+      get channel_path(channel.code), params: filters.merge(page: 2), headers: {'X-Requested-With': 'XMLHttpRequest'}
 
-      before { sign_in(user: create(:'account_service/user', language: 'de')) }
-
-      it "shows the info link in the user's language" do
-        show_channel
-
-        expect(page).to have_link('Zusätzliche Informationen', href: 'https://www.example.com/de/info')
-      end
-    end
-  end
-
-  context 'w/o an info link being configured' do
-    it 'does not show an info link' do
-      show_channel
-
-      expect(page).to have_no_link('Additional information')
+      expect(response.headers['X-Current-Page']).to eq '2'
+      expect(Capybara.string(response.body).all('h3').map {|heading| heading.text.strip }).to eq ['Upcoming workshop']
     end
   end
 

@@ -12,6 +12,10 @@ module Course
       @previous_link.present? || @next_link.present?
     end
 
+    def next?
+      @next_link.present?
+    end
+
     private
 
     def items

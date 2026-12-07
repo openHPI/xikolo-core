@@ -19,44 +19,6 @@ module Xikolo
         IncludeHeaderMatcher.new(*)
       end
 
-      def session_request_headers(session_id)
-        if session_id
-          {'Authorization' => "Xikolo-Session session_id=#{session_id}"}
-        else
-          {}
-        end
-      end
-
-      def setup_session(user_id, permissions: [], features: {}, user: {}, context_id: 'root')
-        if user_id.nil?
-          Stub.request(
-            :account, :get,
-            "/sessions/anonymous?context=#{context_id}&embed=user,permissions,features"
-          ).to_return Stub.json({
-            id: nil,
-            user_id: nil,
-            masqueraded: false,
-            features:,
-            permissions:,
-          })
-          nil
-        else
-          session_id = generate_session_id
-          Stub.request(
-            :account, :get,
-            "/sessions/#{session_id}?context=#{context_id}&embed=user,permissions,features"
-          ).to_return Stub.json({
-            id: session_id,
-            user_id:,
-            user: user.merge(id: user_id, anonymous: false),
-            masqueraded: false,
-            features:,
-            permissions:,
-          })
-          session_id
-        end
-      end
-
       def json(resource)
         resource = resource.decorate.as_json if resource.respond_to? :decorate
 

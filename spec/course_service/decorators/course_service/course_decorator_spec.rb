@@ -15,11 +15,6 @@ describe CourseService::CourseDecorator do
   context '(version 1)' do
     subject(:json) { decorator.as_json(api_version: 1).stringify_keys }
 
-    before do
-      stub_request(:get, %r{\Ahttp://richtext.xikolo.tld/rich_texts/[-0-9a-f]+\z})
-        .and_return(Stub.json({markup: 'Empty'}))
-    end
-
     it 'exports default fields' do
       expect(json.keys).to match_array %w[
         id

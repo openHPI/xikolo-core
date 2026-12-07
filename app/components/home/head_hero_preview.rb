@@ -23,6 +23,18 @@ module Home
       )
     end
 
+    # Winter
+    # ---------------
+    # Seasonal winter image
+    #
+    def winter
+      render Home::HeadHero.new(
+        'The head hero can show the seasonal winter image',
+        call_to_action: {text: 'Click here', link: '/'},
+        winter: true
+      )
+    end
+
     # @!group with_logo
 
     # With logo

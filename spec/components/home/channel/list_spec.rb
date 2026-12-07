@@ -12,9 +12,8 @@ describe Home::Channel::List, type: :component do
     render_inline(component)
 
     expect(page).to have_css '.x-card', count: 1
-    expect(page).to have_css '.x-card', text: 'Channel EN'
-    expect(page).to have_css '.x-card', text: 'This is an awesome channel.'
-    expect(page).to have_css ".x-card a[href='/channels/#{item.code}']"
+    card = page.find_link('Channel EN', href: "/channels/#{item.code}", class: 'x-card')
+    expect(card).to have_text('This is an awesome channel.')
   end
 
   context 'with a description only in another language' do
@@ -46,7 +45,7 @@ describe Home::Channel::List, type: :component do
 
       expect(page).to have_css '.x-card', count: 4
       items.each do |channel|
-        expect(page).to have_css ".x-card a[href='/channels/#{channel.code}']"
+        expect(page).to have_link(href: "/channels/#{channel.code}", class: 'x-card')
       end
     end
 

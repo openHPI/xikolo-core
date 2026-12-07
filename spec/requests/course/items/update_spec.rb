@@ -10,20 +10,11 @@ describe 'Course: Items: Update', type: :request do
   end
 
   let(:course) { create(:course, course_code: 'example') }
-  let(:course_resource) { build(:'course:course', course_code: course.course_code, id: course.id) }
-  let(:section) { build(:'course:section', course_id: course.id) }
+  let(:section) { create(:section, course:) }
   let(:item) { create(:item) }
-  let(:item_resource) { build(:'course:item', id: item.id) }
   let(:params) { {} }
 
-  before do
-    Stub.request(:course, :get, "/courses/#{course.course_code}")
-      .to_return Stub.json(course_resource)
-  end
-
   context 'for anonymous user' do
-    let(:item_resource) { build(:'course:item') }
-
     it 'redirects to login page' do
       expect(action).to be_redirect
       expect(action).to redirect_to 'http://www.example.com/sessions/new'
@@ -32,38 +23,16 @@ describe 'Course: Items: Update', type: :request do
 
   context 'for a logged in user' do
     let(:user) { create(:'account_service/user') }
-    let(:user_id) { user.id }
     let(:permissions) { %w[course.content.access course.content.edit] }
-    let(:update_stub) { Stub.request(:course, :put, "/items/#{item.id}").to_return Stub.json(item_resource) }
 
     before do
       sign_in(user:)
       role = create(:'account_service/role', permissions:)
       create(:'account_service/grant', principal: user, role:)
-      Stub.request(
-        :course, :get, "/items/#{item.id}"
-      ).to_return Stub.json(item_resource)
-      Stub.request(
-        :course, :get, '/enrollments',
-        query: {course_id: course.id, user_id:}
-      ).to_return Stub.json([])
-      Stub.request(
-        :course, :get, '/items',
-        query: hash_including(section_id: section['id'])
-      ).to_return Stub.json([])
-      Stub.request(
-        :course, :get, '/sections',
-        query: {course_id: course.id}
-      ).to_return Stub.json([section])
-      Stub.request(
-        :course, :get, "/sections/#{section['id']}"
-      ).to_return Stub.json(section)
-      update_stub
     end
 
     context 'for LTI items' do
       let(:item) { create(:item, :lti_exercise) }
-      let(:item_resource) { build(:'course:item', :lti_exercise, id: item.id, content_id: item.content_id) }
       let(:params) do
         {
           xikolo_course_item: {
@@ -102,7 +71,6 @@ describe 'Course: Items: Update', type: :request do
     end
 
     context 'for video items' do
-      let(:item_resource) { build(:'course:item', :video, id: item.id, content_id: video.id, open_mode: false) }
       let(:item) { create(:item, content: video) }
       let(:video) { create(:video) }
       let(:video_params) do
@@ -355,8 +323,7 @@ describe 'Course: Items: Update', type: :request do
     end
 
     context 'for richtext items' do
-      let(:richtext) { create(:richtext, course_id: course.id) }
-      let(:item_resource) { build(:'course:item', id: item.id, content_id: richtext.id, section_id: section['id'], content_type: 'CourseService::Richtext') }
+      let!(:richtext) { create(:richtext, course_id: course.id) }
       let(:item) { create(:item, content: richtext) }
       let(:params) do
         {
@@ -480,7 +447,6 @@ describe 'Course: Items: Update', type: :request do
 
     context 'for cmi5 items' do
       let(:item) { create(:item, :cmi5) }
-      let(:item_resource) { build(:'course:item', :cmi5, id: item.id, content_id: item.content_id) }
       let(:cmi5_item) { Cmi5::Item.find(item.content_id) }
       let(:params) do
         {

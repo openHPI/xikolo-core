@@ -7,16 +7,12 @@ describe 'Admin: Modify Channel', type: :system do
     sign_in(user: create(:'account_service/user', :admin))
   end
 
-  it 'prefills the form on unprocessable channel data' do
+  it 'prefills the form and saves an edited Markdown description' do
     channel = create(
       :'course_service/channel',
       code: 'subset',
       description: {'de' => 'Deutsch!', 'en' => 'English!'},
-      title_translations: {'de' => 'Mein Channel', 'en' => 'My channel'},
-      info_link: {
-        'href' => {'en' => 'https://www.example.com/faq', 'de' => 'https://www.example.com/de/faq'},
-        'label' => {'en' => 'Our FAQ', 'de' => 'Unsere FAQ'},
-      }
+      title_translations: {'de' => 'Mein Channel', 'en' => 'My channel'}
     )
 
     visit '/channels/subset/edit'
@@ -28,18 +24,9 @@ describe 'Admin: Modify Channel', type: :system do
     expect(page).to have_markdown_editor('Description (in German)', with: 'Deutsch!')
     fill_markdown_editor 'Description (in German)', with: 'Deutsch'
 
-    click_link_or_button 'Advanced settings'
-    expect(page).to have_field('Info link URL (in English)', with: 'https://www.example.com/faq')
-    expect(page).to have_field('Info link URL (in German)', with: 'https://www.example.com/de/faq')
-    expect(page).to have_field('Info link label (in English)', with: 'Our FAQ')
-    expect(page).to have_field('Info link label (in German)', with: 'Unsere FAQ')
-    fill_in 'Info link URL (in English)', with: 'https://www.example.com/en/faq'
-    fill_in 'Info link label (in English)', with: 'The FAQ'
-
-    channel.save
-
     click_link_or_button 'Save'
 
     expect(page).to have_text 'The channel has been updated.'
+    expect(channel.reload.description.fetch('de').strip).to eq('Deutsch')
   end
 end

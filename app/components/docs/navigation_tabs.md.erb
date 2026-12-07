@@ -4,53 +4,31 @@ label: Tab Navigation
 
 # Tab Navigation
 
-The `Navigation::Tabs` component provides a way to organize and navigate between different sections or views within a user interface.
-It allows users to switch between content areas by clicking on corresponding tabs.
+`Navigation::Tabs` renders daisyUI tabs for page links or panels on the current page.
+Pass `label:` to give the navigation or tab list an accessible name.
 
-## Overview
+## Page links
 
-It supports both links and buttons as tab items,
-offering a flexible way to build a responsive navigation UI.
-If you insert other elements, this might need further custom CSS.
+Pass `href:` to each `with_tab` slot. The component renders regular links.
 
 <lookbook-embed app="http://localhost:3030/rails/components/" preview="Navigation::TabsPreview" scenario="default"></lookbook-embed>
 
 ## Indicate active tab
 
-Indicating the active tab is essential for users to recognize their current selection within the interface.
+Set `active: true` on the link for the current page. The component adds `aria-current="page"`.
 
 <lookbook-embed app="http://localhost:3030/rails/components/" preview="Navigation::TabsPreview" scenario="active"></lookbook-embed>
 
-## Collapsible
+## Small screens
 
-For interfaces with numerous tabs,
-a collapsible layout offers a more responsive navigation experience.
-When configuring the TabNavigation component with `collapsible: true`,
-the tabs adjust automatically based on the screen size,
-making the component more versatile.
-
-This configuration is optional,
-because interfaces with only two or three tabs collapsing may not be necessary.
-
-### Layout
-
-On larger screens, the tabs are aligned horizontally,
-while on smaller screens, the component switches to a vertical layout.
-A button for expanding or collapsing the tab content is also provided.
-
-<lookbook-embed app="http://localhost:3030/rails/components/" preview="Navigation::TabsPreview" scenario="collapsible"></lookbook-embed>
+Tabs never wrap. When they do not fit, the tab list scrolls horizontally and the current tab is scrolled into view on load.
 
 **Hint:** To preview this behavior, use LookBook's resize handle to test responsiveness.
 
 ## Panels
 
-When configured with panels,
-the component shows or hides content upon clicking a tab.
-This setup allows users to view content related to each tab without navigating away from the current page.
-
-**Important!**
-
-- Each tab must include a `controls` attribute that references the `id` of its corresponding panel.
-- Ensure that the `active` state of both the tab and the panel matches.
+Pass `controls:` to each `with_tab` slot with the same value as its `with_panel(id:)`.
+Set `active: true` on the initially selected tab; its panel is shown and the others are hidden. Users can switch panels by clicking a tab
+or moving between tabs with the arrow keys, Home, and End.
 
 <lookbook-embed app="http://localhost:3030/rails/components/" preview="Navigation::TabsPreview" scenario="tabpanels"></lookbook-embed>

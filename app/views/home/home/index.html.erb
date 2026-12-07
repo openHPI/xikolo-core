@@ -4,7 +4,7 @@
 
 <div class="openhpi-startpage">
   <!-- Head Hero -->
-  <%= render Home::HeadHero.new(t(:'home.head_hero.claim'), call_to_action: {text: t(:'home.head_hero.action_text'), link: page_path('about')}, image: {url: 'startpage/head_hero/logo.svg', alt: '', dim_nav_logo: true}) %>
+  <%= render Home::HeadHero.new(t(:'home.head_hero.claim'), call_to_action: {text: t(:'home.head_hero.action_text'), link: page_path('about')}, image: {url: 'startpage/head_hero/logo.svg', alt: '', dim_nav_logo: true}, winter: true) %>
 
   <!-- Courses slider -->
   <%= render Home::CoursesSlider.new(current_and_upcoming_category: @current_and_upcoming_category, enrollments: @enrollments) %>

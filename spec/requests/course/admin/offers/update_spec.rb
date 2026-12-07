@@ -12,16 +12,12 @@ describe 'Course: Admin: Offers: Update', type: :request do
   let(:course) { create(:course, :active) }
   let(:user) { create(:'account_service/user') }
   let(:authenticate) { true }
-  let(:course_resource) { build(:'course:course', id: course.id, course_code: course.course_code) }
   let(:offer) { create(:offer, course_id: course.id) }
 
   before do
     sign_in(user:) if authenticate
     role = create(:'account_service/role', permissions:)
     create(:'account_service/grant', principal: user, role:)
-
-    Stub.request(:course, :get, "/courses/#{course.course_code}")
-      .to_return Stub.json(course_resource)
   end
 
   it 'updates the course offer' do

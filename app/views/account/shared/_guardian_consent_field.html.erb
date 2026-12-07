@@ -1,0 +1,24 @@
+<%# locals: (f:) %>
+<% underage = f.object.underage? %>
+<%= tag.div data: {guardian_consent_target: 'disclaimer'}, hidden: !underage do %>
+  <div class="flex items-start gap-3">
+    <%= f.check_box :guardian_consent,
+            {required: true,
+             disabled: !underage,
+             class: 'x-checkbox x-checkbox-xs x-checkbox-secondary not-checked:border-base-content shrink-0'},
+            'true', 'false' %>
+
+    <%= f.label :guardian_consent, class: 'x-label text-base-content leading-5 cursor-pointer whitespace-normal' do %>
+      <p>
+        <b><%= t(:'account.shared.guardian_consent.label') %></b>:
+        <span><%= t(:'account.shared.guardian_consent.text') %></span>
+      </p>
+    <% end %>
+  </div>
+
+  <% if f.object.errors[:guardian_consent].any? %>
+    <p class="text-error">
+      <%= f.object.errors[:guardian_consent].to_sentence %>
+    </p>
+  <% end %>
+<% end %>

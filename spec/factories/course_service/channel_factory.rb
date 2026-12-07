@@ -11,13 +11,6 @@ FactoryBot.define do
 
     trait :full_blown do
       description { {en: 'This is an awesome channel.'} }
-      stage_statement { 'Just blabla.' }
-      info_link do
-        {
-          'href' => {'en' => 'https://www.example.com/info', 'de' => 'https://www.example.com/de/info'},
-          'label' => {'en' => 'Additional information', 'de' => 'Zusätzliche Informationen'},
-        }
-      end
     end
   end
 end

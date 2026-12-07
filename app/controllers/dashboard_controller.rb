@@ -14,15 +14,7 @@ class DashboardController < Abstract::FrontendController
   ### Dashboard ###
 
   def dashboard
-    if params[:authorization]
-      # You get a authorization parameter when a user has signed up with
-      # e.g. company SSO and a new user account was created on-the-fly.
-      # TODO: Show some fancy notice to set a password
-      @authorization = Xikolo::Account::Authorization.find params[:authorization]
-    end
-
     load_sidebar_content!
-    Acfs.run
 
     # Load evaluated enrollments once for completion badges.
     enrollments = CourseService::Enrollment.active.with_evaluation.where(user_id: current_user.id)

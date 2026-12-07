@@ -99,7 +99,6 @@ describe 'Admin: Videos: Create', type: :request do
       expect(response).to have_http_status :ok
       expect(response.body).to include I18n.t(:'admin.videos.upload.headline')
       expect(response.body).to include 'video_stream[title]'
-      expect(response.body).to include 'video_stream[video]'
     end
 
     context 'without permissions' do

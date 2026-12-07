@@ -13,11 +13,15 @@ module Home
       private
 
       def filters
-        @filters ||= [
-          language_filter,
-          format_filter(::Catalog::Course.released.for_channel_list(channel)),
-          *cluster_filters,
-        ].compact
+        @filters ||= [language_filter, *cluster_filters].compact
+      end
+
+      def available_formats
+        @available_formats ||= course_formats(::Catalog::Course.released.for_channel_list(channel))
+      end
+
+      def filter_path(query = {})
+        channel_path(params[:id], params: query, anchor: 'channel-courses')
       end
 
       def channel

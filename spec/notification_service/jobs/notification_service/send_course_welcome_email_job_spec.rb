@@ -5,73 +5,17 @@ require 'spec_helper'
 RSpec.describe NotificationService::SendCourseWelcomeEmailJob, type: :job do
   subject(:perform_job) { described_class.perform_now(payload) }
 
-  let(:user_id)   { '81187fa1-6cfd-4b90-a547-b546e24258b7' }
-  let(:course_id) { '11187fa1-6cfd-4b90-a547-b546e24258b7' }
-
-  let(:payload) do
-    {
-      user_id: user_id,
-      course_id: course_id,
-    }
-  end
-
-  let(:user_data) do
-    {
-      name: 'John Smith',
-      email: 'john.smith@example.org',
-      language: 'de',
-      archived: false,
-    }
-  end
-
-  let(:preferences) do
-    {
-      'notification.email.test.key' => 'true',
-      'notification.email.test.key2' => 'false',
-    }
-  end
+  let(:user) { create(:'account_service/user', language: 'de', preferences:, archived:) }
+  let(:user_id) { user.id }
+  let(:course) { create(:course, title: 'some title', welcome_mail:) }
+  let(:welcome_mail) { 'welcome to this course' }
+  let(:archived) { false }
+  let(:preferences) { {} }
+  let(:payload) { {user_id:, course_id: course.id} }
 
   describe '#perform' do
-    before do
-      Stub.request(
-        :account, :get, "/users/#{user_id}"
-      ).to_return(user_response)
-
-      Stub.request(
-        :account, :get, "/users/#{user_id}/preferences"
-      ).to_return(
-        Stub.json({properties: preferences})
-      )
-
-      Stub.request(
-        :account, :get, "/users/#{user_id}/features"
-      ).to_return Stub.json({})
-
-      Stub.request(
-        :course, :get, "/courses/#{course_id}"
-      ).to_return(course_response)
-    end
-
-    let(:user_response) do
-      Stub.json(
-        user_data.merge(
-          id: user_id,
-          features_url: "/account_service/users/#{user_id}/features",
-          preferences_url: "/account_service/users/#{user_id}/preferences"
-        )
-      )
-    end
-
-    let(:course_response) do
-      Stub.json({
-        id: course_id,
-        title: 'some title',
-        welcome_mail: 'welcome to this course',
-      })
-    end
-
     context 'with deleted user' do
-      let(:user_response) { Stub.response(status: 404) }
+      let(:user_id) { SecureRandom.uuid }
 
       it 'does not raise and does not send email' do
         expect(NotificationService::CourseWelcomeMailer).not_to receive(:welcome_mail)
@@ -80,7 +24,7 @@ RSpec.describe NotificationService::SendCourseWelcomeEmailJob, type: :job do
     end
 
     context 'with archived receiver' do
-      let(:user_data) { super().merge archived: true }
+      let(:archived) { true }
 
       it 'does not send email' do
         expect(NotificationService::CourseWelcomeMailer)
@@ -91,7 +35,7 @@ RSpec.describe NotificationService::SendCourseWelcomeEmailJob, type: :job do
     end
 
     context 'with receiver without email' do
-      let(:user_data) { super().merge(email: nil) }
+      before { user.emails.destroy_all }
 
       it 'does not send email' do
         expect(NotificationService::CourseWelcomeMailer).not_to receive(:welcome_mail)
@@ -100,13 +44,7 @@ RSpec.describe NotificationService::SendCourseWelcomeEmailJob, type: :job do
     end
 
     context 'with no welcome mail' do
-      let(:course_response) do
-        Stub.json({
-          id: course_id,
-          title: 'some title',
-          welcome_mail: '',
-        })
-      end
+      let(:welcome_mail) { '' }
 
       it 'does not send email' do
         expect(NotificationService::CourseWelcomeMailer).not_to receive(:welcome_mail)

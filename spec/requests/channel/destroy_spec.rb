@@ -9,8 +9,7 @@ describe 'Channel: destroy', type: :request do
     create(
       :'course_service/channel',
       code: 'the-channel',
-      stage_visual_uri: 's3://xikolo-public/channels/1/stage_visual_v1.jpg',
-      stage_statement: 'Channel Stage'
+      stage_visual_uri: 's3://xikolo-public/channels/1/stage_visual_v1.jpg'
     )
   end
   let(:course) { create(:course, channels: [channel]) }

@@ -4,6 +4,7 @@ require 'spec_helper'
 
 describe CourseService::CoursesController, type: :controller do
   include_context 'course_service API controller'
+
   let(:course) { create(:'course_service/course') }
   let(:json) { JSON.parse response.body }
   let(:default_params) { {format: 'json'} }
@@ -196,11 +197,6 @@ describe CourseService::CoursesController, type: :controller do
   describe "GET 'show'" do
     let(:request) { -> { get :show, params: {id: course.id} } }
 
-    before do
-      stub_request(:get, %r{\Ahttp://richtext.xikolo.tld/rich_texts/[-0-9a-f]+\z})
-        .and_return(Stub.json({markup: 'Empty'}))
-    end
-
     context 'response' do
       before { request.call }
 
@@ -244,26 +240,10 @@ describe CourseService::CoursesController, type: :controller do
   describe "POST 'create'" do
     let(:action) { -> { post :create, params: } }
     let(:params) { attributes_for(:'course_service/course') }
-    let(:context_id) { AccountService::Context.root.id }
 
     before do
       create(:'course_service/cluster', id: 'category')
       create(:'course_service/cluster', id: 'topic')
-
-      stub_request(:get, %r{\Ahttp://richtext.xikolo.tld/rich_texts/[-0-9a-f]+\z})
-        .and_return(Stub.json({markup: 'Empty'}))
-
-      Stub.request(:account, :post, '/contexts',
-        body: {
-          parent: 'root',
-          reference_uri: "urn:x-xikolo:course:course:#{params[:course_code]}",
-        }).to_return Stub.json({id: context_id})
-
-      Stub.request(:account, :post, '/groups',
-        body: {
-          name: "course.#{params[:course_code]}.students",
-          description: "Students of course #{params[:course_code]}",
-        }).to_return Stub.json({name: "course.#{params[:course_code]}.students"})
 
       Xikolo.config.course_groups = {
         'students' => {
@@ -289,7 +269,8 @@ describe CourseService::CoursesController, type: :controller do
 
     it 'assigns the context id' do
       action.call
-      expect(CourseService::Course.first.context_id).to eq context_id
+      context = AccountService::Context.find(CourseService::Course.sole.context_id)
+      expect(context.reference_uri).to eq("urn:x-xikolo:course:course:#{params[:course_code]}")
     end
 
     describe 'with learning_goals params present' do
@@ -325,13 +306,9 @@ describe CourseService::CoursesController, type: :controller do
       end
     end
 
-    context 'with http errors' do
+    context 'when a course group is rejected' do
       before do
-        Stub.request(:account, :post, '/contexts',
-          body: {
-            parent: 'root',
-            reference_uri: "urn:x-xikolo:course:course:#{params[:course_code]}",
-          }).to_return Stub.response(status: 422)
+        Xikolo.config.course_groups = {'invalid group' => {'description' => 'Course group %s', 'grants' => []}}
       end
 
       it 'returns a invalid course' do

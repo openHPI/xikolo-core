@@ -7,7 +7,6 @@ describe 'Interrupts: Known interrupt types', type: :request do
 
   let(:request) { get '/' }
   let(:interrupts) { [] }
-  let(:features) { {} }
   let(:born_at) { nil }
   let(:user) { create(:'account_service/user', completed_profile: true, born_at:) }
 

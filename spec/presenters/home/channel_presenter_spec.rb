@@ -114,6 +114,25 @@ describe Home::ChannelPresenter, type: :presenter do
     end
   end
 
+  describe '#faqs' do
+    let(:channel) { create(:'course_service/channel') }
+
+    it 'is empty when the channel has no FAQs' do
+      create(:faq, channel: create(:'course_service/channel'))
+
+      expect(channel_presenter.faqs.to_a).to be_empty
+    end
+
+    it 'returns the channel’s FAQs in ascending ID order' do
+      second = create(:faq, channel:, id: '00000000-0000-7000-8000-000000000002')
+      first = create(:faq, channel:, id: '00000000-0000-7000-8000-000000000001')
+      other = create(:faq, channel: create(:'course_service/channel'))
+
+      expect(channel_presenter.faqs.to_a).to eq [first, second]
+      expect(channel_presenter.faqs).not_to include other
+    end
+  end
+
   describe '#description' do
     it 'defaults to English' do
       expect(channel_presenter.description).to eq 'Test description'

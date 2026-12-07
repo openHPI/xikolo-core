@@ -4,29 +4,20 @@ module Navigation
   class TabsPreview < ViewComponent::Preview
     # Use the `with_tab` slot to provide tab elements.
     def default
-      render Navigation::Tabs.new do |c|
-        c.with_tab { '<a href="#" data-turbo="false" class="bs-a">A link</a>'.html_safe }
-        c.with_tab { '<a href="#" data-turbo="false" class="bs-a">A link</a>'.html_safe }
-        c.with_tab { '<a href="#" data-turbo="false" class="bs-a">Another link</a>'.html_safe }
+      render Navigation::Tabs.new(label: 'Course navigation') do |component|
+        component.with_tab(href: '#details') { 'Details' }
+        component.with_tab(href: '#progress') { 'Progress' }
+        component.with_tab(href: '#forum') { 'Forum' }
       end
     end
 
     # Use the `active` parameter to indicate the currently active item.
     # @label Active state
     def active
-      render Navigation::Tabs.new do |c|
-        c.with_tab { '<a href="#" data-turbo="false" class="bs-a">A link</a>'.html_safe }
-        c.with_tab(active: true) { '<a href="#" data-turbo="false" class="bs-a">An active link</a>'.html_safe }
-        c.with_tab { '<a href="#" data-turbo="false" class="bs-a">Another link</a>'.html_safe }
-      end
-    end
-
-    # Use the `collapsible: true` config to enable the behavior.
-    def collapsible
-      render Navigation::Tabs.new(collapsible: true) do |c|
-        c.with_tab { '<a href="#" data-turbo="false" class="bs-a">A link</a>'.html_safe }
-        c.with_tab { '<a href="#" data-turbo="false" class="bs-a">A link</a>'.html_safe }
-        c.with_tab { '<a href="#" data-turbo="false" class="bs-a">Another link</a>'.html_safe }
+      render Navigation::Tabs.new(label: 'Course navigation') do |component|
+        component.with_tab(href: '#details') { 'Details' }
+        component.with_tab(href: '#progress', active: true) { 'Progress' }
+        component.with_tab(href: '#forum') { 'Forum' }
       end
     end
 

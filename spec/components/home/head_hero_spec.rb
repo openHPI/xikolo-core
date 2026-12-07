@@ -4,11 +4,12 @@ require 'spec_helper'
 
 describe Home::HeadHero, type: :component do
   subject(:component) do
-    described_class.new('Awesome slogan', call_to_action:, image:)
+    described_class.new('Awesome slogan', call_to_action:, image:, winter:)
   end
 
   let(:call_to_action) { {} }
   let(:image) { {} }
+  let(:winter) { false }
 
   describe 'simple component' do
     it 'renders a heading without a call to action link' do
@@ -16,6 +17,16 @@ describe Home::HeadHero, type: :component do
 
       expect(page).to have_css 'h1', text: 'Awesome slogan'
       expect(page).to have_no_link
+    end
+  end
+
+  describe 'with the winter image' do
+    let(:winter) { true }
+
+    it 'applies the winter modifier' do
+      render_inline(component)
+
+      expect(page).to have_css 'section.head-hero--winter'
     end
   end
 

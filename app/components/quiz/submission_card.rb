@@ -37,7 +37,7 @@ module Quiz
         statuses = {}
         if show_results
           @quiz.questions.each do |q|
-            submission_question = @submission.get_user_submission_question_for(q.id)
+            submission_question = @my_result.submission_question_for(q.id)
             statuses[q.id] = helpers.question_status(q, submission_question:) if submission_question
           end
         end

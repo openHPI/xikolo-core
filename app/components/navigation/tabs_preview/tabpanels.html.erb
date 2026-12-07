@@ -1,0 +1,17 @@
+<%= render Navigation::Tabs.new(label: 'Quiz editor') do |component| %>
+  <% component.with_tab(controls: 'properties', active: true) do %>
+    Settings
+  <% end %>
+
+  <% component.with_tab(controls: 'questions') do %>
+    Questions
+  <% end %>
+
+  <% component.with_panel(id: 'properties') do %>
+    <p>Quiz settings</p>
+  <% end %>
+
+  <% component.with_panel(id: 'questions') do %>
+    <p>Quiz questions</p>
+  <% end %>
+<% end %>

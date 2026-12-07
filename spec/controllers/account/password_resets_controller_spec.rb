@@ -3,107 +3,58 @@
 require 'spec_helper'
 
 describe Account::PasswordResetsController, type: :controller do
-  let(:reset_response) do
-    Stub.json({
-      user_id: '7563b0ed-f64f-441b-bb05-a673eb3036af',
-      id: 'abcd',
-      self_url: 'http://localhost:3000/account_service/password_resets/abcd',
-    })
-  end
+  let(:user) { create(:'account_service/user') }
 
   describe '#create' do
-    subject(:action) { -> { post :create, params: } }
+    subject(:request_reset) { post :create, params: {reset: {email:}} }
 
-    let(:params) { {} }
+    let(:email) { user.email }
 
-    context 'with email address' do
-      let!(:req) do
-        Stub.request(
-          :account, :post, '/password_resets',
-          body: hash_including(email: 'goethe@music.de')
-        ).to_return reset_response
-      end
-      let(:params) { {reset: {email: 'goethe@music.de'}} }
-
-      it 'requests backend' do
-        action.call
-        expect(req).to have_been_requested
-      end
+    it 'creates a password reset for the specified email address' do
+      expect { request_reset }.to change { user.password_resets.count }.by(1)
+      expect(response).to redirect_to root_url
     end
 
-    context 'with empty email address' do
-      let!(:req) do
-        Stub.request(
-          :account, :post, '/password_resets',
-          body: hash_including(email: 'goethe@music.de')
-        )
-      end
-      let(:params) { {reset: {email: ''}} }
+    context 'with an empty email address' do
+      let(:email) { '' }
 
-      it 'does not request backend' do
-        action.call
-        expect(req).not_to have_been_requested
-      end
-
-      it 'redirects to form again' do
-        action.call
+      it 'shows the form without creating a password reset' do
+        expect { request_reset }.not_to change(AccountService::PasswordReset, :count)
         expect(response).to render_template :new
       end
     end
   end
 
   describe '#update' do
-    subject(:action) { -> { patch :update, params: params.merge(id: 'abcd') } }
+    subject(:reset_password) { patch :update, params: {id: reset_token, reset: {password:, password_confirmation:}} }
 
-    let(:params) { {} }
+    let(:password) { 'new_secret123' }
+    let(:password_confirmation) { password }
+    let(:reset_token) { create(:'account_service/password_reset', user:).token }
 
-    before do
-      Stub.request(
-        :account, :get, '/password_resets/abcd'
-      ).to_return reset_response
+    it 'changes the password when it matches the confirmation' do
+      reset_password
+
+      expect(user.reload.authenticate(password)).to eq(user)
+      expect(response).to redirect_to new_session_url
     end
 
-    context 'with matching passwords' do
-      let!(:req) do
-        Stub.request(
-          :account, :patch, '/password_resets/abcd',
-          body: {password: 'secret'}
-        ).to_return reset_response
-      end
-      let(:params) { {reset: {password: 'secret', password_confirmation: 'secret'}} }
+    context 'when the password reset token does not exist' do
+      let(:reset_token) { SecureRandom.hex(32) }
 
-      it 'calls backend' do
-        action.call
-        expect(req).to have_been_requested
-      end
+      it 'renders the not-found page' do
+        reset_password
 
-      context 'with invalid password reset' do
-        let(:reset_response) { Stub.response(status: 404) }
-
-        it 'responds with 404 Not Found' do
-          action.call
-          expect(response).to render_template :not_found
-        end
+        expect(response).to have_http_status(:not_found)
+        expect(response).to render_template :not_found
       end
     end
 
-    context 'with not matching passwords' do
-      let!(:req) do
-        Stub.request(
-          :account, :put, '/password_resets/abcd',
-          body: {user_id: '7563b0ed-f64f-441b-bb05-a673eb3036af', id: 'abcd',
-                password: 'secret', password_confirmation: 'other'}
-        )
-      end
-      let(:params) { {reset: {password: 'secret', password_confirmation: 'other'}} }
+    context 'when the confirmation does not match the new password' do
+      let(:password_confirmation) { 'other' }
 
-      it 'calls backend' do
-        action.call
-        expect(req).not_to have_been_requested
-      end
-
-      it 'shows the form again' do
-        action.call
+      it 'shows the form without changing the password' do
+        expect { reset_password }.not_to change { user.reload.password_digest }
         expect(response).to render_template :show
       end
     end

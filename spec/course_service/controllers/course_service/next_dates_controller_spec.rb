@@ -49,6 +49,7 @@ describe CourseService::NextDatesController, type: :controller do
         subject { super()[0] }
 
         it_behaves_like 'a date of', :course
+
         its(['resource_type']) { is_expected.to eq 'on_demand' }
         its(['resource_id']) { is_expected.to eq course.id }
         its(['title']) { is_expected.to eq course.title.to_s }
@@ -83,6 +84,7 @@ describe CourseService::NextDatesController, type: :controller do
             subject { super()[0] }
 
             it_behaves_like 'a date of', :course
+
             its(['resource_type']) { is_expected.to eq 'course' }
             its(['resource_id']) { is_expected.to eq course.id }
             its(['title']) { is_expected.to eq course.title.to_s }
@@ -112,6 +114,7 @@ describe CourseService::NextDatesController, type: :controller do
             subject { super()[0] }
 
             it_behaves_like 'a date of', :course
+
             its(['resource_type']) { is_expected.to eq 'course' }
             its(['resource_id']) { is_expected.to eq course.id }
             its(['title']) { is_expected.to eq course.title.to_s }
@@ -130,6 +133,7 @@ describe CourseService::NextDatesController, type: :controller do
           subject { super()[0] }
 
           it_behaves_like 'a date of', :course
+
           its(['resource_type']) { is_expected.to eq 'course' }
           its(['resource_id']) { is_expected.to eq course.id }
           its(['title']) { is_expected.to eq course.title.to_s }
@@ -180,6 +184,7 @@ describe CourseService::NextDatesController, type: :controller do
             subject { super()[0] }
 
             it_behaves_like 'a date of', :course
+
             its(['resource_type']) { is_expected.to eq 'course' }
             its(['resource_id']) { is_expected.to eq course.id }
             its(['title']) { is_expected.to eq course.title.to_s }
@@ -235,6 +240,7 @@ describe CourseService::NextDatesController, type: :controller do
           subject { super()[0] }
 
           it_behaves_like 'a date of', :course
+
           its(['resource_type']) { is_expected.to eq 'section' }
           its(['resource_id']) { is_expected.to eq section.id }
           its(['type']) { is_expected.to eq 'section_start' }
@@ -294,6 +300,7 @@ describe CourseService::NextDatesController, type: :controller do
           subject { super()[0] }
 
           it_behaves_like 'a date of', :course
+
           its(['resource_type']) { is_expected.to eq 'item' }
           its(['resource_id']) { is_expected.to eq item.id }
           its(['type']) { is_expected.to eq 'item_submission_deadline' }
@@ -372,6 +379,7 @@ describe CourseService::NextDatesController, type: :controller do
           subject { super()[0] }
 
           it_behaves_like 'a date of', :course
+
           its(['resource_type']) { is_expected.to eq 'item' }
           its(['resource_id']) { is_expected.to eq item.id }
           its(['title']) { is_expected.to eq "#{section.title}: #{item.title}" }
@@ -409,6 +417,7 @@ describe CourseService::NextDatesController, type: :controller do
           subject { super()[0] }
 
           it_behaves_like 'a date of', :course
+
           its(['resource_type']) { is_expected.to eq 'course' }
           its(['resource_id']) { is_expected.to eq course.id }
           its(['type']) { is_expected.to eq 'course_start' }
@@ -503,6 +512,7 @@ describe CourseService::NextDatesController, type: :controller do
           subject { super()[0] }
 
           it_behaves_like 'a date of', :course
+
           its(['resource_type']) { is_expected.to eq 'item' }
           its(['resource_id']) { is_expected.to eq item.id }
           its(['type']) { is_expected.to eq 'item_submission_deadline' }
@@ -513,6 +523,7 @@ describe CourseService::NextDatesController, type: :controller do
           subject { super()[1] }
 
           it_behaves_like 'a date of', :course
+
           its(['resource_type']) { is_expected.to eq 'section' }
           its(['resource_id']) { is_expected.to eq other_section.id }
           its(['type']) { is_expected.to eq 'section_start' }
@@ -524,6 +535,7 @@ describe CourseService::NextDatesController, type: :controller do
           subject { super()[2] }
 
           it_behaves_like 'a date of', :third_course
+
           its(['resource_type']) { is_expected.to eq 'section' }
           its(['resource_id']) { is_expected.to eq third_section.id }
           its(['type']) { is_expected.to eq 'section_start' }
@@ -535,6 +547,7 @@ describe CourseService::NextDatesController, type: :controller do
           subject { super()[3] }
 
           it_behaves_like 'a date of', :third_course
+
           its(['resource_type']) { is_expected.to eq 'item' }
           its(['resource_id']) { is_expected.to eq third_item.id }
           its(['type']) { is_expected.to eq 'item_submission_publishing' }
@@ -545,6 +558,7 @@ describe CourseService::NextDatesController, type: :controller do
           subject { super()[4] }
 
           it_behaves_like 'a date of', :other_course
+
           its(['resource_type']) { is_expected.to eq 'course' }
           its(['resource_id']) { is_expected.to eq other_course.id }
           its(['type']) { is_expected.to eq 'course_start' }

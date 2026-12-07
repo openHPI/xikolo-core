@@ -18,9 +18,8 @@ describe QuizService::ApplicationController, type: :controller do
     it { is_expected.to have_key 'answers_url' }
     it { is_expected.to have_key 'answer_url' }
 
-    it { is_expected.to have_key 'quiz_submissions_url' }
-    it { is_expected.to have_key 'quiz_submission_url' }
-    it { is_expected.to have_key 'quiz_submission_questions_url' }
+    it { is_expected.not_to have_key 'quiz_submissions_url' }
+    it { is_expected.not_to have_key 'quiz_submission_url' }
     it { is_expected.to have_key 'user_quiz_attempts_url' }
   end
 end

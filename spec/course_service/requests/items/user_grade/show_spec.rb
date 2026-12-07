@@ -3,10 +3,10 @@
 require 'spec_helper'
 
 describe 'Item User Grade: Show', type: :request do
-  subject(:resource) { item_api.rel(:user_grade).get({user_id:}).value! }
+  subject(:resource) do
+    restify_with_headers(course_service.item_user_grade_url(item_id: item.id, user_id:)).get.value!
+  end
 
-  let(:api) { restify_with_headers(course_service.root_url).get.value! }
-  let(:item_api) { api.rel(:item).get({id: item.id}).value! }
   let(:user_id) { create(:'account_service/user').id }
 
   context 'a homework' do

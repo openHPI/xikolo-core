@@ -4,6 +4,7 @@ require 'spec_helper'
 
 describe CourseService::StatisticsController, type: :controller do
   include_context 'course_service API controller'
+
   describe "GET 'show'" do
     subject { json }
 

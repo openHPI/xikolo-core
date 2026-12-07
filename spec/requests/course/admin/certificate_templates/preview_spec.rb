@@ -15,9 +15,6 @@ describe 'Course: Admin: Certificate Templates: Preview', type: :request do
     role = create(:'account_service/role', permissions:)
     create(:'account_service/grant', principal: user, role:)
 
-    Stub.request(:course, :get, "/courses/#{course.id}")
-      .to_return Stub.json(build(:'course:course', id: course.id))
-
     stub_request(:get, "#{test_s3_host}/xikolo-certificate/templates/1YLgUE6KPhaxfpGSZ.pdf")
       .to_return(body: File.new('spec/support/files/certificate/template.pdf'), status: 200)
   end

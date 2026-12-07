@@ -28,7 +28,7 @@ class QuizItemPresenter < ItemPresenter
   end
 
   def enrollment!
-    @enrollment = CourseService::Enrollment.find_by(course_id: @course.id, user_id: @user.id)
+    @enrollment = @course.enrollments.find_by(user_id: @user.id)
   end
 
   def submission!
@@ -38,46 +38,43 @@ class QuizItemPresenter < ItemPresenter
         next
       end
 
-      Xikolo::Submission::QuizSubmission.where(
-        quiz_id: quiz.id,
+      quiz_record = QuizService::Quiz.find_by(id: quiz.id)
+      @submission = if quiz_record
+                      quiz_record.submissions.by_user(@user.id).reorder(quiz_submission_time: :desc).first
+                    end
+      @attempts = Xikolo::Submission::UserQuizAttempts.find(
         user_id: @user.id,
-        newest_first: true
-      ) do |submissions|
-        @submission = submissions.first
-        @attempts = Xikolo::Submission::UserQuizAttempts.find(
-          user_id: @user.id,
-          quiz_id: quiz.id
-        ) do |attempts|
-          # TODO: - move to correct possition -> feed back to controller
+        quiz_id: quiz.id
+      ) do |attempts|
+        # TODO: - move to correct possition -> feed back to controller
 
-          # Do not redirect if deadline has passsed and no prior submission
-          # exists
-          if !submission_deadline_passed? || @submission.present?
-            if skip_quiz_instructions? && required_item_ids.empty?
-              if !quiz_taken?
-                && (attempts.attempts_for_quiz_remaining?(quiz) || quiz.current_unlimited_attempts) && !exam_locked?
-                @redirect = new_course_item_quiz_submission_path @course.course_code, short_uuid(id)
-              else
-                @redirect = course_item_quiz_submission_path(
-                  @course.course_code,
-                  short_uuid(id),
-                  short_uuid(@submission.id)
-                )
-              end
-            elsif quiz_taken? && (!@submission.submitted || user_instrumented_or_access_allowed?)
+        # Do not redirect if deadline has passsed and no prior submission
+        # exists
+        if !submission_deadline_passed? || @submission.present?
+          if skip_quiz_instructions? && required_item_ids.empty?
+            if !quiz_taken? &&
+               (attempts.attempts_for_quiz_remaining?(quiz) || quiz.current_unlimited_attempts) && !exam_locked?
+              @redirect = new_course_item_quiz_submission_path @course.course_code, short_uuid(id)
+            else
               @redirect = course_item_quiz_submission_path(
                 @course.course_code,
                 short_uuid(id),
                 short_uuid(@submission.id)
               )
-            elsif quiz_taken? && (no_further_submission_possible? || user_instrumented_or_access_allowed?)
-              @redirect = course_item_quiz_submission_path(
-                @course.course_code,
-                short_uuid(id),
-                short_uuid(@submission.id),
-                highest_score: highest_score?
-              )
             end
+          elsif quiz_taken? && (!@submission.submitted || user_instrumented_or_access_allowed?)
+            @redirect = course_item_quiz_submission_path(
+              @course.course_code,
+              short_uuid(id),
+              short_uuid(@submission.id)
+            )
+          elsif quiz_taken? && (no_further_submission_possible? || user_instrumented_or_access_allowed?)
+            @redirect = course_item_quiz_submission_path(
+              @course.course_code,
+              short_uuid(id),
+              short_uuid(@submission.id),
+              highest_score: highest_score?
+            )
           end
         end
       end
@@ -206,10 +203,10 @@ class QuizItemPresenter < ItemPresenter
   # Did the learner pass the exam with their latest submitted attempt?
   def exam_passed?
     return false unless exam?
-    return false if @submission.nil? || !@submission['submitted']
+    return false unless @submission&.submitted
 
-    points = @submission['points'].to_f
-    max = @submission['max_points'].to_f
+    points = @submission.points.to_f
+    max = @submission.max_points.to_f
     return false if max.zero?
 
     points * 100 / max >= pass_percentage

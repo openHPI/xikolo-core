@@ -17,7 +17,7 @@ describe QuizQuestionsHelper, type: :helper do
     allow(double).to receive(:is_a?).and_return(question_class == Xikolo::Quiz::EssayQuestion)
     double
   end
-  let(:submission_question) { instance_double(Xikolo::Submission::QuizSubmissionQuestion, points: earned_points) }
+  let(:submission_question) { instance_double(QuizService::QuizSubmissionQuestion, points: earned_points) }
   let(:max_points) { 10.0 }
   let(:earned_points) { 10.0 }
 

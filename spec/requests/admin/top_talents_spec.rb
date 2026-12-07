@@ -28,20 +28,21 @@ describe 'Admin: TopTalents', type: :request do
         expect { post user_top_talents_path(user) }
           .to change { user.reload.top_talent? }.from(false).to(true)
 
+        expect(user.top_talent.source).to eq 'admin'
         expect(response).to redirect_to user_path(user.id)
         expect(flash[:success]).to include I18n.t(:'flash.success.user_marked_top_talent')
       end
 
-      it 'is idempotent' do
-        post user_top_talents_path(user)
+      it 'raises when the user already has an award' do
+        TopTalent.create!(user:, source: 'course')
 
-        expect { post user_top_talents_path(user) }.not_to change { UserTopTalent.where(user:).count }
+        expect { post user_top_talents_path(user) }.to raise_error(ActiveRecord::RecordNotUnique)
       end
     end
   end
 
   describe '#destroy' do
-    before { user.grant_top_talent!(source: 'admin') }
+    let!(:award) { TopTalent.create!(user:, source: 'course') }
 
     context 'without permission' do
       before { sign_in(user:) }
@@ -55,10 +56,13 @@ describe 'Admin: TopTalents', type: :request do
     context 'with permission' do
       before { sign_in_with_delete_permission(user) }
 
-      it 'unmarks the user but keeps the record and redirects back' do
+      it 'removes the award, records the removal and redirects back', :versioning do
         expect { delete user_top_talents_path(user) }.to change { user.reload.top_talent? }.from(true).to(false)
 
-        expect(UserTopTalent.where(user:).count).to eq 1
+        expect(TopTalent.exists?(award.id)).to be false
+        version = award.versions.sole
+        expect(version.event).to eq 'destroy'
+        expect(version.reify).to have_attributes(user_id: user.id, source: 'course')
         expect(response).to redirect_to user_path(user.id)
         expect(flash[:success]).to include I18n.t(:'flash.success.user_unmarked_top_talent')
       end

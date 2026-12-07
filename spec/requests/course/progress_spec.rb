@@ -7,19 +7,7 @@ describe 'Course: Progress', type: :request do
     get "/learn/#{course.course_code}/progress"
   end
 
-  let(:request_context_id) { course_resource['context_id'] }
   let(:course) { create(:course, title: 'My Awesome Course', records_released: true) }
-  let(:course_resource) do
-    build(:'course:course', id: course.id, course_code: course.course_code,
-      title: 'My Awesome Course',
-      context_id: AccountService::Context.root.id)
-  end
-  let(:progresses) { build(:'course:progresses') }
-
-  before do
-    Stub.request(:course, :get, "/courses/#{course.course_code}")
-      .and_return Stub.json(course_resource)
-  end
 
   context 'for anonymous user' do
     it 'redirects the user' do

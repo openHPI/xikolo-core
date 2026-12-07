@@ -1,0 +1,31 @@
+<%= render Items::Header.new(
+      title: t(:'courses.nav.syllabus'),
+      icon_class: 'bulletlist'
+    ) %>
+
+<% if @course_progress.present? %>
+  <% if @course.items.exists? %>
+    <% if open_mode? %>
+      <%= render Global::Callout.new(t(:'course.progress.overview.open_mode.message', title: @course.title)) do %>
+        <%= link_to t(:'course.progress.overview.open_mode.enroll'), enrollments_path(course_id: @course.course_code), class: 'x-btn x-btn-outline x-btn-xs' %>
+      <% end %>
+    <% end %>
+
+    <div class="mt-4">
+      <div class="container mx-auto">
+        <%= render Course::LearnerProgress::Sections.new(
+          @course_progress,
+          @course,
+          current_item_id: @current_item&.id,
+          locked_item_ids: @quiz_list.locked_item_ids,
+          retakable_item_ids: @quiz_list.retakable_item_ids,
+          exam_unlock_percentage: @quiz_list.exam_unlock_percentage,
+        ) %>
+      </div>
+    </div>
+  <% else %>
+    <%= render State::Empty.new(t(:'course.progress.overview.empty_msg')) %>
+  <% end %>
+<% end %>
+
+<%= render 'course/shared/bottom_bar', course_id: course_layout.id %>

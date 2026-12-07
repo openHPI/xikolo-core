@@ -99,12 +99,6 @@ describe Catalog::Course, '.completed_for', type: :model do
       title: 'An active and current course (not enrolled)',
       start_date: 5.days.ago,
       end_date: 1.month.from_now)
-
-    # The following stubs are needed to include already completed courses (e.g. with RoA).
-    Stub.request(
-      :course, :get, '/enrollments',
-      query: hash_including(user_id:, learning_evaluation: 'true')
-    ).to_return Stub.json([])
   end
 
   it 'returns all courses marked as completed or with achievement' do

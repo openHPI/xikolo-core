@@ -9,13 +9,6 @@ describe Dashboard::IcalFeed, type: :component do
   let(:session) { create(:'account_service/session', user: create(:'account_service/user', id: user_id)) }
   let(:user) { CurrentUser::User.new(session:, context_id: 'root') }
 
-  before do
-    Stub.request(
-      :account, :post, '/tokens',
-      body: hash_including(user_id:)
-    ).to_return Stub.json({token: 'token'})
-  end
-
   context 'when the user does not have the ical_feed feature' do
     it 'does not render the component' do
       AccountService::Feature.find_by!(name: 'ical_feed').destroy!
@@ -33,7 +26,9 @@ describe Dashboard::IcalFeed, type: :component do
       expect(page).to have_text('You can subscribe to this feed by copying the iCal URL and importing it into your calendar application.')
 
       expect(page).to have_css("button[data-behavior='copy-to-clipboard']", visible: :all)
-      expect(page).to have_css("[data-text='https://xikolo.de/ical.ical?u=1YLgUE6KPhaxfpGSZ&h=65bdb5f6011']", visible: :all)
+      token = AccountService::Token.find_by!(user_id:)
+      hash = Digest::SHA256.hexdigest("#{user_id}#{token.token}")[10..20]
+      expect(page).to have_css("[data-text='https://xikolo.de/ical.ical?u=#{short_uuid(user_id)}&h=#{hash}']", visible: :all)
     end
   end
 end

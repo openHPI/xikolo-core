@@ -12,7 +12,6 @@ describe 'Course: Admin: Certificate Templates: Create', type: :request do
   let(:course) { create(:course) }
   let(:user) { create(:'account_service/user') }
   let(:authenticate) { true }
-  let(:course_resource) { build(:'course:course', course_code: course.course_code) }
   let(:upload_id) { 'f13d30d3-6369-4816-9695-af5318c8ac15' }
   let(:params) do
     attributes_for(:certificate_template, :roa, course:)
@@ -41,9 +40,6 @@ describe 'Course: Admin: Certificate Templates: Create', type: :request do
     sign_in(user:) if authenticate
     role = create(:'account_service/role', permissions:)
     create(:'account_service/grant', principal: user, role:)
-
-    Stub.request(:course, :get, "/courses/#{course.course_code}")
-      .to_return Stub.json(course_resource)
 
     stub_request(:get,
       "#{test_s3_host}/xikolo-uploads?list-type=2&" \

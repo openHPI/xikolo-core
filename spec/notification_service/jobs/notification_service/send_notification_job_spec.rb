@@ -5,32 +5,7 @@ require 'spec_helper'
 describe NotificationService::SendNotificationJob, type: :job do
   subject(:perform_job) { described_class.perform_now(payload) }
 
-  let(:receiver_id) { generate(:user_id) }
-  let(:stubbed_user_preferences) { {} }
-  let(:stubbed_user_features) { {} }
-
-  before do
-    Stub.request(:account, :get, "/users/#{receiver_id}")
-      .to_return Stub.json({
-        id: receiver_id,
-        email: 'test@email.com',
-        archived: false,
-        emails_url: "/account_service/users/#{receiver_id}/emails",
-        features_url: "/account_service/users/#{receiver_id}/features",
-        preferences_url: "/account_service/users/#{receiver_id}/preferences",
-      })
-
-    Stub.request(:account, :get, "/users/#{receiver_id}/preferences")
-      .to_return Stub.json({properties: stubbed_user_preferences})
-
-    Stub.request(:account, :get, "/users/#{receiver_id}/features")
-      .to_return Stub.json(stubbed_user_features)
-
-    Stub.request(:account, :get, "/users/#{receiver_id}/emails")
-      .to_return Stub.json([
-        {id: SecureRandom.uuid, address: 'test@email.com'},
-      ])
-  end
+  let(:receiver_id) { create(:'account_service/user').id }
 
   describe 'a new post in a forum thread' do
     let(:payload) do
@@ -55,10 +30,7 @@ describe NotificationService::SendNotificationJob, type: :job do
     end
 
     context 'with deleted user' do
-      before do
-        Stub.request(:account, :get, "/users/#{receiver_id}")
-          .to_return Stub.response(status: 404)
-      end
+      let(:receiver_id) { SecureRandom.uuid }
 
       it 'does not send an email' do
         expect { perform_job }

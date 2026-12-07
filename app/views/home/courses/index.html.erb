@@ -1,0 +1,83 @@
+<% content_for :main_background_class, 'bg-base-100' %>
+
+<% content_for :custom_meta_tags do %>
+  <meta
+    name="description"
+    content="<%= t(:'header.meta_tags.courses.index') %>"
+  >
+  <%# Signed thumbnail URLs can change between responses, so replacing a cached preview can flash. %>
+  <%= turbo_exempts_page_from_preview_tag if @shorts.present? %>
+<% end %>
+
+<%= render Global::CourseListBanner.new %>
+
+<div
+  class="course-list"
+  data-hide-on-submit="#course-list__content"
+  data-show-on-submit="#course-list__loading"
+>
+  <%= render Home::Course::FilterBar.new(user: current_user, results_count: @shorts&.size || @course_list.courses_count) %>
+
+  <div id="course-list__loading" hidden>
+    <%= render State::Loading.new(t(:'course.courses.index.loading')) %>
+  </div>
+
+  <div id="course-list__content" class="course-list__content">
+    <% if @shorts %>
+      <% if @shorts.empty? %>
+        <%= render State::Empty.new(t(:'course.courses.index.empty')) %>
+      <% else %>
+        <%= render Shorts::Carousel.new(items: @shorts) %>
+      <% end %>
+    <% elsif @categories.any? %>
+      <%# Show featured course only on unfiltered list, if there is any %>
+      <% if @featured_course %>
+        <%= render Course::FeaturedCourse.new(@featured_course, enrollment: @enrollments[@featured_course.id]) %>
+      <% end %>
+
+      <% @categories.each_with_index do |category, index| %>
+        <div class="course-group">
+          <% if category.title %>
+            <h2 class="h2 category-title"><%= category.title %></h2>
+          <% end %>
+
+          <div
+            class="
+              <%= category.title ? 'mt-1' : 'mt-5' %> mb-6 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3
+              xl:grid-cols-4
+            "
+            data-id="category-<%= index %>"
+          >
+            <%= render partial: 'courses', locals: {courses: category.courses, enrollments: @enrollments} %>
+          </div>
+
+          <% if category.courses.respond_to?(:next_page) && category.courses.next_page.present? %>
+            <div class="load-more">
+              <%= button_tag(type: 'button', class: 'btn btn-default btn-outline mb20 mt20',
+                data: {behavior: 'load-more', current_page: category.courses.current_page, target: "category-#{index}"}) do %>
+                <%= t(:'course.courses.index.load_more') %>
+              <% end %>
+
+              <div data-id="load-more__indicator" hidden>
+                <%= render State::Loading.new %>
+              </div>
+
+              <p data-id="load-more__error-message" hidden>
+                <%= t(:'course.courses.index.error') %>
+              </p>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    <% elsif @filtered_list %>
+      <%# Show dedicated empty state message for filtered lists without courses %>
+      <%= render State::Empty.new(t(:'course.courses.index.empty')) do %>
+        <%= link_to t(:'course.courses.index.action'), courses_path,
+          data: {'hide-on-click': '#course-list__content', 'show-on-click': '#course-list__loading'},
+          class: 'btn btn-primary mt10' %>
+      <% end %>
+    <% else %>
+      <%= render State::Empty.new(t(:'course.courses.index.empty_state')) %>
+    <% end %>
+  </div>
+</div>

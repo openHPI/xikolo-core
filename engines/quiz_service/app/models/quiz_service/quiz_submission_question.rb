@@ -5,6 +5,7 @@ class QuizSubmissionQuestion < ApplicationRecord # rubocop:disable Layout/Indent
   self.table_name = :quiz_submission_questions
 
   belongs_to :quiz_submission
+  belongs_to :question, foreign_key: :quiz_question_id, optional: true
   has_many :quiz_submission_answers, dependent: :destroy
 
   validates :quiz_question_id, uniqueness: {scope: :quiz_submission_id}

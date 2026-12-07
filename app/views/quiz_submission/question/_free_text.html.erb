@@ -1,0 +1,21 @@
+<% if answer %>
+  <div class="<%= class_names('quiz-answer text', 'show-solution': show_solution) %>">
+    <label id="question_<%= question.id %>_answer_<%= answer.id %>_text_field"></label>
+    <% submitted_answer = if show_solution
+                            user_submission&.quiz_submission_answers&.first&.user_answer_text
+                          else
+                            user_submission&.values&.first
+                          end %>
+    <%= text_field "submission[#{question.id}]", answer.id,
+      id: "question_#{question.id}_answer_#{answer.id}_text_field",
+      disabled: show_solution, maxlength: 255, value: submitted_answer,
+      class: 'x-input w-full', lang: %>
+    <% if show_solution %>
+      <% correct_answer = answer.correct && user_submission && user_submission.points == question.points %>
+      <%= render 'quiz_submission/partials/quiz_free_text_answer_solution', user_answer_text: submitted_answer, correct_answer: %>
+    <% end %>
+  </div>
+  <div class="ml15">
+    <%= render 'quiz_submission/question/answer_comment', answer:, show_solution:, lang: %>
+  </div>
+<% end %>

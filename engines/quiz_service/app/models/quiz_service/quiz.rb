@@ -51,33 +51,29 @@ class Quiz < ApplicationRecord # rubocop:disable Layout/IndentationWidth
     :allowed_attempts,
     numericality: {only_integer: true, greater_than: 0}
 
-  def attempt!(user_id, additional_params = {})
+  def attempt!(user_id)
     with_lock do
       existing = submission_pool_for(user_id).take
       next existing if existing
 
+      submission = submissions.build(user_id:, course: item.course)
       if (exam_error = exam_error_for(user_id))
-        submission = submissions.build(additional_params.merge(user_id:))
         submission.errors.add(:base, exam_error)
         next submission
       end
 
       unless valid_question_pool?
-        submission = submissions.build(additional_params.merge(user_id:))
         submission.errors.merge!(errors)
         next submission
       end
 
-      submissions.build(
-        additional_params.merge(user_id:)
-      ).tap do |submission|
-        if attempts_left?(user_id)
-          submission.save!
-          persist_question_set!(submission, user_id) if question_pool?
-        else
-          submission.errors.add(:base, 'no_attempts_left')
-        end
+      if attempts_left?(user_id)
+        submission.save!
+        persist_question_set!(submission, user_id) if question_pool?
+      else
+        submission.errors.add(:base, 'no_attempts_left')
       end
+      submission
     end
   end
 
@@ -157,10 +153,8 @@ class Quiz < ApplicationRecord # rubocop:disable Layout/IndentationWidth
     return true if unlimited_attempts
     return false if exam? && last_attempt_passed?(user_id)
 
-    attempts = submissions.where(user_id:).where_submitted(true).count
-    additional = additional_attempts.find_by(user_id:)&.count.to_i
-
-    allowed_attempts + additional - attempts > 0
+    attempts = UserQuizAttempts.new(user_id:, quiz_id: id)
+    attempts.remaining_attempts(allowed_attempts:).positive?
   end
 
   private

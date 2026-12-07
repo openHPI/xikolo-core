@@ -70,13 +70,13 @@ class Admin::AnnouncementsController < Abstract::FrontendController
     # Re-render edit form if announcement is invalid
     return render(action: :edit, status: :unprocessable_content) unless @announcement.valid?
 
-    announcement = news_service.rel(:announcement).get({id: UUID4(params[:id]).to_s}).value!
-    announcement.rel(:self).patch(@announcement.to_resource).value!
+    announcement = NewsService::Announcement.find(UUID4(params[:id]).to_s)
+    announcement.update!(translations: @announcement.to_resource.fetch('translations').deep_stringify_keys)
 
     add_flash_message(:success, t(:'flash.success.announcement_saved'))
     redirect_to admin_announcements_path, status: :see_other
-  rescue Restify::UnprocessableEntity => e
-    @announcement.remote_errors e.errors
+  rescue ActiveRecord::RecordInvalid => e
+    @announcement.remote_errors e.record.errors.to_hash
 
     # Re-render edit form
     render(action: :edit, status: :unprocessable_content)

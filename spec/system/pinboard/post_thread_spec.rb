@@ -9,6 +9,7 @@ describe 'Pinboard: Post a topic', type: :system do
   before do
     sign_in(user:)
     enroll_in(course)
+    visit course_path(course)
   end
 
   it 'starts a topic in the general course context' do
@@ -112,7 +113,7 @@ describe 'Pinboard: Post a topic', type: :system do
     click_on 'An important Question'
 
     expect(page).to have_text 'To Be, Or Not To Be'
-    expect(page).to have_link 'Download attachment'
+    expect(page).to have_link('www_slides.pdf', download: true)
   end
 
   it 'starts a topic with an image attachment' do

@@ -1,5 +1,5 @@
 <%= form_with url: '#', class: 'w-full max-w-xl' do |f| %>
-  <%= render Form::FileUpload.new(f, :screenshots,
+  <%= render Form::FileUpload.file(f, :screenshots,
         title: 'Attach screenshots',
         hint: 'For example error messages or a screen recording.',
         accept: 'image/*',

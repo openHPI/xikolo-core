@@ -4,6 +4,7 @@ require 'spec_helper'
 
 describe CourseService::StatsController, type: :controller do
   include_context 'course_service API controller'
+
   let(:json) { request.call; JSON.parse response.body }
   let(:default_params) { {format: 'json'} }
   let(:request) { -> { get :show, params: } }

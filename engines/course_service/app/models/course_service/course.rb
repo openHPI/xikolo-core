@@ -9,7 +9,6 @@ class Course < ApplicationRecord # rubocop:disable Layout/IndentationWidth
     show_syllabus
     show_on_stage
     stage_visual_uri
-    stage_statement
     policy_url
     external_registration_url
     hidden
@@ -33,6 +32,7 @@ class Course < ApplicationRecord # rubocop:disable Layout/IndentationWidth
 
   has_many :sections, -> { order(:position) }, inverse_of: :course
   has_many :items, through: :sections
+  has_many :quiz_submissions, class_name: 'QuizService::QuizSubmission', inverse_of: :course
 
   has_many :channels_courses,
     class_name: 'CourseService::ChannelsCourse',

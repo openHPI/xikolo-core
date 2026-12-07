@@ -11,15 +11,11 @@ describe 'Course: Admin: Certificate Templates: List', type: :request do
   let(:course) { create(:course) }
   let(:user) { create(:'account_service/user') }
   let(:authenticate) { true }
-  let(:course_resource) { build(:'course:course', course_code: course.course_code) }
 
   before do
     sign_in(user:) if authenticate
     role = create(:'account_service/role', permissions:)
     create(:'account_service/grant', principal: user, role:)
-
-    Stub.request(:course, :get, "/courses/#{course.course_code}")
-      .to_return Stub.json(course_resource)
 
     create(:certificate_template, :cop)
     create(:certificate_template, :roa, course:)

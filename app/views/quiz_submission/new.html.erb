@@ -61,11 +61,24 @@
         <% end %>
       <% end %>
 
+      <%= render course_item_bottom_bar do |bar| %>
+        <% if @item_presenter.quiz_submittable? %>
+          <% bar.with_primary_action do %>
+            <button
+              type="submit"
+              form="quiz_form"
+              id="quiz_submit_button"
+              class="x-btn x-btn-primary rounded-2xl font-semibold shadow-none"
+            >
+              <%= t("quiz_submission.submit.#{@item_presenter.exercise_type}") %>
+            </button>
+          <% end %>
+        <% end %>
+      <% end %>
+
       <% if @item_presenter.graded? %>
         <%= render 'quiz_submission/partials/confirm_quiz_submission' %>
       <% end %>
-
-      <%= render course_item_bottom_bar %>
     <% end %>
   </div>
 </div>

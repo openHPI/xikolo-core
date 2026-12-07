@@ -1,0 +1,36 @@
+<% url = faq.persisted? ? admin_channel_faq_path(channel, faq) : admin_channel_faqs_path(channel) %>
+
+<%= form_with model: faq, url:, local: true, namespace: dom_id(faq),
+      data: { testid: "faq-entry-#{faq.persisted? ? faq.id : 'new'}" } do |f| %>
+  <% if faq.errors.any? %>
+    <%= render Global::Callout.new(faq.errors.full_messages.to_sentence, type: :error) %>
+  <% end %>
+
+  <div class="grid gap-x-6 gap-y-4 md:grid-cols-2">
+    <% %w[de en].each do |locale| %>
+      <fieldset class="x-fieldset bg-base-100 border-base-300 rounded-box border p-4">
+        <legend class="x-fieldset-legend">
+          <%= t("admin.channels.form_faq.translation_#{locale}") %>
+        </legend>
+
+        <%= f.label "question_#{locale}", t(:'admin.channels.form_faq.question'), class: 'x-label text-base-content pt-1' %>
+        <%= f.text_field "question_#{locale}", required: true, class: 'x-input rounded-2xl w-full' %>
+        <%= f.label "answer_#{locale}", t(:'admin.channels.form_faq.answer'), class: 'x-label text-base-content pt-1' %>
+        <%= f.textarea "answer_#{locale}", required: true, rows: 5, class: 'x-textarea rounded-2xl w-full' %>
+      </fieldset>
+    <% end %>
+  </div>
+
+  <div class="flex items-center p-4">
+    <%= f.submit t(:'admin.channels.form_faq.save'), class: 'x-btn x-btn-primary x-btn-sm' %>
+  </div>
+<% end %>
+
+<% if faq.persisted? %>
+  <%= form_with url: admin_channel_faq_path(channel, faq), method: :delete,
+        data: { turbo: false }, class: 'mt-2' do |f| %>
+    <%= f.submit t(:'admin.channels.form_faq.remove'),
+          data: { confirm: t(:'admin.channels.form_faq.confirm_delete') },
+          class: 'x-btn x-btn-soft x-btn-sm x-btn-error' %>
+  <% end %>
+<% end %>

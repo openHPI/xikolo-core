@@ -90,33 +90,6 @@ class ItemsController < ApplicationController # rubocop:disable Layout/Indentati
     respond_with items, embed:
   end
 
-  rfc6570_params show: %i[embed user_id version_at for_user]
-  def show
-    item = Item.find params[:id]
-
-    decoration_context[:position_from_tree] = !item.section.course.legacy?
-
-    if (params[:user_id].present? || params[:for_user].present?) &&
-       !item.accessible_for(user_id: params[:user_id].presence || params[:for_user])
-      return head(:not_found, content_type: 'text/plain')
-    end
-
-    if embed.include?('user_visit') && params[:user_id].present?
-      item = Item.with_user_visit(params[:user_id]).find params[:id]
-    end
-
-    if params[:version_at].present?
-      item = item.paper_trail.version_at(Time.zone.parse(params[:version_at]))
-      if item.nil?
-        return render status: :not_found, json: {reason: 'none_existing_version'}
-      end
-    end
-
-    item.for_user! params[:for_user] if params[:for_user].present?
-
-    respond_with item, embed:
-  end
-
   def current
     unless params[:user].present? && params[:course].present?
       return error 422, message: 'user and course needed'
@@ -150,11 +123,6 @@ class ItemsController < ApplicationController # rubocop:disable Layout/Indentati
     item.update(item_params)
     fix_errors item, :max_dpoints, :max_points
     respond_with item
-  end
-
-  def destroy
-    item = Item.find(params[:id])
-    respond_with item.destroy
   end
 
   def max_per_page

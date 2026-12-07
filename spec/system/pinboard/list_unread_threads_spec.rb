@@ -12,6 +12,7 @@ describe 'Pinboard: List unread topics', type: :system do
   before do
     sign_in(user: student)
     enroll_in(course)
+    visit course_path(course)
   end
 
   it 'reading a topic marks it read' do
@@ -37,6 +38,7 @@ describe 'Pinboard: List unread topics', type: :system do
       yet_another_user = create(:'account_service/user')
       sign_in(user: yet_another_user)
       enroll_in(course)
+      visit course_path(course)
 
       click_on 'Forum'
 

@@ -20,11 +20,12 @@ class FilesController < ApplicationController
   def logo
     expires_in 1.month, public: true
 
-    if params[:email]
-      redirect_external view_context.image_url('logo_mail.png'), status: :see_other
-    else
-      redirect_external view_context.image_url('logo.png'), status: :see_other
-    end
+    image = case params[:email]
+              when 'newsletter' then 'mailers/newsletter/logo-black.png'
+              when nil then 'logo.png'
+              else 'logo_mail.png'
+            end
+    redirect_external view_context.image_url(image), status: :see_other
   end
 
   def favicon

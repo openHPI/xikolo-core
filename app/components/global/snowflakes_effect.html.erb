@@ -4,9 +4,12 @@
   <button
     type="button"
     class="
-      fixed top-20 right-[max(15px,calc((100vw-1370px)/2))] bg-gray-600
-      hover:bg-gray-800 active:bg-gray-900 text-white
-      px-4 py-2 m-4 rounded
+      fixed top-10 right-[max(0px,calc((100vw-var(--spacing-main-content))/2))] bg-accent
+      text-white ring-1 ring-accent-75 hover:bg-accent-75
+      active:bg-accent-50
+      flex items-center justify-center gap-2 m-4
+      max-sm:size-10 max-sm:rounded-full
+      sm:px-4 sm:py-2 sm:rounded
       shadow-lg
       z-xl
     "
@@ -14,6 +17,9 @@
     aria-label="<%= t(:'components.snowflakes.toggle_snow') %>"
     title="<%= t(:'components.snowflakes.toggle_snow') %>"
   >
-    <%= t(:'components.snowflakes.toggle_snow') %>
+    <span class="shrink-0" aria-hidden="true">
+      <%= helpers.pixelart_icon('snowflake', css_class: 'size-5') %>
+    </span>
+    <span class="max-sm:sr-only"><%= t(:'components.snowflakes.toggle_snow') %></span>
   </button>
 </div>

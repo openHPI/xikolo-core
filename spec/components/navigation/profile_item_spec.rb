@@ -10,7 +10,6 @@ describe Navigation::ProfileItem, type: :component do
   let(:user_id) { generate(:user_id) }
   let(:gamification_score) { nil }
   let(:masquerated) { false }
-  let(:features) { {} }
 
   describe 'with a logged out user' do
     let(:user) { CurrentUser::AnonymousUser.new(context_id: 'root') }

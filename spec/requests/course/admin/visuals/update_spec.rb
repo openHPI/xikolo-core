@@ -51,13 +51,6 @@ describe 'Course: Admin: Visuals: Update', type: :request do
     stub_request(:put, image_url).to_return(status: 200, body: '<xml></xml>')
   end
 
-  before do
-    Stub.request(:course, :get, "/courses/#{course.id}")
-      .to_return Stub.json(
-        build(:'course:course', id: course.id, course_code: course.course_code)
-      )
-  end
-
   context 'for logged-in users' do
     before do
       sign_in(user:)

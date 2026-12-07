@@ -11,50 +11,36 @@ class QuizSubmissionController < Abstract::FrontendController
 
   respond_to :json
 
-  def request_section
-    course_api.rel(:section).get({id: UUID(item['section_id'])})
-  end
-
   def show
     the_quiz
     Acfs.run # Load shared promises
+    course_item = item_for_navigation
 
-    raise TypeError unless item['content_type'] == 'QuizService::Quiz'
+    raise TypeError unless course_item.quiz?
     raise Status::NotFound if (uuid = UUID4.try_convert(params[:id])).nil?
 
-    # Retrieve the submission from the url
-    submission_from_url = Xikolo.api(:quiz).value!.rel(:quiz_submission).get({id: uuid.to_s}).value!
+    submissions = course_item.content.submissions
+    submission_from_url = submissions.find(uuid.to_s)
     # Access submission only if owner or course admin
-    unless submission_from_url['user_id'] == current_user.id || current_user.allowed?('quiz.submission.manage')
+    unless submission_from_url.user_id == current_user.id || current_user.allowed?('quiz.submission.manage')
       add_flash_message :error, t(:'flash.error.not_authorized')
       return redirect_to root_url, status: :see_other
     end
 
     create_visit!
 
-    # This query returns a limited list of 50 results
-    @submissions = Xikolo::Submission::QuizSubmission.where(
-      quiz_id: the_quiz.id, user_id: current_user.id, highest_score: highest_score?, newest_first: newest_first?
-    ) do |submissions|
-      sid = if highest_score?
-              submissions.first.id
-            else
-              submission_from_url['id']
-            end
-      @submission = Xikolo::Submission::QuizSubmission.find sid do |submission|
-        submission.enqueue_acfs_request_for_quiz_submissions_questions do |submission_questions|
-          submission_questions.each(&:enqueue_acfs_request_for_quiz_submissions_answers)
-        end
-        @quiz = Xikolo::Quiz::Quiz.find item['content_id'] do |quiz|
-          enqueue_quiz_questions_with_answers(quiz, submission:)
-          @attempts = Xikolo::Submission::UserQuizAttempts.find user_id: current_user.id, quiz_id: quiz.id
-        end
-      end
+    selected = submission_from_url
+    if highest_score?
+      attempts = submissions.by_user(current_user.id).includes(:quiz_submission_questions)
+      attempts = attempts.reorder(quiz_submission_time: :desc) if newest_first?
+      selected = attempts.sort_by_rating.first || selected
     end
-
-    Acfs.run
-    @submissions.select!(&:submitted)
-
+    @submission = submissions
+      .includes(quiz_submission_questions: :quiz_submission_answers)
+      .find(selected.id)
+    @quiz = Xikolo::Quiz::Quiz.find course_item.content_id do |quiz|
+      enqueue_quiz_questions_with_answers(quiz, submission: @submission)
+    end
     Acfs.run
 
     unless @submission.submitted
@@ -62,11 +48,13 @@ class QuizSubmissionController < Abstract::FrontendController
       return
     end
 
-    @my_result = QuizResultPresenter.new(@quiz, @submission, @submissions)
+    @my_result = QuizResultPresenter.new(@quiz, @submission)
 
     shuffle_answers @quiz, @submission.id
 
-    set_page_title the_course.title, item['title']
+    set_page_title the_course.title, course_item.title
+  rescue ActiveRecord::RecordNotFound
+    raise Status::NotFound
   end
 
   def new
@@ -75,65 +63,43 @@ class QuizSubmissionController < Abstract::FrontendController
     # Load course, quiz and other main resources
     Acfs.run
 
-    raise TypeError unless item['content_type'] == 'QuizService::Quiz'
-    raise TypeError unless the_quiz && (item['content_id'] == the_quiz.id)
+    course_item = item_for_navigation
+    raise TypeError unless course_item.quiz?
+    raise TypeError unless the_quiz && (course_item.content_id == the_quiz.id)
 
-    if item['submission_deadline'].present? && item['submission_deadline'] < ::Time.zone.now
+    deadline = course_item.effective_submission_deadline
+    if deadline&.past?
       add_flash_message :error, t(:'flash.error.quiz_submissions_submission_deadline_passed')
-      return redirect_to course_item_path(id: short_uuid(item['id'])), status: :see_other
+      return redirect_to course_item_path(id: short_uuid(course_item.id)), status: :see_other
     end
 
     nowts = DateTime.now.in_time_zone.to_i
 
-    begin
-      submission = quiz_api.rel(:quiz_submissions).post({
-        course_id: the_course.id,
-        quiz_id: @quiz.id,
-        user_id: current_user.id,
-      }).value!
-
-      # To prevent breakage in other parts, let's wrap the Restify response in
-      # an Acfs client object for now.
-      # TODO: Use the Restify response wrapped in a presenter everywhere
-      @submission = Xikolo::Submission::QuizSubmission.new submission.to_h
-      @submission.loaded!
-    rescue Restify::UnprocessableEntity
+    @submission = course_item.content.attempt!(current_user.id)
+    unless @submission.persisted?
       add_flash_message :error, t(:'flash.error.quiz_submissions_maximum_reached')
-      return redirect_to course_item_path(id: short_uuid(item['id'])), status: :see_other
+      return redirect_to course_item_path(id: short_uuid(course_item.id)), status: :see_other
     end
 
-    if @submission['snapshot_id']
-      @submission_snapshot = Xikolo::Submission::QuizSubmissionSnapshot.find(@submission['snapshot_id'])
-      Acfs.run
-    end
+    @submission_snapshot = @submission.quiz_submission_snapshot
 
-    # Test if timer for the un-submitted quiz is still running,
     unless submission_in_time?(@quiz, @submission, nowts)
-      submission_data = nil
-      unless @submission_snapshot.nil? || @submission_snapshot.loaded_data.nil?
-        submission_data = @submission_snapshot.loaded_data
-      end
-      begin
-        # Can fail because there is already some data
-        @submission.update_attributes({submitted: true, submission: submission_data})
-      rescue
-        @submission.update_attributes({submitted: true, submission: nil})
-      end
+      submit!(@submission, @submission_snapshot&.data)
       add_flash_message :error, t(:'flash.error.quiz_submission_time_up')
       return redirect_to course_item_quiz_submission_path(id: short_uuid(@submission.id)), status: :see_other
     end
 
     create_visit!
 
-    if submission.response.status != :created && @item_presenter.graded?
+    if !@submission.just_created? && @item_presenter.graded?
       add_flash_message :notice, t(:'flash.notice.quiz_submission_still_active')
     end
 
     # Adjust counter_end_time if deadline would exceed current_time_limit and current_user is not masqueraded
-    if item['submission_deadline'] &&
+    if deadline &&
        !current_user.instrumented? &&
        !current_user.allowed?('course.content.access')
-      submission_deadline = Time.parse(item['submission_deadline'].to_s).to_i
+      submission_deadline = deadline.to_i
     else
       submission_deadline = nil
     end
@@ -150,29 +116,16 @@ class QuizSubmissionController < Abstract::FrontendController
     Acfs.run
     shuffle_answers @quiz, @submission.id
 
-    set_page_title the_course.title, item['title']
+    set_page_title the_course.title, course_item.title
   end
 
   def create
-    if params[:quiz_id]
-      quiz = Xikolo::Quiz::Quiz.find(params[:quiz_id]) do |resource|
-        @attempts = Xikolo::Submission::UserQuizAttempts.find(user_id: current_user.id, quiz_id: resource.id)
-      end
-    else
-      quiz = nil
-    end
-    submission = if params[:quiz_submission_id].present?
-                   Xikolo::Submission::QuizSubmission.find UUID(params[:quiz_submission_id])
-                 end
-    Acfs.run
+    course_item = item_for_navigation
+    quiz_id = course_item.content_id
+    raise ActiveRecord::RecordNotFound unless course_item.quiz? && quiz_id == params[:quiz_id]
 
-    # Show an error message if no corresponding quiz is found.
-    # This should never happen as it would mean the content resource for this
-    # item has been deleted.
-    if quiz.nil?
-      add_flash_message :error, t(:'flash.error.quiz_submission_failed')
-      return redirect_to course_item_path(id: short_uuid(params[:item_id])), status: :see_other
-    end
+    quiz = course_item.content
+    submission = quiz.submissions.by_user(current_user.id).find(UUID(params.require(:quiz_submission_id)).to_s)
 
     # Test if the time for submission is up, including a buffer of 1 minute, e.g.
     # for js auto-submit. Masked users can always create a submission.
@@ -190,32 +143,24 @@ class QuizSubmissionController < Abstract::FrontendController
       return redirect_depending_on_quiz_type quiz, submission
     end
 
-    begin
-      # This can fail in case there is already some submission data.
-      submit! submission, params[:submission]
-    rescue
-      submit! submission
-    end
+    submit!(submission, submission_answers)
 
     add_flash_message :success, t(:'flash.success.quiz_submitted')
     redirect_depending_on_quiz_type quiz, submission
-  rescue Acfs::ErroneousResponse
+  rescue ActiveRecord::RecordNotFound, ActionController::ParameterMissing, ArgumentError
     add_flash_message :error, t(:'flash.error.quiz_submission_failed')
     redirect_to course_item_path(id: short_uuid(params[:item_id])), status: :see_other
   end
   private
 
-  def request_item
-    return nil unless params[:item_id]
+  def item_for_navigation
+    @item_for_navigation ||= load_course_item(UUID4(params[:item_id]).to_s)
+  rescue ActiveRecord::RecordNotFound
+    raise Status::Redirect.new 'Item not available', course_resume_path(the_course.id)
+  end
 
-    get_params = {id: UUID4(params[:item_id]).to_s}.tap do |p|
-      # Authorized users (e.g., course admins) can always access items, but
-      # for regular learners the user-specific access is verified.
-      p[:user_id] = current_user.id unless current_user.allowed? 'course.content.access'
-      p[:for_user] = current_user.id if current_user.feature? 'course.reactivated'
-    end
-
-    course_api.rel(:item).get(get_params)
+  def section_for_navigation
+    item_for_navigation.section
   end
 
   def auth_context
@@ -251,10 +196,6 @@ class QuizSubmissionController < Abstract::FrontendController
     submission.quiz_access_time.in_time_zone.to_i + quiz.current_time_limit_seconds > timestamp
   end
 
-  def attempts_left?
-    @quiz.current_unlimited_attempts || @attempts.attempts_for_quiz_remaining?(@quiz)
-  end
-
   def redirect_depending_on_quiz_type(quiz, submission)
     if skip_quiz_instructions?
       redirect_to course_item_quiz_submission_path(id: short_uuid(submission.id)), status: :see_other
@@ -267,27 +208,20 @@ class QuizSubmissionController < Abstract::FrontendController
   end
 
   def further_quiz_attempt?(quiz)
-    @attempts.remaining_attempts_for_quiz(quiz) - 1 > 0
+    attempts = QuizService::UserQuizAttempts.new(user_id: current_user.id, quiz_id: quiz.id)
+    attempts.remaining_attempts(allowed_attempts: quiz.allowed_attempts).positive?
   end
 
   def enrollment
     return @enrollment if defined? @enrollment
 
-    @enrollment = CourseService::Enrollment.active.find_by!(course_id: the_course.id, user_id: current_user.id)
-  end
-
-  def quiz_api
-    @quiz_api ||= Xikolo.api(:quiz).value!
-  end
-
-  def course_api
-    @course_api ||= Xikolo.api(:course).value!
+    @enrollment = the_course.enrollments.active.find_by!(user_id: current_user.id)
   end
 
   def the_quiz
     promises[:quiz] ||= begin
       promise, fulfiller = create_promise(Xikolo::Quiz::Quiz.new)
-      Xikolo::Quiz::Quiz.find UUID(item['content_id']) do |quiz|
+      Xikolo::Quiz::Quiz.find UUID(item_for_navigation.content_id) do |quiz|
         enqueue_quiz_questions_with_answers(quiz)
         fulfiller.fulfill quiz
       end
@@ -296,8 +230,15 @@ class QuizSubmissionController < Abstract::FrontendController
     end
   end
 
-  def submit!(submission, submission_data = nil)
-    submission.update_attributes({submission: submission_data, submitted: true})
+  def submission_answers
+    answers = params[:submission]
+    answers.to_unsafe_h if answers.is_a?(ActionController::Parameters)
+  end
+
+  def submit!(submission, answers = nil)
+    submission.update_submission!(answers:, finalize: true)
+  rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound, ArgumentError
+    submission.reload.update_submission!(finalize: true)
   end
 
   def enqueue_quiz_questions_with_answers(quiz, submission: nil)
@@ -308,6 +249,6 @@ class QuizSubmissionController < Abstract::FrontendController
   end
 
   def skip_quiz_instructions?
-    %w[selftest survey].include?(item['exercise_type'])
+    %w[selftest survey].include?(item_for_navigation.exercise_type)
   end
 end

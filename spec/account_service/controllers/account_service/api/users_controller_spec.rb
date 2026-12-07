@@ -4,6 +4,7 @@ require 'spec_helper'
 
 describe AccountService::API::UsersController, type: :controller do
   include_context 'account_service API controller'
+
   let(:user) { create(:'account_service/user') }
 
   # test for side effects; we had an error declare ALL users as admin if

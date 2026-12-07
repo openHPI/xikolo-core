@@ -9,6 +9,7 @@ describe 'Pinboard: List topics', type: :system do
   before do
     sign_in(user: student)
     enroll_in(course)
+    visit course_path(course)
   end
 
   it 'lists the first 25 topics ordered by creation time' do

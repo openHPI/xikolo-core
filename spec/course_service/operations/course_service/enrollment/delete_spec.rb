@@ -7,39 +7,22 @@ describe CourseService::Enrollment::Delete, type: :operation do
 
   let(:enrollment) { create(:'course_service/enrollment') }
   let(:handler) { described_class }
-  let(:membership_stub) do
-    Stub.request(
-      :account, :delete, '/memberships',
-      query: {
-        user: enrollment.user_id,
-        group: "course.#{enrollment.course.course_code}.students",
-      }
-    )
-  end
+  let(:group) { AccountService::Group.find_by!(name: enrollment.course.students_group_name) }
 
   before do
-    membership_stub
+    create(:'account_service/membership', user: enrollment.user, group:)
   end
 
   it 'deletes the membership' do
-    operation
-    expect(membership_stub).to have_been_requested
+    expect { operation }.to change { group.memberships.exists?(user: enrollment.user) }.from(true).to(false)
   end
 
   it 'archives enrollment' do
     expect { operation }.to change { enrollment.reload.deleted }.from(false).to(true)
   end
 
-  context 'with error destroying membership' do
-    let(:membership_stub) do
-      Stub.request(
-        :account, :delete, '/memberships',
-        query: {
-          user: enrollment.user_id,
-          group: "course.#{enrollment.course.course_code}.students",
-        }
-      ).to_return Stub.response(status: 403)
-    end
+  context 'when the account service cannot find the student group' do
+    before { group.destroy! }
 
     it 'does not archive the enrollment' do
       expect { operation }.not_to change { enrollment.reload.deleted }.from(false)

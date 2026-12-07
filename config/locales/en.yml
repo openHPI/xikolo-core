@@ -403,6 +403,9 @@ en:
       courses_order_updated: The course order has been updated.
       channel_created: The channel has been created.
       channel_updated: The channel has been updated.
+      faq_created: FAQ entry has been created.
+      faq_updated: FAQ entry has been updated.
+      faq_deleted: FAQ entry has been deleted.
       channel_order_updated: The channel order has been updated.
       short_updated: The short has been updated.
       short_created: The short has been created.
@@ -591,7 +594,10 @@ en:
       upload_size: The file size is too large.
       upload_extension: The file extension is not supported.
       email_error_is invalid: Your input contains invalid characters.
-      email_error_has already been taken: The choosen email is already taken.
+      email_error_has already been taken: The chosen email is already taken.
+      faq_created: FAQ entry could not be created.
+      faq_updated: FAQ entry could not be updated.
+      faq_deleted: FAQ entry could not be deleted.
 
   browser_warning:
     headline: Your browser is not supported!
@@ -676,15 +682,20 @@ en:
       today: Set to today
       clear: Clear
     file_upload:
-      title: Attach file
-      hint: Drop a file here or pick one from your device.
-      button: Select file
+      file:
+        title: Attach file
+        hint: Drop a file here or pick one from your device.
+        button: Select file
       list_label: Selected files
       remove: Remove file
       status:
         uploading: "Uploading · %%{progress}%"
         complete: Successfully uploaded
         failed: Upload failed
+      video:
+        title: Upload video
+        hint: Drop a video file here or pick one from your device.
+        button: Select video
     pagination:
       label: Pagination
       info: "Showing %{from} to %{to} of %{total} entries"
@@ -1033,6 +1044,11 @@ en:
       update:
         flash:
           error: This confirmation is required to continue. Please tick the corresponding checkbox.
+    birth_dates:
+      show:
+        title: We need your details
+        text: From January 1, 2027, providing your age will be mandatory. Without this information, access to openHPI services will be restricted until you provide it. Users under 16 need consent from a parent or legal guardian. This change is being introduced, among other reasons, to comply with legal requirements for the protection of minors.
+        submit: Save and continue
     treatments:
       index:
         mandatory:
@@ -1205,6 +1221,7 @@ en:
       actions:
         show: View
         edit: Edit
+        faq: Manage FAQ
         remove: Remove
       code: Code
       name: Name
@@ -1218,6 +1235,8 @@ en:
         title: Add channel
       edit: # view
         title: Edit channel
+      edit_faq:
+        title: "Edit FAQs for: %{channel}"
       sort:
         title: Change channel order
         info: You can sort the channels by drag and drop. The order is used everywhere channels are listed, e.g., the channels dropdown in the main navigation (if the channels dropdown is enabled).
@@ -1226,6 +1245,19 @@ en:
       form:
         label:
           submit: Save channel order
+      form_faq:
+        title: FAQ Section
+        hint: "Question and answer pairs, shown as a collapsible list on the channel detail page."
+        question: Question
+        answer: Answer
+        translation_en: English translation
+        translation_de: German translation
+        save: Save FAQ entry
+        edit_entry: Edit existing FAQs
+        new_entry: Add new FAQ
+        remove: Remove FAQ entry
+        confirm_delete: Are you sure you want to delete this FAQ entry?
+        not_available: FAQs can only be managed once the channel has been saved.
     clusters:
       headline: Categories
       edit_headline: Edit category
@@ -2052,10 +2084,6 @@ en:
       form:
         title: Title
         submit: Upload video
-        video:
-          title: Upload video
-          button: Select video
-          hint: Drop a video file here or pick one from your device.
 
     video_providers:
       title: Video Providers
@@ -2116,8 +2144,6 @@ en:
           archived: Archived
       form:
         video:
-          title: Upload video
-          button: Select video
           hint: Drop a video file here or pick one from your device.
       new:
         headline: Create Short
@@ -2126,6 +2152,11 @@ en:
       hint: At least one title field needs to be filled out.
 
   announcements:
+    newsletter_subscription: You are receiving this newsletter because you are subscribed to news from %{site_name}.
+    newsletter_unsubscribe: Unsubscribe from this newsletter
+    newsletter_unsubscribe_all: Unsubscribe from all emails
+    newsletter_notification_settings: Notification settings
+    newsletter_homepage: "%{site_name} homepage"
     new:
       headline: New announcement
     edit:
@@ -2152,13 +2183,12 @@ en:
 
   channels:
     view_all: View all courses
-    show_details: Show course details
     other_channels: This could interest you as well
     show:
-      previous: Previous
-      next: Next
       about: "About the <b>%{title}</b> Course Series"
       more_information: More information about this channel
+      partner_logo: Partner Logo
+      faq: Frequently Asked Questions
       filter:
         search: Search
       empty_state: There are no courses available in this channel yet.
@@ -2209,7 +2239,6 @@ en:
         offers: Offers
       admin:
         alerts: View issues
-        certificate_templates: Certificate Templates
         back: Go to course
         back_admin: Go to course administration
 
@@ -2278,6 +2307,16 @@ en:
           format: Format
           status: Status
           submit: Filter
+        sort:
+          label: Sort by
+          standard: Standard
+          popular: Popular
+        formats:
+          all: All learning offers
+          course: Courses
+          workshop: Workshops
+          project: Projects
+          shorts: Shorts
         filter_by: Filter by text
         placeholder: What would you like to learn?
         loading: Finding great stuff for you...
@@ -2652,6 +2691,7 @@ en:
       visit_requirement: Visit this learning unit and work through the content.
     quiz:
       nav:
+        label: Quiz or exam editor
         properties: Quiz settings
         questions: Questions
       time_limit: Time limit
@@ -2830,6 +2870,7 @@ en:
     item_submission_publishing_desc: "Submissions for %{title} will be published on %{site}"
 
   dashboard:
+    navigation_label: Dashboard navigation
     courses:
       current: My current learning opportunities
       upcoming: My upcoming learning opportunities

@@ -10,7 +10,7 @@ class Account::ProfilePresenter < Presenter
 
   def initialize(user, **opts)
     @emails = Email.where(user_id: user.id)
-    @authorizations = Authorization.where(user: user.id)
+    @authorizations = AccountService::Authorization.where(user_id: user.id)
     @opts = opts
 
     super(user:)

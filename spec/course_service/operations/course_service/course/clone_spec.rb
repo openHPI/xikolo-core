@@ -6,51 +6,6 @@ describe CourseService::Course::Clone do
   let(:course) do
     create(:'course_service/course', :full_blown, course_code: 'original-course', records_released: true)
   end
-  let(:context_id) { AccountService::Context.root.id }
-
-  before do
-    course_groups = %w[students admins moderators teachers]
-    %w[original-course cloned-course].each do |course|
-      Stub.request(
-        :account, :post, '/contexts',
-        body: {
-          parent: 'root',
-          reference_uri: "urn:x-xikolo:course:course:#{course}",
-        }
-      ).to_return Stub.json({id: context_id})
-
-      course_groups.each do |group|
-        desc = group.capitalize
-        desc = 'Course Admins' if group == 'admins'
-        Stub.request(
-          :account, :post, '/groups',
-          body: {
-            name: "course.#{course}.#{group}",
-            description: "#{desc} of course #{course}",
-          }
-        ).to_return Stub.json({name: group})
-      end
-    end
-
-    Xikolo.config.course_groups.each do |group, data|
-      data['grants'].each do |grant|
-        Stub.request(
-          :account, :post, '/grants',
-          body: {
-            group:,
-            context: grant['context'] == 'course' ? context_id : 'root',
-            role: grant['role'],
-          }
-        )
-      end
-    end
-
-    # Stub quiz resource
-    Stub.request(:quiz, :get, '/quizzes/00000000-3333-4444-9999-000000000001')
-      .to_return Stub.json({clone_url: '/quiz_service/quizzes/00000000-3333-4444-9999-000000000001/clone'})
-    Stub.request(:quiz, :post, '/quizzes/00000000-3333-4444-9999-000000000001/clone')
-      .to_return Stub.json({id: '00000000-3333-4444-9999-000000000103'})
-  end
 
   describe 'clone into fresh course' do
     subject(:new_course) do

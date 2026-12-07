@@ -13,7 +13,7 @@ class TagsController < ApplicationController # rubocop:disable Layout/Indentatio
   def index
     tags = if params[:question_id] && Question.exists?(params[:question_id])
              if params[:type]
-               Question.find(params[:question_id]).tags.order(:name).where type: params[:type]
+               with_type(Question.find(params[:question_id]).tags.order(:name))
              else
                Question.find(params[:question_id]).tags.order(:name)
              end
@@ -23,12 +23,12 @@ class TagsController < ApplicationController # rubocop:disable Layout/Indentatio
              elsif (params[:type] == 'ExplicitTag') && params[:name]
                find_or_create_explicit_tag
              elsif params[:type]
-               tags_belonging_to_pinboard_resource.where type: params[:type]
+               with_type(tags_belonging_to_pinboard_resource)
              else
                tags_belonging_to_pinboard_resource
              end
            elsif params[:all]
-             Tag.limit(nil).where type: params[:type]
+             with_type(Tag.limit(nil))
            else
              []
            end
@@ -53,6 +53,13 @@ class TagsController < ApplicationController # rubocop:disable Layout/Indentatio
   end
 
   private
+
+  def with_type(tags)
+    type = params[:type]
+    return tags.where(type: nil) if type.nil?
+
+    tags.where(type: [type, "PinboardService::#{type}"])
+  end
 
   def tag_params
     params.permit(:name, :course_id, :type, :referenced_resource)

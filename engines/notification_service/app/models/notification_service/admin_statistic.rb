@@ -26,8 +26,8 @@ class AdminStatistic # rubocop:disable Layout/IndentationWidth
   HelpdeskStats = Struct.new(:ticket_count, :ticket_count_last_day)
   def helpdesk
     HelpdeskStats.new(
-      Duplicated::HelpdeskTicket.count,
-      Duplicated::HelpdeskTicket.created_last_day.count
+      ::Helpdesk::Ticket.count,
+      ::Helpdesk::Ticket.created_last_day.count
     )
   end
 

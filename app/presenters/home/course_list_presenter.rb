@@ -7,7 +7,7 @@ module Home
     end
 
     def courses_count
-      @courses.length
+      @courses.size
     end
   end
 end

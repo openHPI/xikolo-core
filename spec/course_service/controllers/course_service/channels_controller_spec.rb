@@ -4,6 +4,7 @@ require 'spec_helper'
 
 describe CourseService::ChannelsController, type: :controller do
   include_context 'course_service API controller'
+
   let(:channel) { create(:'course_service/channel') }
   let(:archived_channel) { create(:'course_service/channel', archived: true) }
   let(:affiliated_channel) { create(:'course_service/channel', affiliated: true) }
@@ -131,10 +132,6 @@ describe CourseService::ChannelsController, type: :controller do
         expect(json['title_translations']['en']).not_to be_nil
         expect(json['description']['en']).to eq params[:description][:en]
         expect(json['description']).not_to be_nil
-        expect(json['stage_statement']).to eq params[:stage_statement]
-        expect(json['stage_statement']).not_to be_nil
-        expect(json['info_link']).to eq params[:info_link]
-        expect(json['info_link']).not_to be_nil
       end
     end
 
@@ -162,9 +159,9 @@ describe CourseService::ChannelsController, type: :controller do
   describe "PUT 'update'" do
     before { channel }
 
-    let(:stage_statement) { 'Welcome to the channel' }
+    let(:description) { {'en' => 'Welcome to the channel'} }
     let(:action) { -> { put :update, params:, as: :json } }
-    let(:params) { {id: channel.id, stage_statement:} }
+    let(:params) { {id: channel.id, description:} }
 
     context 'with a subtitle' do
       let(:params) { {id: channel.id, subtitle: {'en' => 'Start coding', 'de' => 'Starte mit Programmieren'}} }
@@ -213,7 +210,7 @@ describe CourseService::ChannelsController, type: :controller do
 
       before { action.call }
 
-      its(:stage_statement) { is_expected.to eq stage_statement }
+      its(:description) { is_expected.to eq description }
     end
   end
 

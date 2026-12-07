@@ -3,7 +3,7 @@
 module ItemStats
   class ItemStatsPresenter
     def self.for(item)
-      case item['content_type']
+      case item.content_type
         when 'QuizService::Quiz'
           QuizItemStats.new item
         when 'Lti::Exercise'
@@ -14,36 +14,17 @@ module ItemStats
     end
 
     def self.nav_elements(course, selected_item = nil)
-      course_api = Xikolo.api(:course).value!
+      course.items.course_order.preload(:section).map do |item|
+        section_title = item.section.title.truncate(30)
+        item_title = item.title.truncate(60)
 
-      sections = []
-      Xikolo.paginate(
-        course_api.rel(:sections).get({
-          course_id: course['id'],
-          include_alternatives: true,
-        })
-      ) do |section|
-        sections << section
-      end
-
-      items = []
-      Xikolo.paginate(
-        course_api.rel(:items).get({course_id: course['id']})
-      ) do |i|
-        section = sections.find {|s| s['id'] == i['section_id'] }
-
-        section_title = section['title'].truncate(30)
-        item_title = i['title'].truncate(60)
-
-        items << {
-          title: "#{section_title} - #{item_title} (#{i['content_type'].titleize})",
+        {
+          title: "#{section_title} - #{item_title} (#{item.content_type.titleize})",
           url: Rails.application.routes.url_helpers
-            .course_item_statistics_path(course_id: course['course_code'], item_id: i['id']),
-          selected: i['id'] == selected_item&.dig('id'),
+            .course_item_statistics_path(course_id: course.course_code, item_id: item.id),
+          selected: item.id == selected_item&.id,
         }
       end
-
-      items
     end
   end
 end

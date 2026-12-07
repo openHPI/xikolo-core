@@ -7,17 +7,10 @@ RSpec.describe 'Notifications: UserDisables: Create', type: :request do
     post '/notification_user_settings/disable', params:
   end
 
-  # Do not change the user id. See security_hash annotation for details.
+  # The fixed IDs below match the security hash used in these examples.
   let(:user_id) { '11111111-2222-3333-4444-555555555555' }
 
-  before do
-    Stub.request(
-      :account, :get, "/user/#{user_id}"
-    ).to_return Stub.json({
-      id: user_id,
-      preferences_url: "/account_service/user/#{user_id}/preferences",
-    })
-  end
+  let(:user) { create(:'account_service/user', id: user_id) }
 
   context 'without the required params' do
     let(:params) { {} }
@@ -42,28 +35,16 @@ RSpec.describe 'Notifications: UserDisables: Create', type: :request do
     let(:notification_key) { 'announcement' }
 
     before do
-      Stub.request(
-        :account, :get, "/emails/#{user_email}"
-      ).to_return Stub.json({
-        # Do not change the email id. See security_hash annotation for details.
-        id: '66666666-7777-8888-9999-000000000000',
-        address: user_email,
-        user_url: "/account_service/user/#{user_id}",
-      })
+      create(:'account_service/email', user:, uuid: '66666666-7777-8888-9999-000000000000', address: user_email)
     end
 
     context 'but invalid security hash' do
       let(:security_hash) { 'not_correct' }
 
-      let!(:disable_stub) do
-        Stub.request(:account, :patch, "/user/#{user_id}/preferences")
-          .to_return Stub.json({})
-      end
-
       before { disable_notification }
 
       it 'renders an error message' do
-        expect(disable_stub).not_to have_been_requested
+        expect(user.reload.preferences).to be_empty
         expect(response).to have_http_status :see_other
         expect(flash[:error].first).to eq 'The provided link seems to be invalid.'
       end
@@ -78,23 +59,15 @@ RSpec.describe 'Notifications: UserDisables: Create', type: :request do
     end
 
     describe '(notification types)' do
-      let(:disable_stub) do
-        Stub.request(:account, :patch, "/user/#{user_id}/preferences")
-          .with(body: {properties: {settings_key => false}})
-          .to_return Stub.json({})
-      end
-
-      before do
-        disable_stub
-      end
-
       context 'for (global) announcements' do
         let(:notification_key) { 'announcement' }
         let(:settings_key) { 'notification.email.news.announcement' }
 
         before { disable_notification }
 
-        it { expect(disable_stub).to have_been_requested }
+        it 'disables the preference' do
+          expect(user.reload.preferences).to include(settings_key => 'false')
+        end
 
         it 'informs the user about the disabled setting' do
           expect(flash[:success].first).to start_with \
@@ -107,7 +80,9 @@ RSpec.describe 'Notifications: UserDisables: Create', type: :request do
 
           before { disable_notification }
 
-          it { expect(disable_stub).to have_been_requested }
+          it 'disables the preference' do
+            expect(user.reload.preferences).to include(settings_key => 'false')
+          end
         end
       end
 
@@ -117,7 +92,9 @@ RSpec.describe 'Notifications: UserDisables: Create', type: :request do
 
         before { disable_notification }
 
-        it { expect(disable_stub).to have_been_requested }
+        it 'disables the preference' do
+          expect(user.reload.preferences).to include(settings_key => 'false')
+        end
 
         it 'informs the user about the disabled setting' do
           expect(flash[:success].first).to start_with \
@@ -131,7 +108,9 @@ RSpec.describe 'Notifications: UserDisables: Create', type: :request do
 
         before { disable_notification }
 
-        it { expect(disable_stub).to have_been_requested }
+        it 'disables the preference' do
+          expect(user.reload.preferences).to include(settings_key => 'false')
+        end
 
         it 'informs the user about the disabled setting' do
           expect(flash[:success].first).to start_with \
@@ -145,7 +124,9 @@ RSpec.describe 'Notifications: UserDisables: Create', type: :request do
 
         before { disable_notification }
 
-        it { expect(disable_stub).to have_been_requested }
+        it 'disables the preference' do
+          expect(user.reload.preferences).to include(settings_key => 'false')
+        end
 
         it 'informs the user about the disabled setting' do
           expect(flash[:success].first).to start_with \

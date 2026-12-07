@@ -4,21 +4,17 @@ require 'spec_helper'
 
 describe 'Quiz: Submissions: Show', type: :request do
   subject(:show) do
-    get "/learn/the_course/items/#{item_resource['id']}/quiz_submission/#{submission_id}"
+    get "/learn/the_course/items/#{item.id}/quiz_submission/#{submission_id}", params:
   end
 
+  let(:params) { {} }
   let(:user) { create(:'account_service/user') }
   let(:user_id) { user.id }
   let(:request_context_id) { course.context_id }
   let(:course_context) { create(:'account_service/context') }
   let(:course) { create(:course, :active, course_code: 'the_course', context_id: course_context.id) }
-  let(:section) { create(:section, course:) }
-  let(:section_resource) { build(:'course:section', id: section.id, course_id: course.id) }
-  let(:item) { create(:item, section:) }
-  let(:item_resource) do
-    build(:'course:item', :quiz, :exam,
-      id: item.id, section_id: section.id, course_id: course.id, content_id: quiz.id)
-  end
+  let(:section) { create(:section, course:, published: true) }
+  let(:item) { create(:item, section:, content: quiz, exercise_type: 'main') }
   let(:my_enrollment) { create(:enrollment, course:, user_id:) }
 
   let(:quiz) { create(:'quiz_service/quiz') }
@@ -30,16 +26,6 @@ describe 'Quiz: Submissions: Show', type: :request do
       user_id: user.id,
       course_id: course.id,
       quiz_submission_time: 1.hour.ago)
-  end
-  let(:submissions_for_dropdown) { [requested_submission_payload] }
-  let(:requested_submission_payload) { submission_payload_for.call(requested_submission) }
-  let(:submission_payload_for) do
-    lambda do |submission|
-      QuizService::QuizSubmissionDecorator
-        .new(submission)
-        .as_json(api_version: 1)
-        .merge(points: submission.points, max_points: submission.quiz.max_points)
-    end
   end
   let(:permissions) { %w[course.content.access.available] }
 
@@ -53,46 +39,29 @@ describe 'Quiz: Submissions: Show', type: :request do
     create(:'account_service/grant', principal: user, role:, context: course_context)
     sign_in(user:)
 
-    # Stubs for the course the user is enrolled in and its structural content
     Stub.request(:course, :get, '/enrollments', query: {course_id: course.id, user_id:})
       .to_return Stub.json([CourseService::EnrollmentDecorator.new(my_enrollment).as_json(api_version: 1)])
-    Stub.request(:course, :get, "/sections/#{section.id}")
-      .to_return Stub.json(section_resource)
-    Stub.request(:course, :get, "/items/#{item.id}", query: hash_including({}))
-      .to_return Stub.json(item_resource)
   end
 
-  context 'with more than one submission' do
-    # The user has submitted answers to the same quiz multiple times.
-    # Not all of them can be listed in the dropdown of submissions.
-    let(:submissions_for_dropdown) do
-      3.downto(1).map do |index|
-        create(:'quiz_service/quiz_submission',
-          quiz:,
-          user_id: user.id,
-          course_id: course.id,
-          quiz_submission_time: index.days.ago,
-          fudge_points: 0.0)
-      end.map do |submission|
-        submission_payload_for.call(submission)
-      end
-    end
-
-    # The requested submission also belongs to our user, but does not appear in the dropdown.
-    let(:requested_submission) do
-      create(:'quiz_service/quiz_submission',
-        quiz:,
-        user_id: user.id,
-        course_id: course.id,
-        quiz_submission_time: 1.hour.ago,
-        fudge_points: 0.0)
-    end
-
+  context 'with a submitted attempt' do
     context 'when the submission belongs to the current user' do
       it 'the requested submission is displayed' do
         show
         expect(response).to be_successful
         expect(Capybara.string(response.body)).to have_text '5.0 of 10.0 points achieved'
+      end
+
+      context 'when selecting the highest score' do
+        let(:params) { {highest_score: true} }
+
+        it 'shows the best attempt from the current learner' do
+          create(:'quiz_service/quiz_submission', :submitted, quiz:, user:, fudge_points: 7)
+          create(:'quiz_service/quiz_submission', :submitted, quiz:, fudge_points: 9)
+
+          show
+
+          expect(Capybara.string(response.body)).to have_text '7.0 of 10.0 points achieved'
+        end
       end
 
       it 'creates a visit' do

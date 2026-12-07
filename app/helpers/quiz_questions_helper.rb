@@ -4,14 +4,14 @@ module QuizQuestionsHelper
   # Whether a learner has answered a question.
   #
   # For an in-progress quiz the current answers live in the autosave snapshot
-  # (see `Xikolo::Submission::QuizSubmissionSnapshot#loaded_data`). For a
+  # (see `QuizService::QuizSubmissionSnapshot#data`). For a
   # submitted quiz the answered answers live on the
-  # `Xikolo::Submission::QuizSubmissionQuestion`. Questions without any answer
+  # `QuizService::QuizSubmissionQuestion`. Questions without any answer
   # data are treated as unanswered.
   def question_answered?(question, snapshot: nil, submission_question: nil)
     if submission_question
       submission_question.quiz_submission_answers.present?
-    elsif snapshot && (data = snapshot.loaded_data&.dig(question.id))
+    elsif snapshot && (data = snapshot.data&.dig(question.id))
       case data
         when Array
           data.any?(&:present?)

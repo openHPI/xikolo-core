@@ -334,6 +334,7 @@ describe CourseService::ProgressesController, type: :controller do
               subject { super()[0] }
 
               it_behaves_like 'the parent_section progress', :parent_section
+
               its(['alternative_state']) { is_expected.to eq 'parent' }
               its(['discarded']) { is_expected.to be false }
             end
@@ -342,6 +343,7 @@ describe CourseService::ProgressesController, type: :controller do
               subject { super()[1] }
 
               it_behaves_like 'the section3 progress', :section3
+
               its(['alternative_state']) { is_expected.to be_nil }
               its(['discarded']) { is_expected.to be false }
             end
@@ -365,6 +367,7 @@ describe CourseService::ProgressesController, type: :controller do
               subject { super()[0] }
 
               it_behaves_like 'the parent_section progress', :parent_section
+
               its(['alternative_state']) { is_expected.to eq 'parent' }
               its(['discarded']) { is_expected.to be false }
             end
@@ -373,6 +376,7 @@ describe CourseService::ProgressesController, type: :controller do
               subject { super()[1] }
 
               it_behaves_like 'the section1 progress', :section1
+
               its(['alternative_state']) { is_expected.to eq 'child' }
               its(['discarded']) { is_expected.to be false }
             end
@@ -403,6 +407,7 @@ describe CourseService::ProgressesController, type: :controller do
               subject { super()[0] }
 
               it_behaves_like 'the parent_section progress', :parent_section
+
               its(['alternative_state']) { is_expected.to eq 'parent' }
               its(['discarded']) { is_expected.to be false }
             end
@@ -411,6 +416,7 @@ describe CourseService::ProgressesController, type: :controller do
               subject { super()[1] }
 
               it_behaves_like 'the section1 progress', :section1
+
               its(['alternative_state']) { is_expected.to eq 'child' }
               its(['discarded']) { is_expected.to be false }
             end
@@ -419,6 +425,7 @@ describe CourseService::ProgressesController, type: :controller do
               subject { super()[2] }
 
               it_behaves_like 'the section2 progress', :section2
+
               its(['alternative_state']) { is_expected.to eq 'child' }
               its(['discarded']) { is_expected.to be true }
             end
@@ -427,6 +434,7 @@ describe CourseService::ProgressesController, type: :controller do
               subject { super()[3] }
 
               it_behaves_like 'the section3 progress', :section3
+
               its(['alternative_state']) { is_expected.to be_nil }
               its(['discarded']) { is_expected.to be false }
             end
@@ -629,6 +637,7 @@ describe CourseService::ProgressesController, type: :controller do
           subject { super()[0] }
 
           it_behaves_like 'a section progress', :section1
+
           its(['available']) { is_expected.to be_truthy }
 
           context 'items' do
@@ -658,6 +667,7 @@ describe CourseService::ProgressesController, type: :controller do
           subject { super()[1] }
 
           it_behaves_like 'a section progress', :section2
+
           its(['available']) { is_expected.to be_truthy }
 
           context 'items' do
@@ -679,6 +689,7 @@ describe CourseService::ProgressesController, type: :controller do
           subject { super()[2] }
 
           it_behaves_like 'a section progress', :section3
+
           its(['available']) { is_expected.to be_falsey }
           its(:keys) { is_expected.to match_array %w[kind title available resource_id alternative_state discarded] }
         end
@@ -752,6 +763,7 @@ describe CourseService::ProgressesController, type: :controller do
           subject { super()[0] }
 
           it_behaves_like 'a section progress', :section1
+
           its(['available']) { is_expected.to be_truthy }
 
           context 'items' do
@@ -785,6 +797,7 @@ describe CourseService::ProgressesController, type: :controller do
           subject { super()[1] }
 
           it_behaves_like 'a section progress', :section2
+
           its(['available']) { is_expected.to be_truthy }
 
           context 'items' do
@@ -889,6 +902,7 @@ describe CourseService::ProgressesController, type: :controller do
           subject { super()[0] }
 
           it_behaves_like 'a section progress', :section1
+
           its(['available']) { is_expected.to be_truthy }
 
           context 'items' do
@@ -926,6 +940,7 @@ describe CourseService::ProgressesController, type: :controller do
           subject { super()[1] }
 
           it_behaves_like 'a section progress', :section2
+
           its(['available']) { is_expected.to be_truthy }
 
           context 'items' do
@@ -947,6 +962,7 @@ describe CourseService::ProgressesController, type: :controller do
           subject { super()[2] }
 
           it_behaves_like 'a section progress', :section3
+
           its(['available']) { is_expected.to be_truthy }
 
           context 'items' do

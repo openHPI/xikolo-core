@@ -11,7 +11,6 @@ describe 'Course: Admin: Certificate Templates: Destroy', type: :request do
   let(:user) { create(:'account_service/user') }
   let(:course) { create(:course, records_released: true) }
   let(:authenticate) { true }
-  let(:course_resource) { build(:'course:course', course_code: course.course_code) }
   let!(:template) do
     create(:certificate_template, :roa,
       course:,
@@ -28,9 +27,6 @@ describe 'Course: Admin: Certificate Templates: Destroy', type: :request do
     sign_in(user:) if authenticate
     role = create(:'account_service/role', permissions:)
     create(:'account_service/grant', principal: user, role:)
-
-    Stub.request(:course, :get, "/courses/#{course.course_code}")
-      .to_return Stub.json(course_resource)
   end
 
   it 'deletes the certificate template' do

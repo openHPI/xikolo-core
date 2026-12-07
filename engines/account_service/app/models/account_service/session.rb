@@ -4,6 +4,8 @@ module AccountService
 class Session < ApplicationRecord # rubocop:disable Layout/IndentationWidth
   self.table_name = :sessions
 
+  self.ignored_columns += %w[user_agent]
+
   include SessionInterrupt
 
   belongs_to :user, class_name: 'AccountService::User'

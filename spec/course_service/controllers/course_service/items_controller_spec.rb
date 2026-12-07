@@ -4,6 +4,7 @@ require 'spec_helper'
 
 describe CourseService::ItemsController, type: :controller do
   include_context 'course_service API controller'
+
   let(:item) { create(:'course_service/item') }
   let(:json) { JSON.parse response.body }
 
@@ -507,45 +508,6 @@ describe CourseService::ItemsController, type: :controller do
     end
   end
 
-  describe '#show' do
-    let(:action) { -> { get :show, params: {id: item.id, format: 'json'} } }
-
-    context 'response' do
-      subject { response }
-
-      before { action.call }
-
-      it { is_expected.to have_http_status :ok }
-    end
-
-    context 'json' do
-      subject { json }
-
-      before { action.call }
-
-      it { is_expected.to eq CourseService::ItemDecorator.new(item).as_json(api_version: 1).stringify_keys }
-    end
-
-    context 'with user id' do
-      let(:item) { create(:'course_service/item', submission_deadline: Time.zone.now.midnight - 1.day) }
-      let(:user_id) { create(:'account_service/user').id }
-      let(:forced_submission_date) { Time.zone.now.midnight }
-      let(:enrollment) do
-        create(:'course_service/enrollment',
-          user_id:,
-          course: item.section.course,
-          forced_submission_date:)
-      end
-      let(:action) { -> { get :show, params: {id: item.id, for_user: user_id, format: 'json'} } }
-
-      before { enrollment; action.call }
-
-      it 'has the forced_submission_date as submission_deadline' do
-        expect(Time.zone.parse(json['submission_deadline'])).to eq Time.zone.parse(forced_submission_date.to_s)
-      end
-    end
-  end
-
   describe '#create' do
     let(:section) { create(:'course_service/section') }
     let(:video) { create(:video) }
@@ -750,24 +712,6 @@ describe CourseService::ItemsController, type: :controller do
       item.reload
       expect(item.title).to eq 'Welcome'
       expect(item.paper_trail.previous_version.title).to eq 'Introduction'
-    end
-
-    context 'with given timestamp' do
-      it 'show action should return version of item at this time' do
-        Timecop.freeze do
-          Timecop.travel(2008, 9, 1, 12, 0, 0)
-          item
-
-          Timecop.travel(2010, 9, 1, 12, 0, 0)
-          update_title.call
-        end
-
-        item.reload
-        expect(item.title).to eq 'Welcome'
-        params = {id: item.id, version_at: DateTime.new(2009, 9, 1, 12, 0, 0).to_s, format: 'json'}
-        get(:show, params:)
-        expect(json['title']).to eq 'Introduction'
-      end
     end
   end
 

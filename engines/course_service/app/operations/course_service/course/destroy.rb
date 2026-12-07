@@ -28,7 +28,6 @@ class Course::Destroy < ApplicationOperation # rubocop:disable Layout/Indentatio
     )
 
     destroy_special_groups!
-    destroy_context!
     course
   end
 
@@ -38,12 +37,6 @@ class Course::Destroy < ApplicationOperation # rubocop:disable Layout/Indentatio
     Xikolo.config.course_groups.each_key.map do |name|
       account_api.rel(:group).delete({id: "course.#{code}.#{name}"})
     end.each(&:value!)
-  rescue Restify::ServerError, Restify::ClientError => e
-    Sentry.capture_exception(e)
-  end
-
-  def destroy_context!
-    account_api.rel(:context).delete({id: course.context_id}).value!
   rescue Restify::ServerError, Restify::ClientError => e
     Sentry.capture_exception(e)
   end

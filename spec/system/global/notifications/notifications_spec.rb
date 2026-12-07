@@ -11,6 +11,7 @@ describe 'Global/Notifications: Disable email notifications', type: :system do
   before do
     sign_in(user: poster)
     enroll_in(course)
+    visit course_path(course)
   end
 
   context 'with default setting' do

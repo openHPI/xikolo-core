@@ -4,8 +4,7 @@ module IcalHelper
   # Build a hash from token and userID., can handle a user id or a user object
   def ical_hash(user)
     user_id = user.is_a?(String) ? user : user.id
-    token = Xikolo::Account::Token.create(user_id:)
-    Acfs.run
+    token = AccountService::Token.find_or_create_by!(user_id:)
     dig = Digest::SHA256.hexdigest [user_id, token.token].join
     dig[10..20]
   end

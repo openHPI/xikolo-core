@@ -11,6 +11,35 @@ describe QuizService::QuizSubmissionSnapshot, type: :model do
 
   it { is_expected.to be_valid }
 
+  describe '#recover!' do
+    let(:submission) { snapshot.quiz_submission }
+    let(:question) { create(:'quiz_service/multiple_choice_question', quiz: submission.quiz) }
+    let(:answer) { create(:'quiz_service/answer', question:, correct: true) }
+
+    it 'rolls back earlier answers when a later question belongs to another quiz' do
+      other_question = create(:'quiz_service/multiple_choice_question')
+      other_answer = create(:'quiz_service/answer', question: other_question, correct: true)
+      snapshot.update!(data: {question.id => answer.id, other_question.id => other_answer.id})
+
+      expect { snapshot.recover! }.to raise_error(ActiveRecord::RecordNotFound)
+
+      expect(submission.reload.quiz_submission_questions).to be_empty
+      expect(submission.submitted).to be false
+      expect(QuizService::ReportQuizResultsJob).not_to have_been_enqueued
+    end
+
+    it 'preserves existing answers when recovery is attempted' do
+      submission.update_submission!(answers: {question.id => answer.id}, finalize: true)
+      saved_answer = create(:'quiz_service/answer', question:, correct: false)
+      snapshot.update!(data: {question.id => saved_answer.id})
+
+      expect { snapshot.recover! }.to raise_error(ActiveRecord::RecordInvalid)
+
+      expect(submission.quiz_submission_answers.sole.quiz_answer_id).to eq(answer.id)
+      expect(submission.reload.points).to eq(question.points)
+    end
+  end
+
   context 'with !ruby/hash:ActionController::Parameters' do
     before do
       # This is a YAML serialized `ActionController::Parameters` object dumped

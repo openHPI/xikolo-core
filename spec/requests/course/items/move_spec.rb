@@ -4,9 +4,6 @@ require 'spec_helper'
 
 describe 'Course: Items: Move', type: :request do
   let(:user) { create(:'account_service/user') }
-  let(:user_id) { user.id }
-  let(:course_resource) { build(:'course:course', id: course.id, course_code: course.course_code) }
-  let(:section_resource) { build(:'course:section', id: section.id, course_id: course.id) }
 
   let(:permissions) { %w[course.content.access course.content.edit] }
   let(:params) { {} }
@@ -15,19 +12,11 @@ describe 'Course: Items: Move', type: :request do
     sign_in(user:)
     role = create(:'account_service/role', permissions:)
     create(:'account_service/grant', principal: user, role:)
-    Stub.request(:course, :get, '/enrollments', query: {course_id: course.id, user_id:})
-      .to_return Stub.json([])
-    Stub.request(:course, :get, "/sections/#{section.id}")
-      .to_return Stub.json(section_resource)
-    Stub.request(:course, :get, '/sections', query: {course_id: course.id})
-      .to_return Stub.json([section_resource])
-    Stub.request(:course, :get, "/courses/#{course.course_code}")
-      .to_return Stub.json(course_resource)
   end
 
   context 'legacy courses' do
     subject(:move_item) do
-      post "/learn/#{course['course_code']}/sections/#{section['id']}/items/#{item_resource['id']}/move",
+      post "/learn/#{course.course_code}/sections/#{section.id}/items/#{item.id}/move",
         params:
     end
 
@@ -35,7 +24,7 @@ describe 'Course: Items: Move', type: :request do
     let(:section) { create(:section_legacy, course:) }
     # `create(:item, ...)` attaches a content tree node, which legacy
     # sections/courses do not have, so the item is created directly instead.
-    let(:item_resource) do
+    let(:item) do
       CourseService::Item.create!(
         section:, title: 'Legacy Item', content: create(:richtext), open_mode: false
       )
@@ -48,7 +37,7 @@ describe 'Course: Items: Move', type: :request do
         move_item
         # Add one as client items are indexed starting at zero while
         # service starts at one
-        expect(item_resource.reload.position).to eq 6
+        expect(item.reload.position).to eq 6
       end
     end
   end
@@ -64,14 +53,6 @@ describe 'Course: Items: Move', type: :request do
     let!(:item_1) { create(:item, section:) }
     let!(:item_2) { create(:item, section:) }
     let!(:item_3) { create(:item, section:) }
-    let(:item) { item_2 }
-    let(:item_resource) { build(:'course:item', id: item_2.id, section_id: section.id, course_id: course.id) }
-
-    before do
-      Stub.request(:course, :get, "/items/#{item.id}").to_return Stub.json(item_resource)
-      Stub.request(:course, :get, '/items', query: {section_id: section.id}).to_return Stub.json([])
-      Stub.request(:course, :get, "/courses/#{course.id}").to_return Stub.json(course_resource)
-    end
 
     describe 'when an item is moved within its section' do
       describe 'and placed at the top' do
@@ -98,7 +79,6 @@ describe 'Course: Items: Move', type: :request do
             params:
         end
 
-        let(:item) { item_1 }
         let(:params) { {left_sibling: item_2.node.id, right_sibling: item_3.node.id} }
 
         it 'updates its position accordingly' do

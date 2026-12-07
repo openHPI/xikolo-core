@@ -68,6 +68,15 @@ channel_visual = Rails.root.join('app/assets/images/defaults/course.png').open('
   )
 end
 
+channel_logo = Rails.root.join('db/seeds/development/60_course/duck-labs-logo.png').open('rb') do |file|
+  Xikolo::S3.bucket_for(:course).put_object(
+    key: 'channels/study-at-hpi/duck-labs-logo.png',
+    body: file,
+    acl: 'public-read',
+    content_type: 'image/png'
+  )
+end
+
 channel3 = CourseService::Channel.create!(
   id: '00000001-3300-5555-9999-000000000003',
   code: 'study-at-hpi',
@@ -108,7 +117,8 @@ channel3 = CourseService::Channel.create!(
       näher mit einem Informatikstudium am HPI beschäftigst.
     TEXT
   },
-  stage_visual_uri: channel_visual.storage_uri
+  stage_visual_uri: channel_visual.storage_uri,
+  logo_uri: channel_logo.storage_uri
 )
 
 ##### Categories #####

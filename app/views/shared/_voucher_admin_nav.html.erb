@@ -1,0 +1,13 @@
+<%= render Navigation::Tabs.new(label: t(:'vouchers.headline')) do |component| %>
+  <% component.with_tab(href: vouchers_path, active: current_page?(vouchers_path)) do %>
+    <%= t(:'vouchers.nav.create') %>
+  <% end %>
+
+  <% component.with_tab(href: vouchers_stats_path, active: current_page?(vouchers_stats_path)) do %>
+    <%= t(:'vouchers.nav.stats') %>
+  <% end %>
+
+  <% component.with_tab(href: vouchers_query_path, active: current_page?(vouchers_query_path)) do %>
+    <%= t(:'vouchers.nav.query') %>
+  <% end %>
+<% end %>

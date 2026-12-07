@@ -83,15 +83,12 @@ en:
         title_de: Name (German)
         title_en: Name (English)
         subtitle: Subtitle
-        logo_upload_id: Logo
+        logo_upload_id: Partner Logo
         description: Description
         video_stream: Stage video
         stage_visual_upload_id: Stage visual
-        stage_statement: Stage statement
         mobile_visual_upload_id: Mobile visual
         public: Public
-        info_link_url: Info link URL
-        info_link_label: Info link label
       classifier:
         title: ID
         translations: Title
@@ -192,7 +189,7 @@ en:
       channel:
         code: "The channel code should only contain lowercase letters and the minus sign ('-')."
         subtitle: Optional short text for the channel header.
-        logo_upload_id: "The channel logo will be displayed with a maximum height of 60 px and should have a transparent background. Please style and resize your logo accordingly."
+        logo_upload_id: "The logo should fit within 800 × 240 px while keeping its original aspect ratio. A transparent background is recommended. The maximum file size is 2 MiB."
         stage_visual_upload_id: "The visual must meet a minimum size of %{width}x%{height} px. Larger images will be resized and cropped to center."
         mobile_visual_upload_id: "The visual must meet a minimum size of %{width}x%{height} px. Larger images will be resized and cropped to center."
         public: "Display this channel in the navigation bar and on public channel listings, such as the homepage or in filters on the course list. Note: The channel itself will still be accessible when visited directly, so you can distribute links to the public page or place them elsewhere."
@@ -431,9 +428,6 @@ en:
           translation_title_text: Both the title and text are required for translations.
       certificate_templates:
         missing_fonts: "Font/s not supported: %{missing_fonts}. Supported fonts are %{configured_fonts}."
-      channel:
-        info_link_label:
-          required: Please provide a label for the corresponding info link URL.
       course:
         classifiers:
           invalid_format: "One of the course tags (IDs) does not fulfill the format requirements. Allowed characters for tag IDs: a-z, A-Z, 0-9, -, whitespace."
