@@ -40,7 +40,7 @@ describe QuizService::QuizSubmission, type: :model do
           .with(question.id, Time.current.to_s).at(2.hours.from_now).once
 
         expect(submission.reload).to have_attributes(
-          submitted: true,
+          submitted?: true,
           quiz_submission_time: Time.current,
           quiz_version_at: submission.quiz_access_time
         )
@@ -51,7 +51,7 @@ describe QuizService::QuizSubmission, type: :model do
       expect { submission.update_submission!(finalize: true, fudge_points: 2.0) }
         .to have_enqueued_job(QuizService::ReportQuizResultsJob).with(submission.id).once
 
-      expect(submission.reload).to have_attributes(submitted: true, fudge_points: 2.0)
+      expect(submission.reload).to have_attributes(submitted?: true, fudge_points: 2.0)
     end
 
     it 'preserves the original hand-in time and skips reporting on a repeated hand-in' do
@@ -148,13 +148,13 @@ describe QuizService::QuizSubmission, type: :model do
   context 'with quiz_submission_time set' do
     let(:params) { {quiz_submission_time: DateTime.now.in_time_zone} }
 
-    its(:submitted) { is_expected.to be_truthy }
+    its(:submitted?) { is_expected.to be_truthy }
   end
 
   context 'without quiz_submission_time set' do
     let(:params) { {quiz_submission_time: nil} }
 
-    its(:submitted) { is_expected.to be_falsey }
+    its(:submitted?) { is_expected.to be_falsey }
   end
 
   context 'with two questions' do
@@ -187,6 +187,43 @@ describe QuizService::QuizSubmission, type: :model do
     its(:points) { is_expected.to eq(0) }
   end
 
+  describe '#passed?' do
+    it 'uses the default exam threshold when none was stored' do
+      quiz = create(:'quiz_service/quiz', question_pool: true, pass_percentage: nil)
+      question = create(:'quiz_service/multiple_choice_question', quiz:, points: 10)
+      submission = create(:'quiz_service/quiz_submission', :submitted, quiz:)
+      result = create(:'quiz_service/quiz_submission_question', quiz_submission: submission, question:, points: 6.9)
+
+      expect(submission).not_to be_passed
+
+      result.update!(points: 7)
+      expect(submission.reload).to be_passed
+    end
+  end
+
+  describe '#score_percentage' do
+    it 'returns the unrounded percentage of points available in the assigned questions' do
+      quiz = create(:'quiz_service/quiz', question_pool: true)
+      assigned_question = create(:'quiz_service/multiple_choice_question', quiz:, points: 3)
+      create(:'quiz_service/multiple_choice_question', quiz:, points: 1)
+      submission = create(:'quiz_service/quiz_submission', :submitted, quiz:)
+      create(:'quiz_service/quiz_submission_question',
+        quiz_submission: submission, quiz_question_id: assigned_question.id, points: 2)
+
+      percentage = submission.score_percentage
+
+      expect(percentage).to be_within(0.000001).of(66.6666667)
+    end
+
+    it 'returns zero when no points are available' do
+      submission = create(:'quiz_service/quiz_submission', :submitted)
+
+      percentage = submission.score_percentage
+
+      expect(percentage).to eq 0
+    end
+  end
+
   describe '(scopes)' do
     describe '#by_user' do
       subject(:scope) { described_class.by_user(user_id) }
@@ -217,7 +254,7 @@ describe QuizService::QuizSubmission, type: :model do
 
       it 'returns all unsubmitted submissions' do
         expect(scope.count).to eq 2
-        expect(scope.any?(&:submitted)).to be false
+        expect(scope.any?(&:submitted?)).to be false
       end
     end
   end

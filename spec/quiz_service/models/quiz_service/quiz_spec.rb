@@ -16,11 +16,12 @@ describe QuizService::Quiz, type: :model do
   it { is_expected.to accept_values_for(:allowed_attempts, '1') }
 
   describe '#attempt!' do
-    subject(:attempt) { quiz.attempt!(user_id) }
+    subject(:attempt) { quiz.attempt!(user) }
 
     let(:item) { create(:item, content: quiz, exercise_type: 'main') }
     let(:course) { item.course }
-    let(:user_id) { create(:'account_service/user').id }
+    let(:user) { create(:'account_service/user') }
+    let(:user_id) { user.id }
 
     context 'when there is a submitted submission for the user' do
       let!(:existing_submission) { create(:'quiz_service/quiz_submission', :submitted, quiz:, course:, user_id:) }

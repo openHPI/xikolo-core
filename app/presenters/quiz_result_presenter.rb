@@ -33,11 +33,6 @@ class QuizResultPresenter
   end
 
   def passed?
-    return false unless exam?
-
-    max = max_points.to_f
-    return false if max.zero?
-
-    @submission.points.to_f * 100 / max >= (@quiz['pass_percentage'] || 70)
+    exam? && @submission.passed?
   end
 end

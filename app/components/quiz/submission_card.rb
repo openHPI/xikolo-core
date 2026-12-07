@@ -13,7 +13,7 @@ module Quiz
     private
 
     def show_results
-      !@item_presenter.survey? && @item_presenter.show_quiz_results? && @submission.present? && @submission.submitted
+      !@item_presenter.survey? && @item_presenter.show_quiz_results? && @submission.present? && @submission.submitted?
     end
 
     def show_points

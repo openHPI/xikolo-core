@@ -3,7 +3,7 @@
 FactoryBot.define do
   factory :'course_service/course_progress' do
     association :course, factory: :'course_service/course'
-    user_id
+    association :user, factory: :'account_service/user'
     course_id { course.id }
     visits { 10 }
     main_dpoints { 100 }

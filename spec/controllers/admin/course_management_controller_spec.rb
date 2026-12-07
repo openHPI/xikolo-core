@@ -102,7 +102,7 @@ describe Admin::CourseManagementController, type: :controller do
 
           expect(response).to have_http_status :see_other
           expect(flash[:success]).to include 'Submission was successfully converted from existing snapshot!'
-          expect(submission.reload).to have_attributes(submitted: true, points: question.points)
+          expect(submission.reload).to have_attributes(submitted?: true, points: question.points)
           expect(submission.quiz_submission_questions.sole.quiz_submission_answers.sole.quiz_answer_id).to eq(answer.id)
         end
 
@@ -135,7 +135,7 @@ describe Admin::CourseManagementController, type: :controller do
             post :convert_submission, params: params.merge(snapshot_id: other_snapshot.id)
           end.to raise_error(Status::NotFound)
 
-          expect(submission.reload.submitted).to be false
+          expect(submission.reload.submitted?).to be false
         end
       end
     end

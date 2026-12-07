@@ -81,75 +81,36 @@ FactoryBot.define do
     trait :cop do
       certificate_type { 'ConfirmationOfParticipation' }
     end
-
-    trait :invalid_xml do
-      dynamic_content do
-        <<-XML
-        <?xml version="1.0" encoding="utf-8"?>
-          <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1 Basic//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11-basic.dtd">
-          <svg version="1.1" baseProfile="basic" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" width="842" height="595" viewBox="0 0 842 595" xml:space="preserve">
-            <g id="Dynamic data">
-              <text fill="#C82B4A" stroke="#C82B4A" stroke-width="0" x="128.90" y="153.04"  font-size="21.6" font-family="NeoSansMedium" text-anchor="left" xml:space="preserve">##NAME##</text>
-              <text fill="#3B3939" stroke="#3B3939" stroke-width="0" x="128.90" y="174.26"  font-size="14.4" font-family="NeoSansMedium" text-anchor="left" xml:space="preserve">##EMAIL##</text>
-              <text fill="#3B3939" stroke="#3B3939" stroke-width="0" x="128.90" y="197.26"  font-size="14.4" font-family="NeoSansMedium" text-anchor="left" xml:space="preserve">##AFFILIATION##</text>
-              <text fill="#3B3939" stroke="#3B3939" stroke-width="0" x="128.90" y="215.138"  font-size="14.4" font-family="NeoSansMedium" text-anchor="left" xml:space="preserve">##BIRTHDAY##</text>
-              <text fill="#3B3939" stroke="#3B3939" stroke-width="0" x="131.9" y="432.37"  font-size="8" font-family="NeoSansMedium" text-anchor="left" xml:space="preserve">##GRADE##</text>
-              <text fill="#3B3939" stroke="#3B3939" stroke-width="0" x="131.9" y="453.37"  font-size="8" font-family="NeoSansMedium" text-anchor="left" xml:space="preserve">##TOP##</text>
-            </g>
-          <svg>
-        XML
-      end
-    end
-
-    trait :missing_fonts do
-      dynamic_content do
-        <<-XML
-        <?xml version="1.0" encoding="utf-8"?>
-          <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1 Basic//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11-basic.dtd">
-          <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" width="842" height="595" viewBox="0 0 842 595" xml:space="preserve">
-            <g id="Dynamic-data">
-              <text fill="#C82B4A" stroke="#C82B4A" stroke-width="0" x="128.90" y="153.04"  font-size="21.6" font-family="NotoSans" text-anchor="start" xml:space="preserve">##NAME##</text>
-            </g>
-          </svg>
-        XML
-      end
-    end
-
-    trait :invalid_schema do
-      dynamic_content do
-        <<-XML
-        <?xml version="1.0" encoding="utf-8"?>
-          <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1 Basic//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11-basic.dtd">
-          <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" width="842" height="595" viewBox="0 0 842 595" xml:space="preserve">
-            <g id="Dynamic-data">
-              <text fill="#C82B4A" stroke="#C82B4A" stroke-width="0" x="128.90" y="153.04"  font-size="21.6" font="OpenSansRegular" text-anchor="left" xml:space="preserve">##NAME##</text>
-            </g>
-          </svg>
-        XML
-      end
-    end
   end
 
-  # Abstract Certificate::Record factory
-  factory :record, class: 'Certificate::Record' do
+  trait :issued_certificate_record do
     association :user, factory: :'account_service/user'
-    association :course, records_released: true
-    association :template, factory: :certificate_template
+
+    course do
+      association(:course, records_released: true).tap do |course|
+        if course.persisted?
+          association(:'course_service/enrollment', :with_evaluation, course:, user:)
+        end
+      end
+    end
   end
 
-  factory :roa, parent: :record, class: 'Certificate::RecordOfAchievement' do
+  factory :roa, class: 'Certificate::RecordOfAchievement', traits: [:issued_certificate_record] do
     template do
       association :certificate_template, certificate_type: 'RecordOfAchievement', course:
     end
   end
 
-  factory :cop, parent: :record, class: 'Certificate::ConfirmationOfParticipation' do
+  factory :cop, class: 'Certificate::ConfirmationOfParticipation', traits: [:issued_certificate_record] do
     template do
       association :certificate_template, certificate_type: 'ConfirmationOfParticipation', course:
     end
   end
 
-  factory :certificate, parent: :record, class: 'Certificate::Certificate' do
+  factory :certificate, class: 'Certificate::Certificate' do
+    association :user, factory: :'account_service/user'
+    association :course, records_released: true
+
     template do
       association :certificate_template, certificate_type: 'Certificate', course:
     end

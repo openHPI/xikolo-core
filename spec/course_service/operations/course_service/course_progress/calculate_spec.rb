@@ -7,7 +7,7 @@ describe CourseService::CourseProgress::Calculate, type: :operation do
 
   let(:section) { create(:'course_service/section') }
   let(:item) { create(:'course_service/item', :homework, :with_max_points, section:) }
-  let(:user_id) { generate(:user_id) }
+  let(:user_id) { create(:'account_service/user').id }
 
   before do
     item # Relevant for max_dpoints / max_visits calculation.

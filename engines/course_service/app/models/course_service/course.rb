@@ -330,13 +330,7 @@ class Course < ApplicationRecord # rubocop:disable Layout/IndentationWidth
   def exam_passed?(enrollment)
     return false if enrollment.nil? || enrollment.user_id.blank?
 
-    quiz = exam&.content
-    return false if quiz.nil?
-
-    quiz.submissions
-      .where(user_id: enrollment.user_id)
-      .where.not(quiz_submission_time: nil)
-      .order(quiz_submission_time: :desc).first&.passed? || false
+    exam.content.latest_submitted_attempt(enrollment.user)&.passed? || false
   end
 
   def cop_threshold_percentage

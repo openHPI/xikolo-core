@@ -3,6 +3,7 @@
 FactoryBot.define do
   factory :page do
     sequence(:name) {|n| "page#{n}" }
+    locale { 'en' }
     sequence(:title) {|n| "Page Title #{n}" }
     text { 'Lorem ipsum dolor sit *markdown*' }
 

@@ -10,7 +10,7 @@ RSpec.describe CourseService::LearningEvaluation::UpdateCourseProgressJob, type:
   end
 
   let(:course) { create(:'course_service/course') }
-  let(:user_id) { 'f03a00d1-bbad-40c9-972c-cb69e238af5c' }
+  let(:user_id) { create(:'account_service/user').id }
 
   describe '#perform' do
     it 'generates a course progress' do

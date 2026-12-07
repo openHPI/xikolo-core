@@ -373,7 +373,7 @@ FactoryBot.define do
     end
 
     after(:create) do |course, evaluator|
-      create(:course_node, course:)
+      course.create_node!
 
       course.teacher_ids = evaluator.teachers.map do |teacher_name|
         create(:teacher, name: teacher_name).id
@@ -470,10 +470,6 @@ FactoryBot.define do
     end
   end
 
-  factory :course_node, class: 'CourseService::Structure::Root' do
-    association(:course)
-  end
-
   factory :section, class: 'CourseService::Section' do
     association(:course)
     sequence(:title) {|n| "Section #{n}" }
@@ -481,14 +477,9 @@ FactoryBot.define do
     description { 'Section description' }
     after(:create) do |section|
       unless section.node
-        create(:section_node, section:, course: section.course, parent_id: section.course.node.id)
+        section.create_node!(course: section.course, parent: section.course.node)
       end
     end
-  end
-
-  factory :section_node, class: 'CourseService::Structure::Section' do
-    association(:section)
-    association(:course)
   end
 
   factory :content_test, class: 'CourseService::ContentTest' do
@@ -506,27 +497,11 @@ FactoryBot.define do
   factory :fork, class: 'CourseService::Fork' do
     association(:section)
     association(:content_test)
-    after(:create) do |fork|
-      unless fork.node
-        create(:fork_node, fork:, parent_id: fork.section.node.id, course_id: fork.section.course.id)
-      end
-    end
-  end
-
-  factory :fork_node, class: 'CourseService::Structure::Fork' do
-    association(:fork)
   end
 
   factory :branch, class: 'CourseService::Branch' do
     association(:fork)
-    association(:group)
-    after(:create) do |branch|
-      create(:branch_node, branch:, parent_id: branch.fork.node.id, course_id: branch.fork.section.course.id)
-    end
-  end
-
-  factory :branch_node, class: 'CourseService::Structure::Branch' do
-    association(:branch)
+    association(:group, factory: :'account_service/group')
   end
 
   factory :item, class: 'CourseService::Item' do
@@ -536,7 +511,7 @@ FactoryBot.define do
 
     after(:create) do |item|
       unless item.node
-        create(:item_node, item:, course: item.section.course, parent_id: item.section.node.id)
+        item.create_node!(course: item.section.course, parent: item.section.node)
       end
     end
 
@@ -562,20 +537,15 @@ FactoryBot.define do
     text { 'Text' }
   end
 
-  factory :item_node, class: 'CourseService::Structure::Item' do
-    association(:item)
-    association(:course)
-  end
-
   factory :result, class: 'CourseService::Result' do
     association(:item)
-    association(:user)
+    association(:user, factory: :'account_service/user')
     dpoints { 10 }
   end
 
   factory :visit, class: 'CourseService::Visit' do
     association(:item)
-    association(:user)
+    association(:user, factory: :'account_service/user')
   end
 
   factory :enrollment, class: 'CourseService::Enrollment' do
@@ -613,7 +583,7 @@ FactoryBot.define do
     sequence(:position) {|n| n }
   end
 
-  factory :metadata, class: 'CourseService::Metadata' do
+  factory :metadata, class: 'CourseService::Metadata', traits: [:license] do
     association(:course)
     version { CourseService::Metadata::VERSION }
 

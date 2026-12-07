@@ -22,8 +22,6 @@ module CurrentUser
       session.masqueraded?
     end
 
-    private
-
     def user
       session.effective_user
     end

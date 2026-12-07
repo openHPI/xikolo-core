@@ -42,7 +42,7 @@ describe Certificate::Template, type: :model do
       end
 
       context 'with invalid XML' do
-        subject(:template) { build(:certificate_template, :invalid_xml) }
+        subject(:template) { build(:certificate_template, dynamic_content: '<svg>') }
 
         it 'does not allow the template to be saved' do
           expect(template).not_to be_valid
@@ -51,7 +51,11 @@ describe Certificate::Template, type: :model do
       end
 
       context 'using fonts not present in the config' do
-        subject(:template) { build(:certificate_template, :missing_fonts) }
+        subject(:template) { build(:certificate_template) }
+
+        before do
+          template.dynamic_content = template.dynamic_content.sub('OpenSansSemibold', 'NotoSans')
+        end
 
         it 'does not allow the template to be saved' do
           expect(template).not_to be_valid
@@ -60,7 +64,13 @@ describe Certificate::Template, type: :model do
       end
 
       context 'with invalid schema' do
-        subject(:template) { build(:certificate_template, :invalid_schema) }
+        subject(:template) { build(:certificate_template) }
+
+        before do
+          template.dynamic_content = template.dynamic_content
+            .sub('font-family="OpenSansSemibold"', 'font="OpenSansRegular"')
+            .sub('text-anchor="start"', 'text-anchor="left"')
+        end
 
         it 'does not allow the template to be saved' do
           expect(template).not_to be_valid

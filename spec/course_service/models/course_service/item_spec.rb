@@ -868,7 +868,7 @@ describe CourseService::Item, type: :model do
         content: create(:'quiz_service/quiz', :with_valid_question_pool))
     end
     let(:minimum_progress_percentage) { 50 }
-    let(:user_id) { generate(:user_id) }
+    let(:user_id) { create(:'account_service/user').id }
 
     def create_progress(visits_percentage_fpoints)
       create(:'course_service/course_progress', course: item.section.course, user_id:, visits_percentage_fpoints:)

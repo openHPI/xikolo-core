@@ -121,7 +121,7 @@ class Course::QuizListPresenter
     end
 
     def attempts_left?
-      @item.content&.attempts_left?(@user_id) || false
+      @item.content&.attempts_left?(AccountService::User.find(@user_id)) || false
     end
   end
 end

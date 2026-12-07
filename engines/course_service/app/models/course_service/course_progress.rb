@@ -10,6 +10,7 @@ class CourseProgress < ApplicationRecord # rubocop:disable Layout/IndentationWid
   validates :visits_percentage_fpoints, inclusion: {in: 0_00..100_00}
 
   belongs_to :course
+  belongs_to :user, class_name: '::AccountService::User'
 
   has_one :fixed_learning_evaluation,
     foreign_key: %i[user_id course_id],

@@ -7,7 +7,7 @@ class ResultReporter # rubocop:disable Layout/IndentationWidth
   end
 
   def report!(submission)
-    return unless submission.submitted
+    return unless submission.submitted?
 
     course_api.rel(:result).put(
       {

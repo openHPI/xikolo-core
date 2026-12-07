@@ -66,7 +66,7 @@ describe 'Quiz: Submissions: New', type: :request do
     new_submission
 
     expect(response).to redirect_to(course_item_quiz_submission_url(id: short_uuid(attempt.id)))
-    expect(attempt.reload).to have_attributes(submitted: true, points: quiz_question.points)
+    expect(attempt.reload).to have_attributes(submitted?: true, points: quiz_question.points)
   end
 
   context 'when the deadline has passed' do

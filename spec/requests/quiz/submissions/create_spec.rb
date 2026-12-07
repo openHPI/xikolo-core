@@ -60,7 +60,7 @@ describe 'Quiz: Submissions: Create', type: :request do
 
     create_submission
 
-    expect(submission.reload.submitted).to be false
+    expect(submission.reload.submitted?).to be false
     expect(flash[:error].first).to eq('Your quiz solution has not been submitted correctly.')
   end
 
@@ -88,7 +88,7 @@ describe 'Quiz: Submissions: Create', type: :request do
 
     it 'does not update the submission' do
       create_submission
-      expect(submission.reload.submitted).to be false
+      expect(submission.reload.submitted?).to be false
     end
 
     it 'redirects to the quiz item and notifies about failed submission' do
@@ -102,7 +102,7 @@ describe 'Quiz: Submissions: Create', type: :request do
     context 'submitting within the time limit' do
       it 'updates the submission with selected answers' do
         create_submission
-        expect(submission.reload).to have_attributes(submitted: true, points: 5)
+        expect(submission.reload).to have_attributes(submitted?: true, points: 5)
       end
 
       it 'redirects to and confirms successful submission' do
@@ -120,7 +120,7 @@ describe 'Quiz: Submissions: Create', type: :request do
         it 'finalizes the attempt without saving invalid answers' do
           create_submission
 
-          expect(submission.reload).to have_attributes(submitted: true, points: 0)
+          expect(submission.reload).to have_attributes(submitted?: true, points: 0)
           expect(submission.quiz_submission_questions).to be_empty
         end
       end
@@ -130,7 +130,7 @@ describe 'Quiz: Submissions: Create', type: :request do
 
         it 'updates the submission with selected answers' do
           create_submission
-          expect(submission.reload).to have_attributes(submitted: true, points: 5)
+          expect(submission.reload).to have_attributes(submitted?: true, points: 5)
         end
 
         it 'redirects to the quiz item and confirms successful submission' do
@@ -149,7 +149,7 @@ describe 'Quiz: Submissions: Create', type: :request do
 
         it 'updates the submission with selected answers' do
           create_submission
-          expect(submission.reload).to have_attributes(submitted: true, points: 5)
+          expect(submission.reload).to have_attributes(submitted?: true, points: 5)
         end
 
         it 'redirects to the submission and notifies about missing answers' do
@@ -167,7 +167,7 @@ describe 'Quiz: Submissions: Create', type: :request do
 
         it 'marks the submission as submitted' do
           create_submission
-          expect(submission.reload.submitted).to be true
+          expect(submission.reload.submitted?).to be true
         end
 
         it 'redirects to the submission and notifies about missing answers' do
@@ -186,7 +186,7 @@ describe 'Quiz: Submissions: Create', type: :request do
 
       it 'marks the submission as submitted' do
         create_submission
-        expect(submission.reload.submitted).to be true
+        expect(submission.reload.submitted?).to be true
       end
 
       it 'redirects to the submission and notifies about the exceeded time limit' do
@@ -205,7 +205,7 @@ describe 'Quiz: Submissions: Create', type: :request do
 
     it 'updates the submission with selected answers' do
       create_submission
-      expect(submission.reload).to have_attributes(submitted: true, points: 5)
+      expect(submission.reload).to have_attributes(submitted?: true, points: 5)
     end
 
     it 'redirects to and confirms successful submission' do
@@ -223,7 +223,7 @@ describe 'Quiz: Submissions: Create', type: :request do
 
       it 'updates the submission with selected answers' do
         create_submission
-        expect(submission.reload).to have_attributes(submitted: true, points: 5)
+        expect(submission.reload).to have_attributes(submitted?: true, points: 5)
       end
 
       it 'redirects to the quiz item and confirms successful submission' do

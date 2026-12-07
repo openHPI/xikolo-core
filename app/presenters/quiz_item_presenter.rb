@@ -9,7 +9,7 @@ class QuizItemPresenter < ItemPresenter
   # TODO: remove it -> generate urls without section
   def_delegators :@quiz, :current_unlimited_attempts, :max_points,
     :current_allowed_attempts, :current_time_limit_seconds,
-    :current_unlimited_time
+    :current_unlimited_time, :pass_percentage
   def_delegator :@attempts, :attempts
 
   attr_reader :course, :submission, :error
@@ -62,7 +62,7 @@ class QuizItemPresenter < ItemPresenter
                 short_uuid(@submission.id)
               )
             end
-          elsif quiz_taken? && (!@submission.submitted || user_instrumented_or_access_allowed?)
+          elsif quiz_taken? && (!@submission.submitted? || user_instrumented_or_access_allowed?)
             @redirect = course_item_quiz_submission_path(
               @course.course_code,
               short_uuid(id),
@@ -186,10 +186,6 @@ class QuizItemPresenter < ItemPresenter
     @attempts.attempts_for_quiz_remaining?(@quiz) || @quiz.current_unlimited_attempts
   end
 
-  def pass_percentage
-    @quiz['pass_percentage'] || 70
-  end
-
   # The maximum points a learner can earn in a single attempt. For question-pool
   # exams this is the total of the displayed question set, not the whole pool.
   def displayed_max_points
@@ -202,14 +198,7 @@ class QuizItemPresenter < ItemPresenter
 
   # Did the learner pass the exam with their latest submitted attempt?
   def exam_passed?
-    return false unless exam?
-    return false unless @submission&.submitted
-
-    points = @submission.points.to_f
-    max = @submission.max_points.to_f
-    return false if max.zero?
-
-    points * 100 / max >= pass_percentage
+    exam? && @submission&.submitted? && @submission.passed?
   end
 
   def exam_locked_for?(user_id)

@@ -30,7 +30,7 @@ FactoryBot.define do
     end
   end
 
-  factory :video_provider, class: 'Video::Provider' do
+  factory :video_provider, class: 'Video::Provider', traits: [:vimeo] do
     sequence(:name) {|n| "provider_#{n}" }
 
     trait :vimeo do

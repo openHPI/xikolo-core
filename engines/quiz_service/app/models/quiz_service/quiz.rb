@@ -51,13 +51,13 @@ class Quiz < ApplicationRecord # rubocop:disable Layout/IndentationWidth
     :allowed_attempts,
     numericality: {only_integer: true, greater_than: 0}
 
-  def attempt!(user_id)
+  def attempt!(user)
     with_lock do
-      existing = submission_pool_for(user_id).take
+      existing = submission_pool_for(user.id).take
       next existing if existing
 
-      submission = submissions.build(user_id:, course: item.course)
-      if (exam_error = exam_error_for(user_id))
+      submission = submissions.build(user:, course: item.course)
+      if (exam_error = exam_error_for(user))
         submission.errors.add(:base, exam_error)
         next submission
       end
@@ -67,9 +67,9 @@ class Quiz < ApplicationRecord # rubocop:disable Layout/IndentationWidth
         next submission
       end
 
-      if attempts_left?(user_id)
+      if attempts_left?(user)
         submission.save!
-        persist_question_set!(submission, user_id) if question_pool?
+        persist_question_set!(submission, user.id) if question_pool?
       else
         submission.errors.add(:base, 'no_attempts_left')
       end
@@ -80,6 +80,12 @@ class Quiz < ApplicationRecord # rubocop:disable Layout/IndentationWidth
   # An exam is a question-pool quiz attached to an `exam` exercise type.
   def exam?
     question_pool? && item&.exercise_type == 'exam'
+  end
+
+  def pass_percentage
+    return super unless question_pool?
+
+    super || self.class.column_defaults.fetch('pass_percentage')
   end
 
   def current_quiz
@@ -149,12 +155,17 @@ class Quiz < ApplicationRecord # rubocop:disable Layout/IndentationWidth
 
   # Whether the learner may start another attempt: within the allowed and any
   # additional attempts granted to them, and not after passing an exam.
-  def attempts_left?(user_id)
+  def attempts_left?(user)
     return true if unlimited_attempts
-    return false if exam? && last_attempt_passed?(user_id)
+    return false if exam? && last_attempt_passed?(user)
 
-    attempts = UserQuizAttempts.new(user_id:, quiz_id: id)
+    attempts = UserQuizAttempts.new(user_id: user.id, quiz_id: id)
     attempts.remaining_attempts(allowed_attempts:).positive?
+  end
+
+  def latest_submitted_attempt(user)
+    submissions.where(user:).where_submitted(true)
+      .reorder(quiz_submission_time: :desc).first
   end
 
   private
@@ -166,17 +177,16 @@ class Quiz < ApplicationRecord # rubocop:disable Layout/IndentationWidth
   # Exams are locked behind a minimum course progression and are re-taken only
   # after a failed attempt. Returns an error key to reject starting a new
   # attempt, or `nil` if the attempt is allowed.
-  def exam_error_for(user_id)
+  def exam_error_for(user)
     return nil unless exam?
-    return 'exam_locked' if item&.exam_locked_for?(user_id)
-    return 'exam_passed' if last_attempt_passed?(user_id)
+    return 'exam_locked' if item&.exam_locked_for?(user.id)
+    return 'exam_passed' if last_attempt_passed?(user)
 
     nil
   end
 
-  def last_attempt_passed?(user_id)
-    submissions.where(user_id:).where_submitted(true)
-      .order(quiz_submission_time: :desc).first&.passed?
+  def last_attempt_passed?(user)
+    latest_submitted_attempt(user)&.passed?
   end
 
   # Exams (question-pool quizzes) are always time-limited and have a fixed

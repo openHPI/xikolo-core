@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 FactoryBot.define do
-  factory :voucher, class: 'Voucher::Voucher' do
+  factory :voucher, class: 'Voucher::Voucher', traits: [:reactivation] do
     country { 'DE' }
 
     trait :reactivation do

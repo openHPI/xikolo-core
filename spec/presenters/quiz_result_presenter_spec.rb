@@ -8,6 +8,21 @@ describe QuizResultPresenter, type: :presenter do
   let(:quiz) { Xikolo::Quiz::Quiz.new(max_points: 8.0) }
   let(:submission) { instance_double(QuizService::QuizSubmission, points: 7.0, max_points: 8.0) }
 
+  describe '#passed?' do
+    it 'returns false for an ordinary quiz' do
+      expect(presenter).not_to be_passed
+    end
+
+    context 'with an exam' do
+      let(:quiz) { Xikolo::Quiz::Quiz.new(question_pool: true) }
+      let(:submission) { instance_double(QuizService::QuizSubmission, passed?: true) }
+
+      it 'uses the pass decision from the submission' do
+        expect(presenter).to be_passed
+      end
+    end
+  end
+
   describe '#percentage' do
     subject(:percentage) { presenter.percentage }
 

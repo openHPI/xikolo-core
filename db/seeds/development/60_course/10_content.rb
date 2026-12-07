@@ -835,7 +835,7 @@ CourseService::Item.create!(
   id: '00000003-3100-4444-9999-000000000004'
 )
 
-CourseService::Item.create!(
+welcome_quiz_item = CourseService::Item.create!(
   title: 'Welcome Quiz',
   start_date: 2.days.ago,
   end_date: 3.years.from_now,
@@ -844,6 +844,19 @@ CourseService::Item.create!(
   content_id: '00000001-3800-4444-9999-000000000001',
   section: introduction_section,
   id: '00000003-3100-4444-9999-000000000005'
+)
+
+welcome_quiz = welcome_quiz_item.content
+internet_question = welcome_quiz.questions.find_by!(position: 1)
+www_question = welcome_quiz.questions.find_by!(position: 2)
+
+submission = welcome_quiz.attempt!(AccountService::User.find('00000001-3100-4444-9999-000000000002'))
+submission.update_submission!(
+  answers: {
+    internet_question.id => internet_question.answers.where(correct: true).ids,
+    www_question.id => www_question.answers.find_by!(correct: true).id,
+  },
+  finalize: true
 )
 
 CourseService::Item.create!(

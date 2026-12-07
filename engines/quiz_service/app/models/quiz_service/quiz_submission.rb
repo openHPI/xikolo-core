@@ -39,7 +39,7 @@ class QuizSubmission < ApplicationRecord # rubocop:disable Layout/IndentationWid
 
   def snapshot!(submission_data)
     with_lock do
-      raise StandardError.new('Cannot save a snapshot after hand-in') if submitted
+      raise StandardError.new('Cannot save a snapshot after hand-in') if submitted?
 
       snapshot = quiz_submission_snapshot || build_quiz_submission_snapshot
       snapshot.update!(data: submission_data, updated_at: Time.current)
@@ -88,6 +88,12 @@ class QuizSubmission < ApplicationRecord # rubocop:disable Layout/IndentationWid
     assigned_questions.sum(:points)
   end
 
+  def score_percentage
+    return 0 if max_points.zero?
+
+    points.to_f * 100 / max_points.to_f
+  end
+
   def snapshot_id
     quiz_submission_snapshot&.id
   end
@@ -96,16 +102,16 @@ class QuizSubmission < ApplicationRecord # rubocop:disable Layout/IndentationWid
     created_at
   end
 
-  def submitted
+  def submitted?
     !quiz_submission_time.nil?
   end
 
   # Did the learner reach the exam's passing threshold? Exams grade against the
   # maximum points of the question set the learner actually got.
   def passed?
-    return false if quiz.pass_percentage.blank? || max_points.to_f.zero?
+    return false if quiz.pass_percentage.blank?
 
-    points.to_f * 100 / max_points >= quiz.pass_percentage
+    score_percentage >= quiz.pass_percentage
   end
 
   # Was this object inserted or updated on last save?
@@ -118,7 +124,7 @@ class QuizSubmission < ApplicationRecord # rubocop:disable Layout/IndentationWid
   end
 
   def preaggregate_statistics!
-    return unless submitted
+    return unless submitted?
 
     questions = if quiz.question_pool?
                   assigned_questions
@@ -162,7 +168,7 @@ class QuizSubmission < ApplicationRecord # rubocop:disable Layout/IndentationWid
   end
 
   def finalize!
-    return false if submitted
+    return false if submitted?
 
     update!(quiz_submission_time: Time.current, quiz_version_at: quiz_access_time)
   end

@@ -43,7 +43,7 @@ class QuizSubmissionController < Abstract::FrontendController
     end
     Acfs.run
 
-    unless @submission.submitted
+    unless @submission.submitted?
       redirect_to new_course_item_quiz_submission_path(item_id: params[:item_id]), status: :see_other
       return
     end
@@ -75,7 +75,7 @@ class QuizSubmissionController < Abstract::FrontendController
 
     nowts = DateTime.now.in_time_zone.to_i
 
-    @submission = course_item.content.attempt!(current_user.id)
+    @submission = course_item.content.attempt!(current_user.user)
     unless @submission.persisted?
       add_flash_message :error, t(:'flash.error.quiz_submissions_maximum_reached')
       return redirect_to course_item_path(id: short_uuid(course_item.id)), status: :see_other
@@ -130,7 +130,7 @@ class QuizSubmissionController < Abstract::FrontendController
     # Test if the time for submission is up, including a buffer of 1 minute, e.g.
     # for js auto-submit. Masked users can always create a submission.
     if !submission_in_time?(quiz, submission, 60.seconds.ago.in_time_zone.to_i) && !current_user.instrumented?
-      submit! submission unless submission.submitted
+      submit! submission unless submission.submitted?
       add_flash_message :error, t(:'flash.error.quiz_submission_time_up')
       return redirect_depending_on_quiz_type quiz, submission
     end

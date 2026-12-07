@@ -9,7 +9,7 @@ module QuizService
     serialize :data, coder: QuizSubmissionDataSerializer
 
     def recoverable?
-      return false if !quiz_submission.submitted && quiz_submission.quiz.question_pool?
+      return false if !quiz_submission.submitted? && quiz_submission.quiz.question_pool?
 
       data.present? && quiz_submission.quiz_submission_answers.empty?
     end

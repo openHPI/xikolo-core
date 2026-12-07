@@ -278,27 +278,3 @@ QuizService::Quiz.create!(
     position: 4
   )
 end
-
-submission = welcome_quiz.attempt! '00000001-3100-4444-9999-000000000002',
-  course_id: '00000001-3300-4444-9999-000000000008'
-
-q1 = QuizService::QuizSubmissionQuestion.create!(
-  quiz_submission_id: submission.id,
-  quiz_question_id: internet_question.id
-)
-internet_question.create_answer! q1, internet_question.answers.where(correct: true).ids
-internet_question.update_points_from_submission q1, internet_question.answers.where(correct: true).ids
-
-q2 = QuizService::QuizSubmissionQuestion.create!(
-  quiz_submission_id: submission.id,
-  quiz_question_id: www_question.id
-)
-www_question.create_answer! q2, www_question.answers.find_by(correct: true).id
-www_question.update_points_from_submission q2, www_question.answers.find_by(correct: true).id
-
-submission.update!(
-  quiz_submission_time: 1.minute.from_now,
-  quiz_version_at: submission.quiz_access_time
-)
-submission.schedule_report!
-submission.preaggregate_statistics!

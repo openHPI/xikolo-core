@@ -43,7 +43,11 @@ module Certificate
     end
 
     def score
-      return if @template.certificate_type == ::Certificate::Record::COP || @record.enrollment.nil?
+      return if @template.certificate_type == ::Certificate::Record::COP
+
+      if (exam = @record.course.exam)
+        return @exam_score ||= exam_score(exam)
+      end
 
       {
         points: @record.enrollment['points']['achieved'].to_f.round(1),
@@ -53,7 +57,7 @@ module Certificate
     end
 
     def top_percent
-      return if @record.enrollment.nil? || @record.enrollment['quantile'].nil?
+      return if @record.enrollment['quantile'].nil?
 
       top_percentage = (1 - @record.enrollment['quantile']).round(2)
       if top_percentage <= 0.05
@@ -197,6 +201,16 @@ module Certificate
     end
 
     private
+
+    def exam_score(exam)
+      submission = exam.content.latest_submitted_attempt(@record.user)
+
+      {
+        points: submission.points.to_f.round(1),
+        max_points: submission.max_points.to_f.round(1),
+        percent: submission.score_percentage.round(1),
+      }
+    end
 
     def verification_url
       Rails.application.routes.url_helpers.certificate_verification_url(

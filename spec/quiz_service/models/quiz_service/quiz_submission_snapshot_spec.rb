@@ -24,7 +24,7 @@ describe QuizService::QuizSubmissionSnapshot, type: :model do
       expect { snapshot.recover! }.to raise_error(ActiveRecord::RecordNotFound)
 
       expect(submission.reload.quiz_submission_questions).to be_empty
-      expect(submission.submitted).to be false
+      expect(submission.submitted?).to be false
       expect(QuizService::ReportQuizResultsJob).not_to have_been_enqueued
     end
 

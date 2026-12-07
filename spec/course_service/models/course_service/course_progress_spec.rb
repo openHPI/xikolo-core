@@ -6,7 +6,7 @@ describe CourseService::CourseProgress, type: :model do
   subject(:progress) { described_class.create!(course:, user_id:) }
 
   let!(:course) { create(:'course_service/course') }
-  let(:user_id) { generate(:user_id) }
+  let(:user_id) { create(:'account_service/user').id }
 
   describe '#points_percentage_fpoints' do
     it { is_expected.to accept_values_for(:points_percentage_fpoints, 0_00, 55_55, 100_00) }

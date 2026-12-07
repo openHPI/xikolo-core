@@ -62,7 +62,7 @@ describe QuizItemPresenter, type: :presenter do
         it { is_expected.to eq(:start_exam) }
 
         context 'when the exam has been passed' do
-          let(:submission) { instance_double(QuizService::QuizSubmission, submitted: true, points: 70, max_points: 100) }
+          let(:submission) { instance_double(QuizService::QuizSubmission, submitted?: true, passed?: true) }
 
           it { is_expected.to be_nil }
         end
@@ -70,7 +70,7 @@ describe QuizItemPresenter, type: :presenter do
     end
 
     context 'with a previous submission' do
-      let(:submission) { instance_double(QuizService::QuizSubmission, submitted: true) }
+      let(:submission) { instance_double(QuizService::QuizSubmission, submitted?: true) }
 
       it { is_expected.to eq(:retake_with_results) }
 

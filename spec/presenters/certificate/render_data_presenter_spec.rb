@@ -201,9 +201,35 @@ describe Certificate::RenderDataPresenter, type: :presenter do
       end
     end
 
-    context 'with exam attempts' do
-      subject(:attempts_data) { dynamic_content_data[15] }
+    context 'with a passed exam' do
+      let(:course) { create(:course, records_released: true, lang: 'de') }
+      let(:quiz) { create(:'quiz_service/quiz', :with_valid_question_pool) }
+      let(:section) { create(:'course_service/section', course:) }
+      let(:enrollment_with_evaluation) do
+        create(:'course_service/enrollment', course:, user:)
+      end
 
+      before do
+        create(:'course_service/item', :quiz, section:, content: quiz, exercise_type: 'exam')
+        question = quiz.questions.find_by!(points: 3)
+        [[2.hours.ago, 1], [1.hour.ago, 2.3]].each do |submitted_at, points|
+          submission = create(:'quiz_service/quiz_submission',
+            quiz:, course:, user:, quiz_submission_time: submitted_at)
+          create(:'quiz_service/quiz_submission_question',
+            quiz_submission: submission, quiz_question_id: question.id, points:)
+        end
+        create(:'quiz_service/quiz_submission', quiz:, course:, user:)
+      end
+
+      it 'renders the passing attempt score out of the points available in its question set' do
+        expect(dynamic_content_data[3]).to eq '2.3 von 3.0 möglichen Punkten (76.7%)'
+      end
+    end
+
+    context 'with exam attempts' do
+      subject(:attempts_data) { dynamic_content_data.sole }
+
+      let(:dynamic_content) { '<svg xmlns="http://www.w3.org/2000/svg"><text>##EXAM_ATTEMPTS##</text></svg>' }
       let(:quiz) { create(:'quiz_service/quiz', :with_valid_question_pool) }
       let(:section) { create(:'course_service/section', course:) }
 
