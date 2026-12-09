@@ -24,7 +24,7 @@ module Course
         return if @tags.blank?
 
         Global::FilterBar::Filter.new(:tags, t(:'pinboard.index.filter.tags.label'), tags_options,
-          selected: params[:tags], multi_select: true, blank_option: t(:'pinboard.index.filter.tags.placeholder'))
+          selected: params[:tags], multi_select: true)
       end
 
       def tags_options

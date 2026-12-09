@@ -54,8 +54,7 @@ class Enrollment < ApplicationRecord # rubocop:disable Layout/IndentationWidth
   validate :course_not_external
 
   after_commit(on: :create) do
-    LearningEvaluation::UpdateCourseProgressJob
-      .perform_later(course_id, user_id)
+    LearningEvaluation::UpdateCourseProgressJob.perform_later(course, user)
   end
 
   after_commit do

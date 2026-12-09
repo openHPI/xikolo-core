@@ -17,7 +17,9 @@ describe Lti::Grade, type: :model do
   describe '#schedule_publication!' do
     subject(:schedule_publication) { grade.schedule_publication! }
 
-    let(:grade) { create(:lti_grade, value: 0.5) }
+    let(:user) { create(:'account_service/user') }
+    let(:gradebook) { create(:lti_gradebook, user_id: user.id) }
+    let(:grade) { create(:lti_grade, gradebook:, value: 0.5) }
     let!(:item) { create(:item, content: grade.gradebook.exercise, max_dpoints: 30) }
 
     it 'schedules a worker' do
@@ -26,17 +28,13 @@ describe Lti::Grade, type: :model do
         .on_queue('default')
     end
 
-    it '(asynchronously) sends the correct result to xi-course' do
-      request = Stub.request(
-        :course, :put, "/results/#{grade.id}",
-        body: {user_id: grade.gradebook.user_id, item_id: item.id, points: 1.5}
-      ).to_return Stub.response(status: 201)
-
+    it 'publishes the grade as a course result' do
       perform_enqueued_jobs do
         schedule_publication
       end
 
-      expect(request).to have_been_requested
+      expect(CourseService::Result.find(grade.id))
+        .to have_attributes(user_id: user.id, item_id: item.id, dpoints: 15)
     end
 
     context 'when the submission deadline has passed' do
@@ -50,16 +48,11 @@ describe Lti::Grade, type: :model do
       end
 
       it 'marks the item completed without awarding points' do
-        request = Stub.request(
-          :course, :put, "/results/#{grade.id}",
-          body: {user_id: grade.gradebook.user_id, item_id: item.id, points: 0}
-        ).to_return Stub.response(status: 201)
-
         perform_enqueued_jobs do
           schedule_publication
         end
 
-        expect(request).to have_been_requested
+        expect(CourseService::Result.find(grade.id).dpoints).to eq(0)
       end
     end
 
@@ -74,16 +67,11 @@ describe Lti::Grade, type: :model do
       end
 
       it 'awards points' do
-        request = Stub.request(
-          :course, :put, "/results/#{grade.id}",
-          body: {user_id: grade.gradebook.user_id, item_id: item.id, points: 1.5}
-        ).to_return Stub.response(status: 201)
-
         perform_enqueued_jobs do
           schedule_publication
         end
 
-        expect(request).to have_been_requested
+        expect(CourseService::Result.find(grade.id).dpoints).to eq(15)
       end
     end
   end

@@ -42,6 +42,7 @@ describe NotificationService::NotificationMailer, type: :mailer do
     html = Nokogiri::HTML(delivered.html_part.decoded)
 
     expect(delivered.text_part.decoded).to include('Neue **Kurse**.')
+    expect(html.at_css('img[src*="/mailers/newsletter/banner"]')).to be_present
     expect(html.at_css('h1').text).to eq('Kurse & Termine')
     expect(html.at_css('.newsletter-markdown strong').text).to eq('Kurse')
     expect(html.at_css('a[href*="/courses?"]')['href']).to include('tracking_user=', 'tracking_type=news')

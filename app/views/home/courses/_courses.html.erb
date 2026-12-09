@@ -1,0 +1,3 @@
+<% courses.each do |course| %>
+  <%= render Home::CourseCard.new(course, enrollment: enrollments[course.id], layout: course_card_layout) %>
+<% end %>

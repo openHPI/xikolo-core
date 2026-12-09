@@ -3,8 +3,7 @@
 class QuizResultPresenter
   include ProgressHelper
 
-  def initialize(quiz, submission)
-    @quiz = quiz
+  def initialize(submission)
     @submission = submission
   end
 
@@ -29,7 +28,7 @@ class QuizResultPresenter
   # exams (question-pool quizzes); returns `false` for all other quiz types.
   #
   def exam?
-    @quiz['question_pool'] == true
+    @submission.quiz.question_pool?
   end
 
   def passed?

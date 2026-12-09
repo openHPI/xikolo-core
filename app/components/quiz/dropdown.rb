@@ -20,7 +20,7 @@ module Quiz
 
     def question_answers
       @question.answers.map do |a|
-        [a.text, a.id]
+        [Xikolo::S3.externalize_file_refs(a.text, public: true), a.id]
       end
     end
 

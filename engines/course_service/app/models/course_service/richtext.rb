@@ -10,6 +10,8 @@ class Richtext < ApplicationRecord # rubocop:disable Layout/IndentationWidth
     as: :content,
     dependent: :restrict_with_exception
 
+  has_many_attached :reading_materials
+
   after_commit :delete_s3_objects!, on: :destroy
 
   attribute :text, Xikolo::S3::Markup.new(

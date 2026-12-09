@@ -32,7 +32,7 @@ class Visit < ApplicationRecord # rubocop:disable Layout/IndentationWidth
   end
   after_commit(on: :create) do
     LearningEvaluation::UpdateSectionProgressJob
-      .perform_later(item.section_id, user_id)
+      .perform_later(item.section, user)
   end
 end
 end

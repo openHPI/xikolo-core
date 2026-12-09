@@ -5,7 +5,7 @@ require 'spec_helper'
 describe CourseService::AlternativeSectionProgress, type: :model do
   subject(:alternative_progress) { described_class.new(parent: parent_section, user: user_id) }
 
-  let(:user_id) { generate(:user_id) }
+  let(:user_id) { create(:'account_service/user').id }
   let!(:parent_section) { create(:'course_service/section', :parent) }
   let!(:alternative_section1) { create(:'course_service/section', :child, parent: parent_section) }
   let!(:alternative_section2) { create(:'course_service/section', :child, parent: parent_section) }

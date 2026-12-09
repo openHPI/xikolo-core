@@ -25,15 +25,14 @@ class NotificationMailer < ApplicationMailer # rubocop:disable Layout/Indentatio
 **payload.symbolize_keys, default: nil)
 
       subject = subject_for(key, payload)
-      if key == 'news.announcement'
-        newsletter(subject)
-      else
-        mail(
-          to: @receiver.email,
-          subject:,
-          template_path: 'notification_service/notifications',
-          template_name: key.tr('.', '/')
-        )
+      case key
+        when 'news.announcement'
+          newsletter(subject)
+        when 'course.announcement', 'pinboard.new_post', 'pinboard.new_thread', 'pinboard.blocked_item'
+          shared_notification(subject)
+        else
+          mail(to: @receiver.email, subject:, template_path: 'notification_service/notifications',
+            template_name: key.tr('.', '/'))
       end
     end
   end
@@ -49,6 +48,8 @@ class NotificationMailer < ApplicationMailer # rubocop:disable Layout/Indentatio
           markdown: locale_string_from(@payload.text),
           label: @payload.mailheader_type,
           test: @payload.test?,
+          header_label: 'open4All Newsletter',
+          show_notification_settings: true,
           unsubscribe_announcement_url: @payload.disable_link_local,
           unsubscribe_all_url: @payload.disable_link_global,
         }
@@ -56,14 +57,50 @@ class NotificationMailer < ApplicationMailer # rubocop:disable Layout/Indentatio
     end
   end
 
-  MAILS_WITH_OLD_LAYOUT = %w[
-    pinboard.blocked_item
-    report.new_report
-  ].freeze
-  private_constant :MAILS_WITH_OLD_LAYOUT
+  def shared_notification(subject)
+    mail(to: @receiver.email, subject:) do |format|
+      format.text { render template: "notification_service/notifications/#{@key.tr('.', '/')}" }
+      format.html do
+        template, body_locals = notification_view
+        render template:, layout: 'mailer', locals: body_locals.merge(
+          subject:,
+          header_label: @payload.mailheader_type || subject,
+          header_detail: @payload.mailheader_info,
+          unsubscribe_announcement_url: @payload.disable_link_local,
+          unsubscribe_all_url: @payload.disable_link_global,
+          notification_settings: {
+            translation_key: 'notification_service.application_mailer.disable_link',
+            email: @receiver.email,
+            type_key: "notifications.type.#{@key}",
+          }
+        )
+      end
+    end
+  end
+
+  def notification_view
+    translation_key = "notification_service.notifications.#{@key}"
+    case @key
+      when 'course.announcement'
+        ['mailers/announcement', {
+          title: locale_string_from(@payload.title),
+          markdown: locale_string_from(@payload.text),
+          markdown_renderer: MarkdownService,
+          test_notice: (@payload.test? ? t("#{translation_key}.test_notice") : nil),
+        }]
+      when 'pinboard.blocked_item'
+        ['mailers/forum_blocked_item', {item_url: @payload.item_url}]
+      else
+        ['mailers/forum_activity', {
+          payload: @payload,
+          translation_key:,
+          show_reply_hint: @key == 'pinboard.new_post' && @payload.topic_author_id == @receiver.id,
+        }]
+    end
+  end
 
   def layout_name
-    "notification_service/#{MAILS_WITH_OLD_LAYOUT.include?(@key) ? 'old' : 'foundation'}"
+    @key == 'pinboard.blocked_item' ? 'notification_service/old' : 'notification_service/mailer'
   end
 
   # For the following notification types, we let mailboxes know that we are

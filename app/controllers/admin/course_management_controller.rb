@@ -25,35 +25,19 @@ class Admin::CourseManagementController < Admin::BaseController
       @user = Xikolo::Account::User.find params[:user_id]
       @homework_submissions = []
       @course.items.quiz.where(exercise_type: %w[main bonus]).course_order.each do |item|
-        @homework_submissions << result = {title: item.title}
+        quiz = item.content
+        next unless quiz
 
-        Xikolo::Quiz::Quiz.find item.content.id do |quiz|
-          result.merge!(
-            quiz_id: quiz.id,
-            allowed_attempts: quiz.current_allowed_attempts,
-            unlimited_attempts: quiz.current_unlimited_attempts
-          )
-
-          if item.section_id
-            result[:title] = "#{item.section.title}/#{result[:title]}"
-          end
-
-          quiz_api.rel(:user_quiz_attempts).get({
-            user_id: params[:user_id],
-            quiz_id: quiz.id,
-          }).then do |attempts|
-            remaining_attempts = quiz.current_allowed_attempts +
-                                 attempts['additional_attempts'] -
-                                 attempts['attempts']
-
-            result.merge!(
-              additional_attempts: attempts['additional_attempts'],
-              remaining_attempts:,
-              attempts: attempts['attempts']
-            )
-          end.value
-        end
-      rescue Acfs::InvalidResource
+        attempts = QuizService::UserQuizAttempts.new(user_id: params[:user_id], quiz_id: quiz.id)
+        @homework_submissions << {
+          title: [item.section&.title, item.title].compact.join('/'),
+          quiz_id: quiz.id,
+          allowed_attempts: quiz.allowed_attempts,
+          unlimited_attempts: quiz.unlimited_attempts,
+          additional_attempts: attempts.additional_attempts,
+          remaining_attempts: attempts.remaining_attempts(allowed_attempts: quiz.allowed_attempts),
+          attempts: attempts.attempts,
+        }
       end
     end
     Acfs.run
@@ -135,10 +119,6 @@ class Admin::CourseManagementController < Admin::BaseController
     end
 
     course
-  end
-
-  def quiz_api
-    @quiz_api ||= Xikolo.api(:quiz).value!
   end
 end
 # rubocop:enable all

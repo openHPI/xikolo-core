@@ -171,6 +171,7 @@ Rails.application.routes.draw do
 
   get '/learn/:id/content/:blob_id/*path', to: 'cmi5_contents#show', as: :course_content, format: false
 
+  resource :course_archive, only: %i[show], module: 'home', path: 'course-archive'
   resources :courses, only: %i[index], module: 'home', path: 'learn'
   resources :courses, only: %i[create update new edit], module: 'admin', path: 'learn'
   resources :courses, only: %i[show], module: 'course', path: 'learn' do

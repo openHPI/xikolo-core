@@ -7,46 +7,21 @@ RSpec.describe 'Versioned Questions', :versioning, type: :request do
 
   let(:question) { create(:'quiz_service/multiple_choice_question', points: 3) }
 
-  before do
-    Stub.request(
-      :course, :get, '/items',
-      query: {content_id: question.quiz_id}
-    ).to_return Stub.json([
-      {id: '53d99410-28c1-4516-8ef5-49ed0e593918', max_points: 10.0},
-    ])
-    Stub.request(
-      :course, :patch, '/items/53d99410-28c1-4516-8ef5-49ed0e593918',
-      body: hash_including(max_points: 9.0)
-    ).to_return Stub.json({max_points: 9.0})
-    Stub.request(
-      :course, :patch, '/items/53d99410-28c1-4516-8ef5-49ed0e593918',
-      body: hash_including(max_points: 6.0)
-    ).to_return Stub.json({max_points: 6.0})
-    Stub.request(
-      :course, :patch, '/items/53d99410-28c1-4516-8ef5-49ed0e593918',
-      body: hash_including(max_points: 4.0)
-    ).to_return Stub.json({max_points: 4.0})
-    Stub.request(
-      :course, :patch, '/items/53d99410-28c1-4516-8ef5-49ed0e593918',
-      body: hash_including(max_points: 3.0)
-    ).to_return Stub.json({max_points: 3.0})
-    Stub.request(
-      :course, :patch, '/items/53d99410-28c1-4516-8ef5-49ed0e593918',
-      body: hash_including(max_points: 2.0)
-    ).to_return Stub.json({max_points: 2.0})
-  end
+  let(:item) { create(:item, content: question.quiz, exercise_type: 'main', max_points: question.points) }
 
   it 'returns one version at the beginning' do
     expect(question.versions.size).to be 1
   end
 
   it 'returns two versions when modified' do
+    item
     api.rel(:question).put({points: 4}, params: {id: question.id}).value!
     question.reload
     expect(question.versions.size).to be 2
   end
 
   it 'answers with the previous version' do
+    item
     api.rel(:question).put({points: 4}, params: {id: question.id}).value!
     question.reload
     expect(question.points).to eq 4
@@ -57,7 +32,7 @@ RSpec.describe 'Versioned Questions', :versioning, type: :request do
     # TODO: Move resources in let/before blocks
     it 'returns version of question at this time' do
       Timecop.travel(2008, 9, 1, 12, 0, 0)
-      question
+      item
       Timecop.travel(2010, 9, 1, 12, 0, 0)
       api.rel(:question).put({points: 4}, params: {id: question.id}).value!
       Timecop.return
@@ -75,6 +50,7 @@ RSpec.describe 'Versioned Questions', :versioning, type: :request do
 
     it 'returns list with questions in version at this time' do
       Timecop.travel(2008, 9, 1, 12, 0, 0)
+      item
       question1 = question
       question2 = create(:'quiz_service/multiple_choice_question', quiz: question1.quiz, points: 2)
       Timecop.travel(2010, 9, 1, 12, 0, 0)

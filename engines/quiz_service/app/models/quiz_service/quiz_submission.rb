@@ -94,6 +94,14 @@ class QuizSubmission < ApplicationRecord # rubocop:disable Layout/IndentationWid
     points.to_f * 100 / max_points.to_f
   end
 
+  def questions
+    return quiz.questions unless quiz.question_pool?
+
+    quiz.questions.joins(:quiz_submission_questions)
+      .where(quiz_submission_questions: {quiz_submission_id: id})
+      .reorder('quiz_submission_questions.position', 'quiz_submission_questions.created_at')
+  end
+
   def snapshot_id
     quiz_submission_snapshot&.id
   end

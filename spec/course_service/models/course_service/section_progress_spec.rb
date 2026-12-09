@@ -6,7 +6,8 @@ describe CourseService::SectionProgress, type: :model do
   subject(:progress) { described_class.create!(section:, user_id:) }
 
   let(:section) { create(:'course_service/section') }
-  let(:user_id) { create(:'account_service/user').id }
+  let(:user) { create(:'account_service/user') }
+  let(:user_id) { user.id }
 
   let!(:videos) do
     Array.new(2) {|i| create(:'course_service/item', title: "Video #{i + 1}", section:) }
@@ -527,7 +528,7 @@ describe CourseService::SectionProgress, type: :model do
     it 'triggers the update of the corresponding course progress' do
       expect { destroy_progress }
         .to have_enqueued_job(CourseService::LearningEvaluation::UpdateCourseProgressJob)
-        .with(section.course_id, user_id)
+        .with(section.course, user)
         .exactly(:once)
     end
   end

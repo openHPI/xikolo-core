@@ -28,7 +28,7 @@ module Home
     end
 
     def reset_path
-      filter_path({sort: selected_sort}.compact)
+      filter_path({sort: selected_sort, layout: layout_param}.compact)
     end
 
     # Only lists formats with at least one learning unit in the given scope.
@@ -52,6 +52,27 @@ module Home
       end
     end
 
+    def layout_toggle
+      Global::FilterBar::LayoutToggle.new(
+        selected: @layout,
+        paths: {list: layout_path(:list), grid: layout_path(:grid)},
+        css_classes: 'max-sm:hidden'
+      )
+    end
+
+    # Keeps the applied filters, format and sort when switching the layout.
+    def layout_path(layout)
+      query = filter_query.except('layout')
+      query[:course_format] = selected_format if selected_format
+      query['layout'] = 'list' if layout == :list
+      filter_path(query)
+    end
+
+    # The grid is the default, so it is left out of URLs.
+    def layout_param
+      'list' if @layout == :list
+    end
+
     # Formats the controller applies as a filter, whether or not they get a tab.
     def selectable_formats
       ::CourseService::Course.course_formats.keys
@@ -61,9 +82,9 @@ module Home
       params[:course_format].presence_in(selectable_formats)
     end
 
-    # Keeps the selected format when the search form is submitted.
+    # Keeps the selected format and layout when the search form is submitted.
     def hidden_fields
-      {course_format: selected_format}.compact
+      {course_format: selected_format, layout: layout_param}.compact
     end
 
     def applied_format

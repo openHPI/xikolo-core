@@ -3,99 +3,67 @@
 require 'spec_helper'
 
 describe NewsService::FilterByConsents, type: :model do
-  subject(:filtered) { described_class.new recipient, consents }
+  subject(:filtered) { described_class.new(recipient, required_consents) }
 
-  let(:consents) { [] }
-  let(:message) { create(:'news_service/message', consents:) }
+  let(:required_consents) { [] }
+  let(:message) { create(:'news_service/message', consents: required_consents) }
+  let(:first_treatment) { create(:'account_service/treatment') }
+  let(:second_treatment) { create(:'account_service/treatment') }
 
-  describe 'for user' do
-    let(:recipient) { NewsService::Recipient::User.new 'the_id' }
-    let(:user_groups) { [] }
+  shared_context 'with required consents' do
+    let(:required_consents) { [first_treatment.group.name, second_treatment.group.name] }
+  end
 
-    before do
-      Stub.request(:account, :get, '/users/the_id')
-        .to_return Stub.json({
-          id: 'the_id',
-          groups_url: '/account_service/users/the_id/groups',
-        })
-      Stub.request(:account, :get, '/users/the_id/groups')
-        .to_return Stub.json(user_groups)
+  describe 'for a user' do
+    let(:user) { create(:'account_service/user') }
+    let(:recipient) { NewsService::Recipient::User.new(user.id) }
+
+    it 'yields the user without required consents' do
+      expect(filtered.each.pluck('id')).to eq([user.id])
     end
 
-    it 'without consents yields once' do
-      expect {|b| filtered.each(&b) }.to yield_control.once
-    end
+    context 'with required consents' do
+      include_context 'with required consents'
 
-    context 'with consent filter' do
-      let(:consents) { %w[treatment.consent1 treatment.consent2] }
+      before { create(:'account_service/consent', treatment: first_treatment, user:) }
 
-      context 'and the user consented to all treatments' do
-        let(:user_groups) { [{name: 'treatment.consent1'}, {name: 'treatment.consent2'}] }
-
-        it 'yields once' do
-          expect {|b| filtered.each(&b) }.to yield_successive_args(
-            hash_including('id' => 'the_id')
-          )
-        end
+      it 'excludes a user who only agreed to one treatment' do
+        expect(filtered.each.to_a).to be_empty
       end
 
-      context 'and the user did not consent to all treatments' do
-        let(:user_groups) { [{name: 'treatment.consent1'}] }
+      it 'includes a user who agreed to both treatments' do
+        create(:'account_service/consent', treatment: second_treatment, user:)
 
-        it 'does not yield' do
-          expect {|b| filtered.each(&b) }.not_to yield_control
-        end
+        expect(filtered.each.pluck('id')).to eq([user.id])
       end
     end
   end
 
-  describe 'for group' do
-    let(:recipient) { NewsService::Recipient::Group.new 'the.id', message }
+  describe 'for a group' do
+    let(:group) { create(:'account_service/group') }
+    let(:users) { create_list(:'account_service/user', 4) }
+    let(:recipient) { NewsService::Recipient::Group.new(group.name, message) }
 
     before do
-      Stub.request(:account, :get, '/groups/the.id')
-        .to_return Stub.json({members_url: '/account_service/groups/the.id/members'})
-
-      Stub.request(:account, :get, '/groups/the.id/members')
-        .to_return Stub.json(
-          [{id: 1}, {id: 2}],
-          headers: {
-            'Link' => '</account_service/groups/the.id/members?page=2>; rel="next"',
-          }
-        )
-      Stub.request(:account, :get, '/groups/the.id/members?page=2')
-        .to_return Stub.json([{id: 3}, {id: 4}])
+      users.each {|user| create(:'account_service/membership', group:, user:) }
     end
 
-    it 'without consents yields for all members' do
-      expect {|b| filtered.each(&b) }.to yield_control.exactly(4).times
+    it 'yields all members without required consents' do
+      expect(filtered.each.pluck('id')).to match_array(users.map(&:id))
     end
 
-    context 'with consent filter' do
-      let(:consents) { %w[treatment.consent1 treatment.consent2] }
+    context 'with required consents' do
+      include_context 'with required consents'
 
-      context 'and not all users consented to all required treatments' do
-        before do
-          Stub.request(:account, :get, '/groups/treatment.consent1')
-            .to_return Stub.json({memberships_url: '/account_service/groups/treatment.consent2/memberships'})
-          Stub.request(:account, :get, '/groups/treatment.consent2')
-            .to_return Stub.json({memberships_url: '/account_service/groups/treatment.consent2/memberships'})
-          Stub.request(
-            :account, :get, '/groups/treatment.consent1/memberships',
-            query: {per_page: 10_000}
-          ).to_return Stub.json([{user: 1}, {user: 2}, {user: 4}])
-          Stub.request(
-            :account, :get, '/groups/treatment.consent2/memberships',
-            query: {per_page: 10_000}
-          ).to_return Stub.json([{user: 1}, {user: 4}])
+      it 'yields only members who agreed to both treatments' do
+        [users.first, users.second, users.last].each do |user|
+          create(:'account_service/consent', treatment: first_treatment, user:)
+        end
+        [users.first, users.last].each do |user|
+          create(:'account_service/consent', treatment: second_treatment, user:)
         end
 
-        it 'yields for all members but two' do
-          expect {|b| filtered.each(&b) }.to yield_successive_args(
-            hash_including('id' => 1),
-            hash_including('id' => 4)
-          )
-        end
+        expect(filtered.each.pluck('id')).to contain_exactly(users.first.id, users.last.id)
       end
     end
   end

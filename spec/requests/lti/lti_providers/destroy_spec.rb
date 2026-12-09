@@ -12,12 +12,6 @@ describe 'LTI Providers: Destroy', type: :request do
 
   before do
     sign_in(user:) if authenticate
-
-    Stub.request(
-      :course, :get, "/courses/#{course['course_code']}"
-    ).to_return Stub.json(
-      course
-    )
     provider
   end
 

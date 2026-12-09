@@ -3,26 +3,15 @@
 require 'spec_helper'
 
 describe Admin::Statistics::Course::TotalQuizPerformance do
-  before do
-    quiz1 = build(:'course:item', :quiz, content_id: 'quiz-1', exercise_type: 'main')
-    quiz2 = build(:'course:item', :quiz, content_id: 'quiz-2', exercise_type: 'bonus')
+  it 'aggregates graded quiz performance and ignores a quiz with no available points' do
+    section = create(:section, published: true)
+    quiz = create(:'quiz_service/quiz')
+    question = create(:'quiz_service/multiple_choice_question', quiz:, points: 100)
+    submission = create(:'quiz_service/quiz_submission', :submitted, quiz:)
+    create(:'quiz_service/quiz_submission_question', quiz_submission: submission, quiz_question_id: question.id, points: 80)
+    create(:item, section:, content: quiz, exercise_type: 'main', published: true)
+    create(:item, section:, content: create(:'quiz_service/quiz'), exercise_type: 'bonus', published: true)
 
-    Stub.request(:course, :get, '/items', query: hash_including(
-      course_id: 'test-course',
-      content_type: 'QuizService::Quiz',
-      exercise_type: 'main,bonus',
-      was_available: 'true'
-    )).to_return Stub.json([quiz1, quiz2])
-
-    Stub.request(:quiz, :get, '/submission_statistics/quiz-1')
-      .to_return Stub.json({'avg_points' => 80, 'max_points' => 100})
-    Stub.request(:quiz, :get, '/submission_statistics/quiz-2')
-      .to_return Stub.json({}) # Missing stats
-  end
-
-  it 'aggregates stats across quizzes and skips missing ones' do
-    result = described_class.call(course_id: 'test-course', type: :graded)
-
-    expect(result).to be(0.8) # Only quiz1: 80/100
+    expect(described_class.call(course_id: section.course_id, type: :graded)).to eq(0.8)
   end
 end

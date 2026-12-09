@@ -11,12 +11,6 @@ describe QuizRecapController, type: :controller do
 
   before do
     course
-    Stub.request(
-      :course, :get, '/enrollments',
-      query: {user_id:, course_id:}
-    ).to_return Stub.json([
-      {id: SecureRandom.uuid},
-    ])
   end
 
   describe '#index' do

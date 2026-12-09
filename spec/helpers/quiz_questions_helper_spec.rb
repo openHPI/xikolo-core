@@ -11,12 +11,8 @@ describe QuizQuestionsHelper, type: :helper do
     QuizQuestionsHelperTestClass.new.question_status(question, submission_question:)
   end
 
-  let(:question_class) { Xikolo::Quiz::Question }
-  let(:question) do
-    double = instance_double(question_class, points: max_points)
-    allow(double).to receive(:is_a?).and_return(question_class == Xikolo::Quiz::EssayQuestion)
-    double
-  end
+  let(:question_class) { QuizService::MultipleChoiceQuestion }
+  let(:question) { question_class.new(points: max_points) }
   let(:submission_question) { instance_double(QuizService::QuizSubmissionQuestion, points: earned_points) }
   let(:max_points) { 10.0 }
   let(:earned_points) { 10.0 }
@@ -34,7 +30,7 @@ describe QuizQuestionsHelper, type: :helper do
   end
 
   context 'with a free text question (auto-graded)' do
-    let(:question_class) { Xikolo::Quiz::FreeTextQuestion }
+    let(:question_class) { QuizService::FreeTextQuestion }
 
     it 'is correct when the learner earned full points' do
       expect(status).to eq 'correct'
@@ -50,7 +46,7 @@ describe QuizQuestionsHelper, type: :helper do
   end
 
   context 'with an essay question (manually graded)' do
-    let(:question_class) { Xikolo::Quiz::EssayQuestion }
+    let(:question_class) { QuizService::EssayQuestion }
 
     it 'returns nil' do
       expect(status).to be_nil

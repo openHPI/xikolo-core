@@ -73,24 +73,23 @@ describe 'Course: Pinboard: List', type: :request do
         page.find('form[action*=pinboard]').tap do |filter_bar|
           expect(filter_bar).to have_select('Sort by', options: ['Most recent activity', 'Latest questions', 'Best voted first'])
           expect(filter_bar).to have_field('Search')
-          expect(filter_bar).to have_no_select('Tags')
+          expect(filter_bar).to have_no_text('Tags')
         end
       end
 
       context 'with explicit tags available' do
-        before do
-          Stub.request(:pinboard, :get, '/explicit_tags',
-            query: hash_including(course_id: course.id))
-            .to_return Stub.json([{id: generate(:uuid), name: 'Databases', course_id: course.id}])
-        end
+        let(:databases) { create(:'pinboard_service/explicit_tag', name: 'Databases', course_id: course.id) }
+        let(:sql) { create(:'pinboard_service/explicit_tag', name: 'SQL', course_id: course.id) }
+        let(:params) { {tags: [databases.id, sql.id]} }
 
-        it 'has a tags select in the filter bar' do
+        it 'checks the selected course tags in the filter' do
           list_threads
 
-          page.find('form[action*=pinboard]').tap do |filter_bar|
-            # The placeholder is part of the options for a multiple select
-            expect(filter_bar).to have_select('Tags', options: ['Select tags', 'Databases'])
-          end
+          filter_bar = page.find('form[action*=pinboard]')
+          expect(filter_bar).to have_text('Tags (2)')
+          expect(filter_bar).to have_checked_field('Databases', visible: :all)
+          expect(filter_bar).to have_checked_field('SQL', visible: :all)
+          expect(filter_bar).to have_button('Apply filters', visible: :all)
         end
       end
 

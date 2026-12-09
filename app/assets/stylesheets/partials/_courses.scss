@@ -56,17 +56,6 @@ $course-page-padding: 15px;
   padding: 5 * $spacing-steps;
 }
 
-.load-more {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-
-  p {
-    @include font-sm;
-  }
-}
-
 /*------------------------------------*\
     $Course-Item
 \*------------------------------------*/

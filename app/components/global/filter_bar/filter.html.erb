@@ -1,21 +1,44 @@
-<%= tag.div class: class_names(
-  'w-full min-w-0',
-  'x-select x-select-neutral sm:w-auto sm:max-w-80' => !@multi_select,
-  'filter-bar-multiselect sm:w-80' => @multi_select,
-  'cursor-not-allowed opacity-50' => !@visible
-) do %>
-  <%= label_tag @key, class: (@multi_select ? 'sr-only' : 'x-label border-0 text-base-content') do %>
-    <%= @title %><%= ':' unless @multi_select %>
-  <% end %>
+<% if @multi_select && @visible %>
+  <button type="button" class="x-select x-select-neutral w-full cursor-pointer sm:w-64" popovertarget="<%= popover_id %>">
+    <%= @title %><%= " (#{selected_values.size})" if selected_values.any? %>
+  </button>
 
-  <% if @visible %>
-    <%= select_tag @key,
-      options_for_select(options_with_blank, selected: @selected, disabled: t(:'components.filter_bar.filter.divider')),
-      class: 'min-w-0',
-      data: {change: 'submit', behavior: ('custom-select' if @multi_select)},
-      multiple: @multi_select %>
-  <% else %>
-    <span class="truncate"><%= disabled_select_text %></span>
-    <%= hidden_field_tag @key, @selected %>
+  <div
+    id="<%= popover_id %>"
+    popover="auto"
+    class="x-dropdown mt-2 w-[anchor-size(width)] rounded-box bg-base-100 p-2 shadow-md"
+    data-filter-bar-target="dropdown"
+  >
+    <fieldset class="max-h-60 overflow-y-auto">
+      <legend class="sr-only"><%= @title %></legend>
+      <% @options.each do |label, value = label| %>
+        <label class="x-label w-full items-start px-2 py-1.5 leading-7 whitespace-normal wrap-anywhere text-base-content">
+          <%= check_box_tag "#{@key}[]", value, selected_values.include?(value.to_s),
+            id: nil, class: 'x-checkbox x-checkbox-sm x-checkbox-neutral' %>
+          <%= label %>
+        </label>
+      <% end %>
+    </fieldset>
+
+    <div class="mt-2 text-end">
+      <button type="submit" class="x-btn x-btn-neutral x-btn-sm"><%= t(:'components.filter_bar.filter.apply') %></button>
+    </div>
+  </div>
+<% else %>
+  <%= tag.div class: class_names(
+    'x-select x-select-neutral w-full min-w-0 sm:w-auto sm:max-w-80',
+    'cursor-not-allowed opacity-50' => !@visible
+  ) do %>
+    <%= label_tag @key, "#{@title}:", class: 'x-label border-0 text-base-content' %>
+
+    <% if @visible %>
+      <%= select_tag @key,
+        options_for_select(options_with_blank, selected: @selected, disabled: t(:'components.filter_bar.filter.divider')),
+        class: 'min-w-0',
+        data: {change: 'submit'} %>
+    <% else %>
+      <span class="truncate"><%= disabled_select_text %></span>
+      <%= hidden_field_tag @key, @selected %>
+    <% end %>
   <% end %>
 <% end %>

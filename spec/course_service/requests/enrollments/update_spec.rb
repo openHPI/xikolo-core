@@ -5,7 +5,8 @@ require 'spec_helper'
 describe 'Enrollment: Update', type: :request do
   let(:api) { restify_with_headers(course_service.root_url).get.value! }
 
-  let(:user_id) { create(:'account_service/user').id }
+  let(:user) { create(:'account_service/user') }
+  let(:user_id) { user.id }
 
   around do |example|
     perform_enqueued_jobs { example.run }
@@ -37,7 +38,7 @@ describe 'Enrollment: Update', type: :request do
         create(:'course_service/result', item:, user_id:, dpoints: 49)
 
         CourseService::LearningEvaluation::UpdateCourseProgressJob
-          .perform_now(course.id, user_id)
+          .perform_now(course, user)
       end
 
       context 'with previously nil' do

@@ -25,7 +25,7 @@ Restify, Acfs, `app/forms/`, `app/inputs/`, `app/handlers/`, and Draper decorato
 This started as separate microservices and is now a **single Rails app that plays both roles**:
 
 - **Internal services** live as Rails engines in `engines/` (`account_service`, `course_service`, `news_service`, `notification_service`, `pinboard_service`, `quiz_service`). Each is mounted under `/<name>_service` in `config/routes.rb` and exposes a JSON API (controllers under an `api` namespace, e.g. `engines/account_service/app/controllers/account_service/api/`). Engines hold the persisted models and the operations that mutate them.
-- **The frontend app** (`app/`) renders the UI and talks to those services **over HTTP**, using the client gems in `clients/` (`xikolo-account`, `xikolo-course`, `xikolo-pinboard`, `xikolo-quiz`, `xikolo-submission`).
+- **The frontend app** (`app/`) renders the UI and talks to those services **over HTTP**, using the client gems in `clients/` (`xikolo-account`, `xikolo-course`, `xikolo-pinboard`, `xikolo-quiz`).
 - In development, `bin/dev` runs the frontend on port 3000 and the mounted services on port 3333. The frontend connects to the services using `XIKOLO_SERVICE_*` environment variables. Internal service calls use the `XIKOLO_WEB_API` bearer token for authentication. See `constraints/service_authorization_constraint.rb`.
 - Service databases have since been consolidated into one, so **foreign keys are now allowed and encouraged** (historically they weren't).
 

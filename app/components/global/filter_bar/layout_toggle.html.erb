@@ -1,0 +1,16 @@
+<div
+  class="<%= class_names('x-join shrink-0', @css_classes) %>"
+  role="group"
+  aria-label="<%= t(:'components.filter_bar.layout.label') %>"
+>
+  <% layouts.each do |layout, icon| %>
+    <%# Replace the history entry, so switching layouts does not add steps to the back button. %>
+    <%= link_to @paths.fetch(layout),
+      class: class_names('x-btn x-btn-square x-join-item', selected?(layout) ? 'x-btn-neutral' : 'x-btn-outline'),
+      aria: {current: selected?(layout)},
+      data: {turbo_action: 'replace'} do %>
+      <%= helpers.pixelart_icon(icon, css_class: 'size-5') %>
+      <span class="sr-only"><%= t(:"components.filter_bar.layout.#{layout}") %></span>
+    <% end %>
+  <% end %>
+</div>

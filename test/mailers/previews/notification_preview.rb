@@ -24,6 +24,7 @@ class NotificationPreview < ActionMailer::Preview
         answer_author_name: 'Rüdiger',
         timestamp: 1.minute.ago.to_s,
         link: Xikolo.base_url.join('pinboard/post').to_s,
+        **preview_unsubscribe_links(local_key: 'pinboard'),
       }
     )
   end
@@ -40,6 +41,7 @@ class NotificationPreview < ActionMailer::Preview
         course_name: 'All about online teaching',
         timestamp: 1.minute.ago.to_s,
         link: Xikolo.base_url.join('pinboard/post').to_s,
+        **preview_unsubscribe_links(local_key: 'pinboard'),
       }
     )
   end
@@ -50,6 +52,7 @@ class NotificationPreview < ActionMailer::Preview
       'pinboard.blocked_item',
       {
         item_url: 'https://www.example.com',
+        **preview_unsubscribe_links,
       }
     )
   end
@@ -59,6 +62,7 @@ class NotificationPreview < ActionMailer::Preview
       receiver,
       'course.announcement',
       {
+        title: {'en' => 'Course update'},
         text: 'This is a course announcement',
         course_title: 'Course title',
       }
@@ -92,6 +96,18 @@ class NotificationPreview < ActionMailer::Preview
   end
 
   private
+
+  def preview_unsubscribe_links(local_key: nil)
+    url = Addressable::URI.parse(Xikolo.base_url.join('notification_user_settings/disable').to_s)
+    url.query_values = {email: receiver.email, hash: 'preview', key: 'global'}
+
+    links = {disable_link_global: url.to_s}
+    if local_key
+      url.query_values = url.query_values.merge('key' => local_key)
+      links[:disable_link_local] = url.to_s
+    end
+    links
+  end
 
   def receiver
     @receiver ||= NotificationService::Resources::Receiver.new({

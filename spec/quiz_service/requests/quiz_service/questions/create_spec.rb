@@ -11,20 +11,14 @@ RSpec.describe 'Questions: Create', type: :request do
   let(:quiz) { create(:'quiz_service/quiz') }
   let(:qid) { UUID4(quiz.id).to_s(format: :base62) }
 
-  before do
-    Stub.request(
-      :course, :get, '/items',
-      query: {content_id: payload[:quiz_id]}
-    ).to_return Stub.json([
-      {id: '53d99410-28c1-4516-8ef5-49ed0e593918'},
-    ])
-    Stub.request(
-      :course, :patch, '/items/53d99410-28c1-4516-8ef5-49ed0e593918',
-      body: hash_including(max_points: 10.0)
-    ).to_return Stub.json({max_points: 10.0})
-  end
+  let!(:item) { create(:item, content: quiz, exercise_type: 'main') }
 
   it { is_expected.to respond_with :created }
+
+  it 'sets the maximum points on the course item' do
+    creation
+    expect(item.reload.max_points).to eq(payload[:points])
+  end
 
   it 'creates a new question' do
     expect { creation }.to change(QuizService::Question, :count).from(0).to(1)

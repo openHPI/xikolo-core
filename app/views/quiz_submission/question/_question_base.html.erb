@@ -2,12 +2,12 @@
 <div class="quiz-question multiple-answer" id="<%= question.id %>" data-testid="quiz-question">
   <div class="question">
     <div class="prose prose-sm max-w-none" lang="<%= item.lang %>">
-      <%== render_markdown question.text, allow_tables: true %>
+      <%== render_markdown Xikolo::S3.externalize_file_refs(question.text, public: true), allow_tables: true %>
     </div>
   </div>
 
   <div class="question-content">
-    <% if question.is_a? Xikolo::Quiz::FreeTextQuestion %>
+    <% if question.is_a? QuizService::FreeTextQuestion %>
       <div class="mt-4"></div>
       <% user_answer = nil %>
       <% if show_solution && user_submission %>
@@ -24,7 +24,7 @@
         show_solution: show_solution, question: question,
         answer: question.answers.first, user_submission: user_answer,
         lang: item.lang %>
-    <% elsif question.is_a? Xikolo::Quiz::EssayQuestion %>
+    <% elsif question.is_a? QuizService::EssayQuestion %>
       <div class="mt-4"></div>
       <% if show_solution && user_submission %>
         <% user_answer = user_submission.quiz_submission_answers.first&.user_answer_text %>
@@ -41,9 +41,9 @@
       <%= render 'quiz_submission/question/essay',
         show_solution: show_solution, question: question,
         answer: question.answers.first, user_submission: user_answer %>
-    <% elsif question.is_a?(Xikolo::Quiz::MultipleChoiceQuestion) && item.survey? && !show_solution && question.answers.size >= Xikolo.config.multiple_choice_answers_as_dropdown_threshold %>
+    <% elsif question.is_a?(QuizService::MultipleChoiceQuestion) && item.survey? && !show_solution && question.answers.size >= Xikolo.config.multiple_choice_answers_as_dropdown_threshold %>
       <%= render Quiz::Dropdown.new(question, submission: defined?(user_submission) ? user_submission : nil, snapshot: snapshot) %>
-    <% elsif question.is_a? Xikolo::Quiz::MultipleAnswerQuestion %>
+    <% elsif question.is_a? QuizService::MultipleAnswerQuestion %>
       <%= render Quiz::CheckBoxes.new(question, submission: defined?(user_submission) ? user_submission : nil, snapshot: snapshot, show_solution: show_solution, lang: item.lang) %>
     <% else %>
       <% question.answers.each do |answer| %>
@@ -74,7 +74,7 @@
         <h3 class="m-0 font-medium text-base-content"><%= t('quiz_submission.explanation_for_answer') %></h3>
       </div>
       <div class="prose prose-sm max-w-none mt-2" lang="<%= item.lang %>">
-        <%== render_markdown(question.explanation, allow_tables: true) %>
+        <%== render_markdown Xikolo::S3.externalize_file_refs(question.explanation, public: true), allow_tables: true %>
       </div>
     <% end %>
   </div>

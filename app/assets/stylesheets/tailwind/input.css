@@ -201,55 +201,6 @@ are styled consistently across browsers. */
   @apply text-base-content;
 }
 
-/* Keep the retained tag picker aligned with native filter controls.
-Scoped selectors override TomSelect's unlayered legacy styles. */
-.filter-bar-multiselect {
-  .ts-wrapper {
-    @apply w-full min-w-0;
-  }
-
-  .ts-wrapper.multi .ts-control {
-    @apply min-h-12 items-center rounded-(--radius-field) border-base-content/20 bg-base-100 px-3 py-2 text-base text-base-content;
-  }
-
-  .ts-control input {
-    @apply text-base text-base-content;
-  }
-
-  .ts-control input::placeholder {
-    @apply text-base-content/50;
-  }
-
-  .ts-wrapper:focus-within .ts-control {
-    @apply outline-2 outline-offset-2 outline-base-content/50;
-  }
-
-  .ts-wrapper.multi .ts-control .item {
-    @apply rounded-(--radius-selector) bg-base-200 text-base-content;
-  }
-
-  .ts-wrapper.multi .ts-control .item.active,
-  .ts-dropdown .highlight {
-    @apply bg-base-300;
-  }
-
-  .ts-wrapper.multi .ts-control .item .remove {
-    @apply border-base-300 hover:bg-base-300;
-  }
-
-  .ts-wrapper .clear-button {
-    @apply top-1/2;
-  }
-
-  .ts-dropdown {
-    @apply overflow-hidden rounded-(--radius-box) border border-base-300 bg-base-100 text-base text-base-content;
-  }
-
-  .ts-dropdown .active {
-    @apply bg-base-200 text-base-content;
-  }
-}
-
 /* Bootstrap sets `margin: 4px 0 0` on checkbox/radio inputs, which shifts the
 quiz-answer controls below the answer text. Reset it so the control, text, and
 badge align within the flex row. */

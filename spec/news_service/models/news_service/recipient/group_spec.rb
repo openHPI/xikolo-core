@@ -3,41 +3,31 @@
 require 'spec_helper'
 
 describe NewsService::Recipient::Group, type: :model do
-  subject(:recipient) { described_class.new 'the.id', message }
+  subject(:recipient) { described_class.new(group.name, message) }
 
+  let(:group) { create(:'account_service/group') }
   let(:message) { create(:'news_service/message') }
 
-  before do
-    Stub.request(:account, :get, '/groups/the.id')
-      .to_return Stub.json({members_url: '/account_service/groups/the.id/members'})
-
-    Stub.request(:account, :get, '/groups/the.id/members')
-      .to_return Stub.json(
-        [{id: 1}, {id: 2}],
-        headers: {
-          'Link' => '</account_service/groups/the.id/members?page=2>; rel="next"',
-        }
-      )
-    Stub.request(:account, :get, '/groups/the.id/members?page=2')
-      .to_return Stub.json([{id: 3}, {id: 4}])
-  end
-
-  describe '.each' do
+  describe '#each' do
     it 'returns an enumerator' do
-      expect(recipient.each).to be_an Enumerator
+      expect(recipient.each).to be_an(Enumerator)
     end
 
-    it 'yields for all members' do
-      expect {|b| recipient.each(&b) }.to yield_control.exactly(4).times
+    it 'yields each of the group members' do
+      members = create_list(:'account_service/user', 4)
+      members.each {|member| create(:'account_service/membership', group:, user: member) }
+
+      expect(recipient.each.pluck('id')).to match_array(members.map(&:id))
     end
 
-    it 'enumerates over all pages' do
-      recipient.each.tap do |enumerator|
-        expect(enumerator.next).to eq 'id' => 1
-        expect(enumerator.next).to eq 'id' => 2
-        expect(enumerator.next).to eq 'id' => 3
-        expect(enumerator.next).to eq 'id' => 4
-      end
+    it 'follows the account service pagination links' do
+      user_ids = AccountService::User.insert_all!(
+        Array.new(1001) { {full_name: 'Group member', confirmed: true} },
+        returning: %w[id]
+      ).rows.flatten
+      AccountService::Membership.insert_all!(user_ids.map {|id| {user_id: id, group_id: group.id} })
+
+      expect(recipient.each.pluck('id')).to match_array(user_ids)
     end
   end
 end

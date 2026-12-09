@@ -77,10 +77,45 @@ module Home
     end
     # @endgroup
 
+    # @group List layout
+    def list
+      render_card(layout: :list)
+    end
+
+    def list_without_classifiers
+      render_card(layout: :list, level: nil, topics: [])
+    end
+
+    def list_enrolled_with_progress
+      render_card(layout: :list, enrolled: true, progress: 30)
+    end
+
+    def list_upcoming_and_completed
+      render_card(layout: :list, completed: true, display_start_date: 1.week.from_now)
+    end
+
+    def list_with_long_title
+      render_card(
+        layout: :list,
+        title: 'An introduction to relational databases, distributed systems, and modern web application development'
+      )
+    end
+
+    def list_with_many_topics
+      render_card(layout: :list, topics: [
+        'Programming',
+        'Databases',
+        'Web development',
+        'Distributed information systems',
+        'Software engineering',
+      ])
+    end
+    # @endgroup
+
     private
 
     def render_card(completed: false, enrolled: false, progress: 0, level: 'Beginner',
-                    topics: %w[Programming Databases], **attributes)
+                    topics: %w[Programming Databases], layout: :grid, **attributes)
       course = Catalog::Course.new({
         id: SecureRandom.uuid,
         course_code: 'databases',
@@ -95,7 +130,7 @@ module Home
       enrollment = if enrolled || completed
                      ::CourseService::Enrollment.instantiate('completed' => completed, 'visits_percentage' => progress)
                    end
-      card = Home::CourseCard.new(course, enrollment:)
+      card = Home::CourseCard.new(course, enrollment:, layout:)
 
       # Show the fixture metadata without creating clusters or changing the
       # platform's cluster visibility settings.

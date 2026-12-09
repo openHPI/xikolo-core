@@ -27,8 +27,6 @@ QuizService::Engine.routes.draw do
     resources :text_answers, except: %i[new edit]
     resources :free_text_answers, except: %i[new edit]
 
-    resource :user_quiz_attempts, only: %i[show create]
-
     get '/submission_statistics/:id', to: 'submission_statistics#show', as: :submission_statistic
     get '/submission_question_statistics/:id', to: 'submission_question_statistics#show',
       as: :submission_question_statistic

@@ -7,6 +7,8 @@
   >
   <%# Signed thumbnail URLs can change between responses, so replacing a cached preview can flash. %>
   <%= turbo_exempts_page_from_preview_tag if @shorts.present? %>
+  <%# Keep the scroll position when the layout toggle reloads the page. %>
+  <%= turbo_refresh_scroll_tag(:preserve) %>
 <% end %>
 
 <%= render Global::CourseListBanner.new %>
@@ -16,7 +18,7 @@
   data-hide-on-submit="#course-list__content"
   data-show-on-submit="#course-list__loading"
 >
-  <%= render Home::Course::FilterBar.new(user: current_user, results_count: @shorts&.size || @course_list.courses_count) %>
+  <%= render Home::Course::FilterBar.new(user: current_user, results_count: @shorts&.size || @course_list.courses_count, layout: course_card_layout) %>
 
   <div id="course-list__loading" hidden>
     <%= render State::Loading.new(t(:'course.courses.index.loading')) %>
@@ -42,30 +44,14 @@
           <% end %>
 
           <div
-            class="
-              <%= category.title ? 'mt-1' : 'mt-5' %> mb-6 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3
-              xl:grid-cols-4
-            "
+            class="<%= class_names(course_list_classes, 'mb-6', category.title ? 'mt-1' : 'mt-5') %>"
             data-id="category-<%= index %>"
           >
             <%= render partial: 'courses', locals: {courses: category.courses, enrollments: @enrollments} %>
           </div>
 
           <% if category.courses.respond_to?(:next_page) && category.courses.next_page.present? %>
-            <div class="load-more">
-              <%= button_tag(type: 'button', class: 'btn btn-default btn-outline mb20 mt20',
-                data: {behavior: 'load-more', current_page: category.courses.current_page, target: "category-#{index}"}) do %>
-                <%= t(:'course.courses.index.load_more') %>
-              <% end %>
-
-              <div data-id="load-more__indicator" hidden>
-                <%= render State::Loading.new %>
-              </div>
-
-              <p data-id="load-more__error-message" hidden>
-                <%= t(:'course.courses.index.error') %>
-              </p>
-            </div>
+            <%= render 'home/courses/load_more', courses: category.courses, target: "category-#{index}" %>
           <% end %>
         </div>
       <% end %>

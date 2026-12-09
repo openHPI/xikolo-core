@@ -2,7 +2,7 @@
     <% @items.each_with_index do |item, index| %>
         <%= render ::Global::TiltedCard.new(
           title: item.title,
-          subtitle: localized_text(item.description),
+          subtitle: localized_text(item.subtitle),
           link: channel_path(item.code),
           color_scheme: %w[bg-primary-250 bg-secondary-50 bg-accent-50][index % 3],
           tilt_direction: index.even? ? 'right' : 'left'

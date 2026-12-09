@@ -7,14 +7,14 @@ class Course::Admin::QuizSubmissionsController < Abstract::FrontendController
     authorize! 'quiz.submission.grant_attempt'
 
     if params[:user_id] && params[:quiz_id]
-      quiz_api.rel(:user_quiz_attempts).post({
-        user_id: params[:user_id],
-        quiz_id: params[:quiz_id],
-      }).value!
+      quiz = QuizService::Quiz.find(UUID(params[:quiz_id]).to_s)
+      raise ActiveRecord::RecordNotFound unless quiz.item&.course_id == the_course.id
+
+      quiz.grant_additional_attempt!(UUID(params[:user_id]).to_s)
     end
 
     add_flash_message :success, t(:'flash.success.quiz_attempt_added')
-  rescue Restify::ServerError, Restify::ClientError
+  rescue ActiveRecord::RecordNotFound, ActiveRecord::RecordInvalid, ArgumentError, TypeError
     add_flash_message :error, t(:'flash.error.quiz_attempt_failed')
   ensure
     redirect_back_or_to(root_path)
@@ -37,9 +37,5 @@ class Course::Admin::QuizSubmissionsController < Abstract::FrontendController
 
   def auth_context
     the_course.context_id
-  end
-
-  def quiz_api
-    @quiz_api ||= Xikolo.api(:quiz).value!
   end
 end

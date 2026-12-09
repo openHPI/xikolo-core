@@ -253,4 +253,30 @@ describe Home::CourseCard, type: :component do
       end
     end
   end
+
+  describe 'layout' do
+    before { allow(Imagecrop).to receive(:transform).and_call_original }
+
+    it 'sizes the visuals for the grid by default' do
+      render_inline(component)
+
+      expect(Imagecrop).to have_received(:transform).with(anything, hash_including(width: 352, height: 198)).twice
+      expect(Imagecrop).not_to have_received(:transform).with(anything, hash_including(width: 336, height: 189))
+    end
+
+    context 'with the list layout' do
+      subject(:component) { described_class.new(Catalog::Course.find(course.id), enrollment:, layout: :list) }
+
+      it 'renders the same content with visuals sized like the grid below sm and for a third of the row above' do
+        render_inline(component)
+
+        expect(page).to have_link(course.title, href: "/learn/#{course.course_code}")
+        expect(page).to have_css('picture source', count: 5)
+        expect(Imagecrop).to have_received(:transform).with(anything, hash_including(width: 640, height: 360)).once
+        expect(Imagecrop).to have_received(:transform).with(anything, hash_including(width: 256, height: 144)).once
+        expect(Imagecrop).to have_received(:transform).with(anything, hash_including(width: 448, height: 252)).twice
+        expect(Imagecrop).not_to have_received(:transform).with(anything, hash_including(width: 352))
+      end
+    end
+  end
 end

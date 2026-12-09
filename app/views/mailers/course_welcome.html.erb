@@ -1,0 +1,12 @@
+<% content_for :mail_title do %>
+  <%= subject %>
+<% end %>
+
+<mj-section>
+  <mj-column>
+    <mj-text>
+      <h1 dir="auto"><%= title %></h1>
+      <div dir="auto"><%= sanitize MarkdownService.render_html(markdown) %></div>
+    </mj-text>
+  </mj-column>
+</mj-section>

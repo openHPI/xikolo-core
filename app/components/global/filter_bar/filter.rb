@@ -40,6 +40,16 @@ module Global
           @selected
         end
       end
+
+      private
+
+      def popover_id
+        "filter-options-#{object_id}"
+      end
+
+      def selected_values
+        @selected_values ||= Array(@selected).map(&:to_s)
+      end
     end
   end
 end

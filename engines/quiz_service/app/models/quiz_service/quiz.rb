@@ -168,6 +168,13 @@ class Quiz < ApplicationRecord # rubocop:disable Layout/IndentationWidth
       .reorder(quiz_submission_time: :desc).first
   end
 
+  def grant_additional_attempt!(user_id)
+    with_lock do
+      attempt = additional_attempts.find_or_initialize_by(user_id:)
+      attempt.update!(count: attempt.count.to_i + 1)
+    end
+  end
+
   private
 
   def submission_pool_for(user_id)

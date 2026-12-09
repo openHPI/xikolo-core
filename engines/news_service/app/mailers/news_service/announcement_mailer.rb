@@ -18,7 +18,26 @@ class AnnouncementMailer < ApplicationMailer # rubocop:disable Layout/Indentatio
         **unsubscribe_links_for(user)
       )
 
-      mail(to: user.fetch('email'), subject: translation.fetch('subject'))
+      subject = translation.fetch('subject')
+      mail(to: user.fetch('email'), subject:) do |format|
+        format.text
+        format.html do
+          render template: 'mailers/announcement', layout: 'mailer', locals: {
+            title: nil,
+            subject:,
+            markdown: @payload.content,
+            markdown_renderer: NewsService::MarkdownService,
+            test_notice: (I18n.t('news_service.announcement_mailer.announcement.test_notice') if @payload.test?),
+            header_label: @payload.mailheader_type,
+            unsubscribe_announcement_url: @payload.disable_link_local,
+            unsubscribe_all_url: @payload.disable_link_global,
+            notification_settings: {
+              translation_key: 'news_service.announcement_mailer.disable_link',
+              email: @payload.email,
+            },
+          }
+        end
+      end
     end
   end
 

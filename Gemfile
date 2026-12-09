@@ -98,7 +98,6 @@ gem 'xikolo-account', path: 'clients/xikolo-account'
 gem 'xikolo-course', path: 'clients/xikolo-course'
 gem 'xikolo-pinboard', path: 'clients/xikolo-pinboard'
 gem 'xikolo-quiz', path: 'clients/xikolo-quiz'
-gem 'xikolo-submission', path: 'clients/xikolo-submission'
 
 # Xikolo services as an engine
 gem 'account_service', path: 'engines/account_service'
@@ -124,7 +123,6 @@ gem 'ruby-saml', '>= 0'
 gem 'recaptcha', '>= 0'
 
 # HTML Emails
-gem 'inky-rb', '>= 0', require: 'inky'
 gem 'mjml-rails', '~> 5.0'
 gem 'mrml', '~> 1.10'
 gem 'premailer-rails', '>= 0'

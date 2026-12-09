@@ -165,6 +165,8 @@ describe Admin::CourseManagementController, type: :controller do
       before do
         create(:'account_service/user', id: enroll_user_id)
         create(:'course_service/item', :homework, section:, content: quiz, title: 'Homework 1')
+
+        quiz.grant_additional_attempt!(enroll_user_id)
       end
 
       it 'lists the homework submissions for the user' do
@@ -172,7 +174,8 @@ describe Admin::CourseManagementController, type: :controller do
 
         expect(response).to have_http_status :ok
         expect(assigns(:homework_submissions)).to contain_exactly(
-          a_hash_including(title: "#{section.title}/Homework 1", quiz_id: quiz.id)
+          a_hash_including(title: "#{section.title}/Homework 1", quiz_id: quiz.id,
+            attempts: 0, additional_attempts: 1, remaining_attempts: quiz.allowed_attempts + 1)
         )
       end
     end

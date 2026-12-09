@@ -1,0 +1,13 @@
+<% content_for :mail_title do %>
+  <%= subject %>
+<% end %>
+
+<mj-section>
+  <mj-column>
+    <mj-text>
+      <p><%= t('notification_service.notifications.pinboard.blocked_item.greeting') %></p>
+      <p><%= t('notification_service.notifications.pinboard.blocked_item.text') %></p>
+    </mj-text>
+    <mj-button href="<%= item_url %>"><%= t('notification_service.notifications.pinboard.blocked_item.link_text') %></mj-button>
+  </mj-column>
+</mj-section>

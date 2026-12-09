@@ -2,8 +2,9 @@
 
 module Quiz
   class SubmissionCard < ApplicationComponent
-    def initialize(quiz, item_presenter:, submission: nil, my_result: nil, counter_end_timediff: nil)
+    def initialize(quiz, questions:, item_presenter:, submission: nil, my_result: nil, counter_end_timediff: nil)
       @quiz = quiz
+      @questions = questions
       @item_presenter = item_presenter
       @submission = submission
       @my_result = my_result
@@ -36,7 +37,7 @@ module Quiz
       @question_statuses ||= begin
         statuses = {}
         if show_results
-          @quiz.questions.each do |q|
+          @questions.each do |q|
             submission_question = @my_result.submission_question_for(q.id)
             statuses[q.id] = helpers.question_status(q, submission_question:) if submission_question
           end

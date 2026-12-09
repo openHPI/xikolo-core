@@ -576,6 +576,7 @@ de:
         placeholder: Durchsuchen
       filter:
         toggle: Filter
+        apply: Filter anwenden
         reset: Filter zurücksetzen
         divider: ──────────
         all: Alle
@@ -584,6 +585,10 @@ de:
           one: "%{count} Ergebnis"
           other: "%{count} Ergebnisse"
         adjust: Anpassen
+      layout:
+        label: Darstellung
+        grid: Kachelansicht
+        list: Listenansicht
     date_time_picker:
       today: Auf heute setzen
       clear: Löschen
@@ -766,6 +771,10 @@ de:
 
   home:
     platform: openHPI
+    course_archive:
+      title: Kursarchiv
+      empty: Es sind noch keine Kurse im Archiv.
+      no_results: Keine Kurse entsprechen deiner Suche.
     head_hero:
       action_text: Über openHPI
       claim: Kurse zu IT und Innovationen. Von Experten. Kostenlos. Im ganz eigenen Tempo.
@@ -1715,7 +1724,7 @@ de:
         current: Läuft gerade
         upcoming: Started bald
         self_paced: In deinem eigenen Tempo
-        load_more: Zeig mir mehr!
+        load_more: Mehr anzeigen
         error: Ups! Etwas ist schiefgelaufen. Versuch es nochmal!
 
       show:
@@ -2706,7 +2715,6 @@ de:
         search: Suche
         tags:
           label: Tags
-          placeholder: Tags auswählen
           missing: Kursinhalt
         order: Sortieren nach
         sort:

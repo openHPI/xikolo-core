@@ -130,6 +130,10 @@ module Catalog
         where('? = ANY(placement)', 'Open4All')
       end
 
+      def for_archive_list
+        where('? = ANY(placement)', 'Archive')
+      end
+
       ##
       # Courses that may appear on channel course listings.
       #

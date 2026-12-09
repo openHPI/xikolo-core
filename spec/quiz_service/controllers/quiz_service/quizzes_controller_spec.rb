@@ -65,31 +65,18 @@ describe QuizService::QuizzesController, type: :controller do
         end
 
         context 'with course_id filter set' do
-          let(:course_id) { '00000001-3300-4444-9999-000000000001' }
-          let(:params) { {course_id:} }
-          let(:course_item_ids) do
-            (1..3).collect do |i|
-              format('00000003-3300-4444-9999-ffffffffff%02d', i)
-            end
-          end
-          let(:quiz_ids) do
-            (1..3).collect do |i|
-              course_id_filter_quizzes[i].id
-            end
-          end
+          let(:course) { create(:course) }
+          let(:params) { {course_id: course.id} }
+          let(:quizzes) { course_id_filter_quizzes.first(3) }
 
           before do
-            Stub.request(
-              :course, :get, '/items',
-              query: {content_type: 'QuizService::Quiz', course_id:}
-            ).to_return Stub.json(course_item_ids.each_with_index.map do |item_id, i|
-              {id: item_id, content_type: 'QuizService::Quiz', content_id: quiz_ids[i]}
-            end)
+            section = create(:section, course:)
+            quizzes.each {|quiz| create(:item, content: quiz, section:, exercise_type: 'main') }
           end
 
           it 'answers with the quizzes that belong to a given course' do
             get(:index, params:)
-            expect(json.pluck('id')).to match_array quiz_ids
+            expect(json.pluck('id')).to match_array quizzes.map(&:id)
           end
         end
       end

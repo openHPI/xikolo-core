@@ -12,7 +12,10 @@
     ) do |form| %>
       <% unless selected_format == 'shorts' %>
         <% form.with_actions do %>
-          <%= render sort_filter %>
+          <div class="flex items-start gap-4">
+            <%= render sort_filter %>
+            <%= render layout_toggle %>
+          </div>
         <% end %>
       <% end %>
     <% end %>

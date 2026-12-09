@@ -2,12 +2,35 @@
   <mj-head>
     <mj-title><%= yield :mail_title %></mj-title>
     <mj-attributes>
-      <mj-all font-family="Arial, Helvetica, sans-serif" />
+      <mj-all font-family="'IBM Plex Sans', Arial, Helvetica, sans-serif" />
       <mj-text font-size="16px" line-height="1.5" />
+      <mj-button
+        background-color="#ff7700"
+        border="1px solid #ff7700"
+        border-radius="8px"
+        color="#212427"
+        font-size="14px"
+        font-weight="600"
+        height="40px"
+        inner-padding="0 16px"
+      />
     </mj-attributes>
-    <% if content_for?(:mail_styles) %>
-    <mj-style><%= yield :mail_styles %></mj-style>
-    <% end %>
+    <%= content_tag(:'mj-style', yield(:mail_styles)) if
+    content_for?(:mail_styles) %>
+    <mj-style>
+      .newsletter-footer a {
+        color: #ffffff;
+        text-decoration: underline;
+      }
+    </mj-style>
   </mj-head>
-  <mj-body> <%= yield %> </mj-body>
+  <mj-body>
+    <%= render('mailers/shared/header', label: header_label, detail:
+    local_assigns[:header_detail]) %> <%= yield %> <%=
+    render('mailers/shared/footer', unsubscribe_announcement_url:
+    local_assigns[:unsubscribe_announcement_url], unsubscribe_all_url:
+    local_assigns[:unsubscribe_all_url], show_notification_settings:
+    local_assigns[:show_notification_settings], notification_settings:
+    local_assigns[:notification_settings]) %>
+  </mj-body>
 </mjml>

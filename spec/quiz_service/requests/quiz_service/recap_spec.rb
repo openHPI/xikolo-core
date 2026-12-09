@@ -7,16 +7,8 @@ RSpec.describe 'Recap: Load questions for recap', type: :request do
 
   let(:api) { restify_with_headers(quiz_service_url).get.value! }
   let(:params) { {} }
-  let(:item_params) do
-    {
-      all_available: true,
-      content_type: 'QuizService::Quiz',
-      exercise_type: 'selftest',
-      course_id: nil,
-      required_items: 'none',
-      per_page: 250,
-    }
-  end
+  let(:first_course) { create(:course) }
+  let(:second_course) { create(:course) }
 
   # Create a quiz with two questions: an empty one and one with two answers
   let!(:quiz) do
@@ -39,13 +31,10 @@ RSpec.describe 'Recap: Load questions for recap', type: :request do
   end
 
   before do
-    Stub.request(
-      :course, :get, '/items',
-      query: item_params
-    ).to_return Stub.json([
-      {content_id: quiz.id},
-      {content_id: quiz2.id},
-    ])
+    first_section = create(:section, course: first_course, published: true)
+    second_section = create(:section, course: second_course, published: true)
+    create(:item, section: first_section, content: quiz, exercise_type: 'selftest', published: true)
+    create(:item, section: second_section, content: quiz2, exercise_type: 'selftest', published: true)
   end
 
   it { is_expected.to respond_with :ok }
@@ -53,14 +42,7 @@ RSpec.describe 'Recap: Load questions for recap', type: :request do
   it { is_expected.to all include('text', 'answers') }
 
   context 'with given course_id' do
-    let(:params) { super().merge(course_id: SecureRandom.uuid) }
-
-    before do
-      Stub.request(
-        :course, :get, '/items',
-        query: item_params.merge(course_id: params[:course_id])
-      ).to_return Stub.json([{content_id: quiz2.id}])
-    end
+    let(:params) { super().merge(course_id: second_course.id) }
 
     it { is_expected.to respond_with :ok }
     it { is_expected.to have(1).item }

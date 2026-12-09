@@ -95,12 +95,12 @@
     <% if show_results %>
       <div class="min-w-0">
         <div class="text-sm text-base-content/70">
-          <%= t('quiz_submission.question_count', count: @quiz.questions.size) %>
+          <%= t('quiz_submission.question_count', count: @questions.size) %>
         </div>
 
         <div class="mt-3 flex items-center gap-x-6 gap-y-4">
           <div class="min-w-0 flex-1">
-            <%= render Quiz::Steps.new(@quiz.questions, statuses: question_statuses) %>
+            <%= render Quiz::Steps.new(@questions, statuses: question_statuses) %>
           </div>
           <div class="shrink-0" aria-hidden="true">
             <%= render Course::CircularProgress.new(@my_result.percentage, "#{@my_result.percentage}%") %>
@@ -110,7 +110,7 @@
     <% else %>
       <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <span class="text-sm text-base-content/70">
-          <%= t('quiz_submission.question_count', count: @quiz.questions.size) %>
+          <%= t('quiz_submission.question_count', count: @questions.size) %>
         </span>
         <span
           id="quiz-answered-count"
@@ -118,12 +118,12 @@
           data-template="<%= t('quiz_submission.card.answered_count', answered: '%{answered}', total: '%{total}') %>"
           aria-live="polite"
         >
-          <%= t('quiz_submission.card.answered_count', answered: 0, total: @quiz.questions.size) %>
+          <%= t('quiz_submission.card.answered_count', answered: 0, total: @questions.size) %>
         </span>
       </div>
 
       <div class="mt-3">
-        <%= render Quiz::Steps.new(@quiz.questions, statuses: question_statuses) %>
+        <%= render Quiz::Steps.new(@questions, statuses: question_statuses) %>
       </div>
       <div class="warning-autosave mb-3" hidden>
         <%= render Global::Callout.new(t(:'quiz_submission.autosave_warning'), type: :warning) %>

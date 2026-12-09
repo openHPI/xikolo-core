@@ -3,24 +3,22 @@
 require 'spec_helper'
 
 describe 'Course Announcement Mail', type: :request do
-  let(:user_id) { '00000001-3100-4444-9999-000000000002' }
-  let(:course_id) { '00000001-3300-4444-9999-000000000002' }
+  let(:author_email) { 'adam@example.org' }
   let(:kevins_properties) { {} }
-  let(:announcement_id) { '00000001-4300-4444-9999-000000000001' }
-  let(:enrolled_users) do
-    %w[
-      00000001-3100-4444-9999-000000000001
-      00000001-3100-4444-9999-000000000003
-      00000001-3100-4444-9999-000000000101
-    ]
+  let(:course) { create(:course, title: 'A Course') }
+  let(:course_id) { course.id }
+  let(:author) { create(:'account_service/user', display_name: 'A. Admin', primary_email_address: author_email) }
+  let(:announcement) do
+    create(:'news_service/news', :published, author_id: author.id, course_id: course_id, translations: false)
   end
+  let(:announcement_id) { announcement.id }
   let(:notification_disable_link_base) { 'https://xikolo.de/notification_user_settings/disable' }
 
   let(:message) do
     {
       id: announcement_id,
       title: {'en' => 'Test Title', 'de' => 'Test Titel'},
-      author_id: user_id,
+      author_id: author.id,
       course_id:,
       timestamp: Time.zone.now,
     }
@@ -34,142 +32,48 @@ describe 'Course Announcement Mail', type: :request do
   end
 
   before do
-    Stub.request(
-      :news, :get, "/news/#{announcement_id}",
-      query: {embed: 'translations'}
-    ).to_return Stub.json({
-      id: announcement_id,
-      title: 'Test Title',
-      text: '**bold** Click on https://www.example.com to learn more',
-      language: 'en',
-      available_languages: %w[en de],
-      translations: {
-        de: {
-          title: 'Test Titel',
-          text: '**fett**',
-        },
-      },
-      url: "/announcements/#{announcement_id}",
-    })
-
-    Stub.request(
-      :course, :get, '/enrollments',
-      query: hash_including(course_id: '00000001-3300-4444-9999-000000000002', per_page: 1)
-    ).to_return Stub.response(headers: {
-      'X-Total-Pages' => 3,
-    })
-
-    Stub.request(
-      :course, :get, '/enrollments',
-      query: hash_including(course_id: '00000001-3300-4444-9999-000000000002')
-    ).to_return Stub.json(
-      enrolled_users[0..1].map {|id| {user_id: id} },
-      links: {
-        next: 'http://localhost:3000/course_service/enrollments/secondpage',
-      }
-    )
-
-    Stub.request(
-      :course, :get, '/enrollments/secondpage'
-    ).to_return Stub.json(enrolled_users[2..].map {|id| {user_id: id} })
-
-    Stub.request(
-      :course, :get, '/courses/00000001-3300-4444-9999-000000000002'
-    ).to_return Stub.json({
-      id: '00000001-3300-4444-9999-000000000002',
-      title: 'A Course',
-    })
-
-    Stub.request(
-      :account, :get, '/users/00000001-3100-4444-9999-000000000001'
-    ).to_return Stub.json({
-      id: '00000001-3100-4444-9999-000000000001',
-      name: 'Kevin Cool',
-      email: 'kevin.cool@example.com',
-      language: 'en',
-      archived: false,
-      emails_url: '/account_service/users/00000001-3100-4444-9999-000000000001/emails',
-      features_url: '/account_service/users/00000001-3100-4444-9999-000000000001/features',
-      preferences_url: '/account_service/users/00000001-3100-4444-9999-000000000001/preferences',
-    })
-    Stub.request(
-      :account, :get, '/users/00000001-3100-4444-9999-000000000001/preferences'
-    ).to_return Stub.json({properties: kevins_properties})
-    Stub.request(
-      :account, :get, '/users/00000001-3100-4444-9999-000000000001/features'
-    ).to_return Stub.json({})
-    Stub.request(
-      :account, :get, '/users/00000001-3100-4444-9999-000000000001/emails'
-    ).to_return Stub.json([
-      {id: '00000009-9999-4444-9999-000000000001'},
-    ])
-
-    Stub.request(
-      :account, :get, '/users/00000001-3100-4444-9999-000000000003'
-    ).to_return Stub.json({
-      id: '00000001-3100-4444-9999-000000000003',
-      name: 'Tom T. Teacher',
-      email: 'tom@example.com',
-      language: 'de',
-      archived: false,
-      emails_url: '/account_service/users/00000001-3100-4444-9999-000000000003/emails',
-      features_url: '/account_service/users/00000001-3100-4444-9999-000000000003/features',
-      preferences_url: '/account_service/users/00000001-3100-4444-9999-000000000003/preferences',
-    })
-    Stub.request(
-      :account, :get, '/users/00000001-3100-4444-9999-000000000003/preferences'
-    ).to_return Stub.json({properties: {}})
-    Stub.request(
-      :account, :get, '/users/00000001-3100-4444-9999-000000000003/features'
-    ).to_return Stub.json({})
-    Stub.request(
-      :account, :get, '/users/00000001-3100-4444-9999-000000000003/emails'
-    ).to_return Stub.json([
-      {id: '00000009-9999-4444-9999-000000000002'},
-    ])
-
-    Stub.request(
-      :account, :get, '/users/00000001-3100-4444-9999-000000000101'
-    ).to_return Stub.json({
-      id: '00000001-3100-4444-9999-000000000101',
-      name: 'U_1 Smith',
-      email: 'john.smith1@example.com',
-      language: 'en',
-      archived: false,
-      emails_url: '/account_service/users/00000001-3100-4444-9999-000000000101/emails',
-      features_url: '/account_service/users/00000001-3100-4444-9999-000000000101/features',
-      preferences_url: '/account_service/users/00000001-3100-4444-9999-000000000101/preferences',
-    })
-    Stub.request(
-      :account, :get, '/users/00000001-3100-4444-9999-000000000101/preferences'
-    ).to_return Stub.json({properties: {}})
-    Stub.request(
-      :account, :get, '/users/00000001-3100-4444-9999-000000000101/features'
-    ).to_return Stub.json({})
-    Stub.request(
-      :account, :get, '/users/00000001-3100-4444-9999-000000000101/emails'
-    ).to_return Stub.json([
-      {id: '00000009-9999-4444-9999-000000000003'},
-    ])
+    announcement.translations.create!(title: 'Test Title', locale: 'en',
+      text: '**bold** Click on https://www.example.com to learn more')
+    announcement.translations.create!(title: 'Test Titel', locale: 'de', text: '**fett**')
+    kevin = create(:'account_service/user', display_name: 'Kevin Cool', primary_email_address: 'kevin.cool@example.com', preferences: kevins_properties)
+    tom = create(:'account_service/user', display_name: 'Tom Teacher', primary_email_address: 'tom@example.com', language: 'de')
+    john = create(:'account_service/user', display_name: 'John Smith', primary_email_address: 'john.smith1@example.com')
+    [kevin, tom, john].each {|user| create(:enrollment, user_id: user.id, course:) }
   end
 
   it 'sends a mail to each enrolled user' do
     publish.call
 
     expect(mails.size).to eq 3
-    expect(mails.map {|m| m.to.first }).to match_array \
+    expect(mails.flat_map(&:to)).to match_array \
       %w[kevin.cool@example.com tom@example.com john.smith1@example.com]
-    expect(conv_str(mail.html_part)).to include 'Test Title'
-    expect(mail.subject).to eq 'Test Title: A Course'
+    johns_mail = mails.find {|message| message.to.include?('john.smith1@example.com') }
+    johns_email = AccountService::Email.find_by!(address: 'john.smith1@example.com')
+    expect(conv_str(johns_mail.html_part)).to include 'Test Title'
+    expect(johns_mail.subject).to eq 'Test Title: A Course'
 
     # Not a test mail
-    expect(conv_str(mail.html_part)).not_to include 'This is a test message, only you received this!'
+    expect(conv_str(johns_mail.html_part)).not_to include 'This is a test message, only you received this!'
 
     # Links are tracked
-    expect(conv_str(mail.text_part)).to include '&tracking_user=1YLgUE6KPhaxfpGX7'
+    expect(conv_str(johns_mail.text_part)).to include "&tracking_user=#{short_uuid(johns_email.user_id)}"
 
     # URLs are linkified
-    expect(conv_str(mail.html_part)).to include 'Click on <a href='
+    expect(conv_str(johns_mail.html_part)).to include 'Click on <a href='
+  end
+
+  context 'when recipients span multiple pages' do
+    let(:page_url) do
+      api = restify_with_headers(course_service_url).get.value!
+      api.rel(:enrollments).expand(course_id:, per_page: 2)
+    end
+    let(:message) { super().merge(page: page_url.to_s) }
+
+    it 'delivers to the recipients on each page' do
+      publish.call
+
+      expect(mails.size).to eq 3
+    end
   end
 
   it 'sends email only once even on multiple send' do
@@ -179,38 +83,11 @@ describe 'Course Announcement Mail', type: :request do
     expect(mails.size).to eq 3
   end
 
-  context 'with deleted user' do
-    let(:enrolled_users) do
-      %w[
-        00000001-3100-4444-9999-000000000001
-        00000001-3100-4444-9999-000000000003
-        00000001-3100-4444-9999-000000000101
-        00000001-3100-4444-9999-000000000404
-      ]
-    end
-
+  context 'with an archived user' do
     before do
-      Stub.request(
-        :account, :get, '/users/00000001-3100-4444-9999-000000000404'
-      ).to_return Stub.json({
-        id: '00000001-3100-4444-9999-000000000404',
-        name: 'Deleted User',
-        email: nil,
-        language: 'en',
-        archived: true,
-        emails_url: '/account_service/users/00000001-3100-4444-9999-000000000404/emails',
-        features_url: '/account_service/users/00000001-3100-4444-9999-000000000404/features',
-        preferences_url: '/account_service/users/00000001-3100-4444-9999-000000000404/preferences',
-      })
-      Stub.request(
-        :account, :get, '/users/00000001-3100-4444-9999-000000000404/preferences'
-      ).to_return Stub.json({properties: {}})
-      Stub.request(
-        :account, :get, '/users/00000001-3100-4444-9999-000000000404/features'
-      ).to_return Stub.json({})
-      Stub.request(
-        :account, :get, '/users/00000001-3100-4444-9999-000000000404/emails'
-      ).to_return Stub.json([])
+      user = create(:'account_service/user', archived: true)
+      create(:enrollment, user_id: user.id, course:)
+      user.emails.destroy_all
     end
 
     it 'sends email normally but ignores the deleted user' do
@@ -233,7 +110,7 @@ describe 'Course Announcement Mail', type: :request do
       NotificationService::MailLog.where(news_id: announcement_id).delete_all
 
       NotificationService::MailLog.create(
-        user_id: '00000001-3100-4444-9999-000000000001',
+        user_id: AccountService::Email.find_by!(address: 'kevin.cool@example.com').user_id,
         news_id: announcement_id,
         course_id:,
         state: 'success',
@@ -253,7 +130,7 @@ describe 'Course Announcement Mail', type: :request do
   context 'when a mail for Kevin has been queued, but not yet sent' do
     before do
       NotificationService::MailLog.create(
-        user_id: '00000001-3100-4444-9999-000000000001',
+        user_id: AccountService::Email.find_by!(address: 'kevin.cool@example.com').user_id,
         news_id: announcement_id,
         state: 'queued'
       )
@@ -277,8 +154,9 @@ describe 'Course Announcement Mail', type: :request do
       expect(mails.size).to eq 2
       expect(mails.flat_map(&:to)).to match_array \
         %w[tom@example.com john.smith1@example.com]
-      expect(conv_str(mail.html_part)).to include 'Test Title'
-      expect(mail.subject).to eq 'Test Title: A Course'
+      johns_mail = mails.find {|message| message.to.include?('john.smith1@example.com') }
+      expect(conv_str(johns_mail.html_part)).to include 'Test Title'
+      expect(johns_mail.subject).to eq 'Test Title: A Course'
     end
   end
 
@@ -326,15 +204,16 @@ describe 'Course Announcement Mail', type: :request do
     expect(conv_str(german_mail.html_part)).to include 'überhaupt keine Benachrichtigungen per E-Mail'
   end
 
-  it 'sets text direction properly' do
+  it 'uses the shared design and preserves automatic text direction' do
     publish.call
 
-    # content body
-    expect(mail.body.encoded).to include('<div dir=3D"auto">')
+    html = Nokogiri::HTML(mail.html_part.decoded)
 
-    # header title
-    expect(mail.body.encoded)
-      .to include('<p class=3D"template-label text-right" dir=3D"auto"')
+    expect(html.css('div[dir="auto"]').map {|element| element.text.squish })
+      .to include('Course Announcement A Course')
+    expect(html.at_css('div[dir="auto"] > h1').text).to be_present
+    expect(html.at_css('img[src*="logo-white"]')).to be_present
+    expect(html.at_css('img[src*="/mailers/newsletter/banner"]')).to be_nil
   end
 
   it 'updates the mail log so that progress can be checked in the frontend' do
@@ -352,38 +231,22 @@ describe 'Course Announcement Mail', type: :request do
   context 'as test mail' do
     let(:message) { super().merge test: true }
 
-    before do
-      Stub.request(
-        :account, :get, '/users/00000001-3100-4444-9999-000000000002'
-      ).to_return Stub.json({
-        id: '00000001-3100-4444-9999-000000000002',
-        name: 'Adam Author',
-        email: 'adam@example.org',
-        language: 'en',
-        emails_url: '/account_service/users/00000001-3100-4444-9999-000000000002/emails',
-        features_url: '/account_service/users/00000001-3100-4444-9999-000000000002/features',
-        preferences_url: '/account_service/users/00000001-3100-4444-9999-000000000002/preferences',
-      })
-      Stub.request(
-        :account, :get, '/users/00000001-3100-4444-9999-000000000002/preferences'
-      ).to_return Stub.json({properties: {}})
-      Stub.request(
-        :account, :get, '/users/00000001-3100-4444-9999-000000000002/features'
-      ).to_return Stub.json({})
-      Stub.request(
-        :account, :get, '/users/00000001-3100-4444-9999-000000000002/emails'
-      ).to_return Stub.json([
-        {id: '00000009-9999-4444-9999-000000000001'},
-      ])
-    end
-
     it 'sends mail only to author' do
       publish.call
 
-      expect(mails.size).to eq 1
-      expect(mails.map(&:to).join).to eq 'adam@example.org'
+      expect(mails.flat_map(&:to)).to eq(['adam@example.org'])
       expect(conv_str(mail.html_part)).to include 'This is a test message, only you received this!'
     end
+  end
+
+  it 'includes the openHPI footer' do
+    publish.call
+
+    expect(conv_str(mail.html_part)).to include(
+      'Prof. Dr. Tobias Friedrich',
+      'Dr. Daniela Gerd tom Markotten',
+      'Dr. Henrik Haenecke'
+    )
   end
 
   context 'based on config' do

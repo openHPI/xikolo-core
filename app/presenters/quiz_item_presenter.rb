@@ -7,20 +7,17 @@ class QuizItemPresenter < ItemPresenter
   include UUIDHelper
 
   # TODO: remove it -> generate urls without section
-  def_delegators :@quiz, :current_unlimited_attempts, :max_points,
-    :current_allowed_attempts, :current_time_limit_seconds,
-    :current_unlimited_time, :pass_percentage
+  def_delegators :@quiz, :max_points, :pass_percentage
+  def_delegator :@quiz, :unlimited_attempts, :current_unlimited_attempts
+  def_delegator :@quiz, :allowed_attempts, :current_allowed_attempts
+  def_delegator :@quiz, :time_limit_seconds, :current_time_limit_seconds
+  def_delegator :@quiz, :unlimited_time, :current_unlimited_time
   def_delegator :@attempts, :attempts
 
-  attr_reader :course, :submission, :error
+  attr_reader :course, :quiz, :submission, :error
 
-  def self.build(item, course, user, quiz = nil, **)
-    if quiz.nil?
-      quiz = Xikolo::Quiz::Quiz.find UUID(item['content_id']), &:enqueue_acfs_request_for_questions
-    end
-    Acfs.run
-    Acfs.run
-
+  def self.build(item, course, user, **)
+    quiz = QuizService::Quiz.find(item['content_id'])
     presenter = new(item:, quiz:, course:, user:)
     presenter.enrollment!
     presenter.submission!
@@ -32,60 +29,48 @@ class QuizItemPresenter < ItemPresenter
   end
 
   def submission!
-    Acfs.on @quiz do |quiz|
-      if @enrollment.nil?
-        @error = I18n.t(:'items.show.quiz.error_not_enrolled')
-        next
-      end
+    if @enrollment.nil?
+      @error = I18n.t(:'items.show.quiz.error_not_enrolled')
+      return
+    end
 
-      quiz_record = QuizService::Quiz.find_by(id: quiz.id)
-      @submission = if quiz_record
-                      quiz_record.submissions.by_user(@user.id).reorder(quiz_submission_time: :desc).first
-                    end
-      @attempts = Xikolo::Submission::UserQuizAttempts.find(
-        user_id: @user.id,
-        quiz_id: quiz.id
-      ) do |attempts|
-        # TODO: - move to correct possition -> feed back to controller
+    @submission = @quiz.submissions.by_user(@user.id)
+      .reorder(quiz_submission_time: :desc).first
+    @attempts = QuizService::UserQuizAttempts.new(user_id: @user.id, quiz_id: @quiz.id)
 
-        # Do not redirect if deadline has passsed and no prior submission
-        # exists
-        if !submission_deadline_passed? || @submission.present?
-          if skip_quiz_instructions? && required_item_ids.empty?
-            if !quiz_taken? &&
-               (attempts.attempts_for_quiz_remaining?(quiz) || quiz.current_unlimited_attempts) && !exam_locked?
-              @redirect = new_course_item_quiz_submission_path @course.course_code, short_uuid(id)
-            else
-              @redirect = course_item_quiz_submission_path(
-                @course.course_code,
-                short_uuid(id),
-                short_uuid(@submission.id)
-              )
-            end
-          elsif quiz_taken? && (!@submission.submitted? || user_instrumented_or_access_allowed?)
-            @redirect = course_item_quiz_submission_path(
-              @course.course_code,
-              short_uuid(id),
-              short_uuid(@submission.id)
-            )
-          elsif quiz_taken? && (no_further_submission_possible? || user_instrumented_or_access_allowed?)
-            @redirect = course_item_quiz_submission_path(
-              @course.course_code,
-              short_uuid(id),
-              short_uuid(@submission.id),
-              highest_score: highest_score?
-            )
-          end
+    # Do not redirect if deadline has passsed and no prior submission
+    # exists
+    if !submission_deadline_passed? || @submission.present?
+      if skip_quiz_instructions? && required_item_ids.empty?
+        if !quiz_taken? && attempts_left? && !exam_locked?
+          @redirect = new_course_item_quiz_submission_path @course.course_code, short_uuid(id)
+        else
+          @redirect = course_item_quiz_submission_path(
+            @course.course_code,
+            short_uuid(id),
+            short_uuid(@submission.id)
+          )
         end
+      elsif quiz_taken? && (!@submission.submitted? || user_instrumented_or_access_allowed?)
+        @redirect = course_item_quiz_submission_path(
+          @course.course_code,
+          short_uuid(id),
+          short_uuid(@submission.id)
+        )
+      elsif quiz_taken? && (no_further_submission_possible? || user_instrumented_or_access_allowed?)
+        @redirect = course_item_quiz_submission_path(
+          @course.course_code,
+          short_uuid(id),
+          short_uuid(@submission.id),
+          highest_score: highest_score?
+        )
       end
     end
   end
 
   def question_count
-    if @quiz.question_pool
+    if @quiz.question_pool?
       @quiz.displayed_question_count
-    elsif @quiz.questions.nil?
-      '-' # Unknown amount of questions... necessary only in dev env?
     else
       @quiz.questions.count
     end
@@ -104,7 +89,7 @@ class QuizItemPresenter < ItemPresenter
     return nil if current_unlimited_attempts
 
     if @attempts
-      @attempts.remaining_attempts_for_quiz(@quiz)
+      @attempts.remaining_attempts(allowed_attempts: current_allowed_attempts)
     else
       current_allowed_attempts
     end
@@ -121,11 +106,11 @@ class QuizItemPresenter < ItemPresenter
   def show_info_ungraded?
     return false if graded?
 
-    @quiz.current_unlimited_attempts || survey?
+    current_unlimited_attempts || survey?
   end
 
   def instructions
-    @quiz.instructions
+    Xikolo::S3.externalize_file_refs(@quiz.instructions, public: true)
   end
 
   def survey?
@@ -183,13 +168,13 @@ class QuizItemPresenter < ItemPresenter
   def attempts_left?
     return false if exam_passed?
 
-    @attempts.attempts_for_quiz_remaining?(@quiz) || @quiz.current_unlimited_attempts
+    current_unlimited_attempts || attempts_left.positive?
   end
 
   # The maximum points a learner can earn in a single attempt. For question-pool
   # exams this is the total of the displayed question set, not the whole pool.
   def displayed_max_points
-    return max_points unless @quiz.question_pool
+    return max_points unless @quiz.question_pool?
 
     batches = (@quiz.displayed_question_count.to_i / QuizService::Quiz::EXAM_QUESTIONS_PER_BATCH).to_i
     batches * QuizService::Quiz::EXAM_QUESTION_DIFFICULTIES

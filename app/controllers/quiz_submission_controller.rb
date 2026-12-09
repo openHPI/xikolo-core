@@ -12,14 +12,10 @@ class QuizSubmissionController < Abstract::FrontendController
   respond_to :json
 
   def show
-    the_quiz
-    Acfs.run # Load shared promises
     course_item = item_for_navigation
-
-    raise TypeError unless course_item.quiz?
     raise Status::NotFound if (uuid = UUID4.try_convert(params[:id])).nil?
 
-    submissions = course_item.content.submissions
+    submissions = @quiz.submissions
     submission_from_url = submissions.find(uuid.to_s)
     # Access submission only if owner or course admin
     unless submission_from_url.user_id == current_user.id || current_user.allowed?('quiz.submission.manage')
@@ -38,19 +34,14 @@ class QuizSubmissionController < Abstract::FrontendController
     @submission = submissions
       .includes(quiz_submission_questions: :quiz_submission_answers)
       .find(selected.id)
-    @quiz = Xikolo::Quiz::Quiz.find course_item.content_id do |quiz|
-      enqueue_quiz_questions_with_answers(quiz, submission: @submission)
-    end
-    Acfs.run
-
     unless @submission.submitted?
       redirect_to new_course_item_quiz_submission_path(item_id: params[:item_id]), status: :see_other
       return
     end
 
-    @my_result = QuizResultPresenter.new(@quiz, @submission)
+    @my_result = QuizResultPresenter.new(@submission)
 
-    shuffle_answers @quiz, @submission.id
+    load_questions
 
     set_page_title the_course.title, course_item.title
   rescue ActiveRecord::RecordNotFound
@@ -58,15 +49,7 @@ class QuizSubmissionController < Abstract::FrontendController
   end
 
   def new
-    @quiz = the_quiz
-
-    # Load course, quiz and other main resources
-    Acfs.run
-
     course_item = item_for_navigation
-    raise TypeError unless course_item.quiz?
-    raise TypeError unless the_quiz && (course_item.content_id == the_quiz.id)
-
     deadline = course_item.effective_submission_deadline
     if deadline&.past?
       add_flash_message :error, t(:'flash.error.quiz_submissions_submission_deadline_passed')
@@ -112,9 +95,7 @@ class QuizSubmissionController < Abstract::FrontendController
       quiz_end_time,
     ].compact.min - nowts
     @counter_init_timestamp = nowts
-    enqueue_quiz_questions_with_answers(@quiz, submission: @submission)
-    Acfs.run
-    shuffle_answers @quiz, @submission.id
+    load_questions
 
     set_page_title the_course.title, course_item.title
   end
@@ -151,6 +132,7 @@ class QuizSubmissionController < Abstract::FrontendController
     add_flash_message :error, t(:'flash.error.quiz_submission_failed')
     redirect_to course_item_path(id: short_uuid(params[:item_id])), status: :see_other
   end
+
   private
 
   def item_for_navigation
@@ -168,10 +150,12 @@ class QuizSubmissionController < Abstract::FrontendController
   end
 
   def create_item_presenter!
-    Acfs.on the_quiz do |quiz|
-      presenter_class = ItemPresenter.lookup(item)
-      @item_presenter = presenter_class.build item, the_course, current_user, quiz
-    end
+    raise Status::NotFound unless item['content_type'] == 'QuizService::Quiz'
+
+    @item_presenter = QuizItemPresenter.build(item, the_course, current_user)
+    @quiz = @item_presenter.quiz
+  rescue ActiveRecord::RecordNotFound
+    raise Status::NotFound
   end
 
   def highest_score?
@@ -182,10 +166,12 @@ class QuizSubmissionController < Abstract::FrontendController
     params[:newest_first] == 'true'
   end
 
-  def shuffle_answers(quiz, randomkey)
-    quiz.questions.select(&:shuffle_answers).each do |question|
+  def load_questions
+    @questions = @submission.questions.includes(:answers).to_a
+    @questions.select(&:shuffle_answers).each do |question|
       # Random key must be unique per question, so we add the question id
-      question.answers.shuffle! random: Random.new(UUID4(randomkey).to_i + UUID4(question.id).to_i)
+      seed = UUID4(@submission.id).to_i + UUID4(question.id).to_i
+      question.association(:answers).target.shuffle!(random: Random.new(seed))
     end
   end
 
@@ -218,18 +204,6 @@ class QuizSubmissionController < Abstract::FrontendController
     @enrollment = the_course.enrollments.active.find_by!(user_id: current_user.id)
   end
 
-  def the_quiz
-    promises[:quiz] ||= begin
-      promise, fulfiller = create_promise(Xikolo::Quiz::Quiz.new)
-      Xikolo::Quiz::Quiz.find UUID(item_for_navigation.content_id) do |quiz|
-        enqueue_quiz_questions_with_answers(quiz)
-        fulfiller.fulfill quiz
-      end
-
-      promise
-    end
-  end
-
   def submission_answers
     answers = params[:submission]
     answers.to_unsafe_h if answers.is_a?(ActionController::Parameters)
@@ -239,13 +213,6 @@ class QuizSubmissionController < Abstract::FrontendController
     submission.update_submission!(answers:, finalize: true)
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound, ArgumentError
     submission.reload.update_submission!(finalize: true)
-  end
-
-  def enqueue_quiz_questions_with_answers(quiz, submission: nil)
-    question_params = quiz.question_pool && submission ? {quiz_submission_id: submission.id} : {}
-    quiz.enqueue_acfs_request_for_questions(question_params) do |questions|
-      questions.each(&:enqueue_acfs_request_for_answers)
-    end
   end
 
   def skip_quiz_instructions?

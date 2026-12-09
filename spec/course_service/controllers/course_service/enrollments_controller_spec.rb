@@ -166,7 +166,7 @@ describe CourseService::EnrollmentsController, type: :controller do
       subject(:learning_evaluation) do
         # Recalculate course progress after all items and sections exist
         CourseService::LearningEvaluation::UpdateCourseProgressJob
-          .perform_now(course.id, user_id)
+          .perform_now(course, AccountService::User.find(user_id))
         action.call
         json[0]
       end
@@ -969,7 +969,7 @@ describe CourseService::EnrollmentsController, type: :controller do
               maximal_dpoints: 400, visits_percentage: 83.94)
 
             CourseService::LearningEvaluation::UpdateCourseProgressJob
-              .perform_now(course.id, user_id)
+              .perform_now(course, AccountService::User.find(user_id))
           end
 
           it 'matches the result' do
@@ -1005,7 +1005,7 @@ describe CourseService::EnrollmentsController, type: :controller do
               maximal_dpoints: 400, visits_percentage: 49.94)
 
             CourseService::LearningEvaluation::UpdateCourseProgressJob
-              .perform_now(course.id, user_id)
+              .perform_now(course, AccountService::User.find(user_id))
           end
 
           it 'matches the result' do
@@ -1026,7 +1026,7 @@ describe CourseService::EnrollmentsController, type: :controller do
               maximal_dpoints: 400, visits_percentage: 50.94)
 
             CourseService::LearningEvaluation::UpdateCourseProgressJob
-              .perform_now(course.id, user_id)
+              .perform_now(course, AccountService::User.find(user_id))
           end
 
           it 'matches the result' do
@@ -1051,7 +1051,7 @@ describe CourseService::EnrollmentsController, type: :controller do
             create(:'course_service/visit', item: item22, user_id:)
 
             CourseService::LearningEvaluation::UpdateCourseProgressJob
-              .perform_now(course.id, user_id)
+              .perform_now(course, AccountService::User.find(user_id))
           end
 
           it 'matches the result' do

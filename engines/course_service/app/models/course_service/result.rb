@@ -16,11 +16,11 @@ class Result < ApplicationRecord # rubocop:disable Layout/IndentationWidth
     NextDate::ItemSubmissionPublishingCreateJob
       .perform_later(item_id, user_id)
     LearningEvaluation::UpdateSectionProgressJob
-      .perform_later(item.section_id, user_id)
+      .perform_later(item.section, user)
   end
   after_commit(on: :update) do
     LearningEvaluation::UpdateSectionProgressJob
-      .perform_later(item.section_id, user_id)
+      .perform_later(item.section, user)
   end
 
   # Group by user ID, selecting only the best result for an item per user

@@ -1,0 +1,17 @@
+<% if local_url || global_url %>
+  <% type_key = local_assigns[:type_key] %>
+  <p>
+    <%= sanitize t("#{translation_key}.explanation.html", email:, site_name: Xikolo.config.site_name,
+      type: (t(type_key, count: 1) if type_key)) %>
+  </p>
+  <% if local_url %>
+    <p>
+      <%= sanitize t("#{translation_key}.local.html", link: local_url, types: (t(type_key, count: 2) if type_key)) %>
+    </p>
+  <% end %>
+  <% if global_url %>
+    <p><%= sanitize t("#{translation_key}.global.html", link: global_url) %></p>
+  <% end %>
+<% else %>
+  <p><%= sanitize t("#{translation_key}.notification_settings_link.html", link: Xikolo.base_url.join('preferences').to_s) %></p>
+<% end %>

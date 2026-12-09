@@ -179,7 +179,7 @@ courses << CourseService::Course::Create.call(
   classifiers: {topic: %w[Internet], level: %w[Advanced]},
   channels: [channel1],
   teacher_ids: [teacher.id],
-  placement: ['Open4All']
+  placement: %w[Open4All Archive]
 ).tap do |c|
   c.offers.create!
 end
@@ -345,6 +345,17 @@ courses << CourseService::Course::Create.call(
   classifiers: {topic: %w[Fundamentals], level: %w[Junior]},
   channels: [channel3]
 )
+
+archive_course = CourseService::Course::Create.call(
+  title: 'Databases: Query Design',
+  course_code: 'archive-demo-databases-query-design',
+  description: 'Learn how to write and structure queries for relational databases.',
+  abstract: 'An introduction to relational database queries.',
+  lang: 'en',
+  published: true,
+  placement: ['Archive']
+)
+archive_course.create_node!
 
 ##### Enrollments #####
 

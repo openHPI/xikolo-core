@@ -23,7 +23,8 @@ describe CourseService::EnrollmentsController, type: :controller do # rubocop:di
   let(:action) { -> { get :index, params: {learning_evaluation: 'true', user_id:} } }
   let(:json) { JSON.parse(response.body) }
   let(:default_params) { {format: 'json'} }
-  let(:user_id) { create(:'account_service/user').id }
+  let(:user) { create(:'account_service/user') }
+  let(:user_id) { user.id }
   let(:enrollment) { create(:'course_service/enrollment', course:, user_id:, completed:) }
   let(:completed) { nil }
   # Course content
@@ -816,7 +817,7 @@ describe CourseService::EnrollmentsController, type: :controller do # rubocop:di
         # whenever a fixed learning evaluation is created. This only happens in
         # theory, since this is legacy data that is read-only.
         CourseService::LearningEvaluation::UpdateCourseProgressJob
-          .perform_later(course.id, user_id)
+          .perform_later(course, user)
       end
 
       it 'matches result' do
@@ -857,7 +858,7 @@ describe CourseService::EnrollmentsController, type: :controller do # rubocop:di
         # whenever a fixed learning evaluation is created. This only happens in
         # theory, since this is legacy data that is read-only.
         CourseService::LearningEvaluation::UpdateCourseProgressJob
-          .perform_later(course.id, user_id)
+          .perform_later(course, user)
       end
 
       it 'matches result' do
@@ -880,7 +881,7 @@ describe CourseService::EnrollmentsController, type: :controller do # rubocop:di
         # whenever a fixed learning evaluation is created. This only happens in
         # theory, since this is legacy data that is read-only.
         CourseService::LearningEvaluation::UpdateCourseProgressJob
-          .perform_later(course.id, user_id)
+          .perform_later(course, user)
       end
 
       it 'matches result' do
@@ -908,7 +909,7 @@ describe CourseService::EnrollmentsController, type: :controller do # rubocop:di
         # whenever a fixed learning evaluation is created. This only happens in
         # theory, since this is legacy data that is read-only.
         CourseService::LearningEvaluation::UpdateCourseProgressJob
-          .perform_later(course.id, user_id)
+          .perform_later(course, user)
       end
 
       it 'matches result' do

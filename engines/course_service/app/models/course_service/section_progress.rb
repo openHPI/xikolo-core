@@ -6,6 +6,7 @@ class SectionProgress < ApplicationRecord # rubocop:disable Layout/IndentationWi
   self.primary_key = %i[section_id user_id]
 
   belongs_to :section
+  belongs_to :user, class_name: 'AccountService::User'
 
   # In the context of alternative sections, we have one progress per child section and
   # no progress for the parent section. Only the one child with the best progress has
@@ -14,8 +15,7 @@ class SectionProgress < ApplicationRecord # rubocop:disable Layout/IndentationWi
   scope :best_alternatives, -> { where.not(alternative_progress_for: nil) }
 
   after_commit(on: :destroy) do
-    LearningEvaluation::UpdateCourseProgressJob
-      .perform_later(section.course_id, user_id)
+    LearningEvaluation::UpdateCourseProgressJob.perform_later(section.course, user)
   end
 
   def calculate!

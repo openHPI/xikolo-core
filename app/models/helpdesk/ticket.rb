@@ -19,7 +19,6 @@ module Helpdesk
 
     belongs_to :course, class_name: '::CourseService::Course', optional: true
 
-    scope :created_last_day, -> { where(created_at: 1.day.ago..) }
     scope :created_last_year, -> { where(created_at: 1.year.ago..) }
 
     after_commit(on: :create) do

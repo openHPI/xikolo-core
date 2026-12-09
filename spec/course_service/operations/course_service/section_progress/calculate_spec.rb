@@ -3,12 +3,13 @@
 require 'spec_helper'
 
 describe CourseService::SectionProgress::Calculate, type: :operation do
-  subject(:calculate) { described_class.call(section.id, user_id, **params) }
+  subject(:calculate) { described_class.call(section, user, **params) }
 
   let(:params) { {} }
   let(:section) { create(:'course_service/section') }
   let(:item) { create(:'course_service/item', :homework, :with_max_points, section:) }
-  let(:user_id) { create(:'account_service/user').id }
+  let(:user) { create(:'account_service/user') }
+  let(:user_id) { user.id }
 
   before do
     create(:'course_service/visit', item:, user_id:)

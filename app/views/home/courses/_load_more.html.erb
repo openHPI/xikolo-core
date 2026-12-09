@@ -1,0 +1,15 @@
+<%# Loads further pages of courses into the list with the given target data-id, see home/components/load-more.js. %>
+<div class="mb-6 flex flex-col gap-4 sm:mt-2 sm:items-end">
+  <%= button_tag t(:'course.courses.index.load_more'),
+    type: 'button',
+    class: 'x-btn x-btn-outline w-full sm:w-auto',
+    data: {behavior: 'load-more', current_page: courses.current_page, target:} %>
+
+  <div data-id="load-more__indicator" hidden>
+    <%= render State::Loading.new %>
+  </div>
+
+  <p class="text-sm" data-id="load-more__error-message" hidden>
+    <%= t(:'course.courses.index.error') %>
+  </p>
+</div>

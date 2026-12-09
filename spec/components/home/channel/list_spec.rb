@@ -13,16 +13,16 @@ describe Home::Channel::List, type: :component do
 
     expect(page).to have_css '.x-card', count: 1
     card = page.find_link('Channel EN', href: "/channels/#{item.code}", class: 'x-card')
-    expect(card).to have_text('This is an awesome channel.')
+    expect(card).to have_text('Awesome channel subtitle')
   end
 
-  context 'with a description only in another language' do
-    let(:item) { create(:'course_service/channel', description: {de: 'Kanalbeschreibung'}) }
+  context 'with a subtitle only in another language' do
+    let(:item) { create(:'course_service/channel', subtitle: {de: 'Kanaluntertitel'}) }
 
     it 'renders the fallback description' do
       render_inline(component)
 
-      expect(page).to have_css '.x-card', text: 'Kanalbeschreibung'
+      expect(page).to have_css '.x-card', text: 'Kanaluntertitel'
     end
   end
 

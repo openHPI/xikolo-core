@@ -2,11 +2,11 @@
 
 module CourseService
 class SectionProgress::Calculate < ApplicationOperation # rubocop:disable Layout/IndentationWidth
-  def initialize(section_id, user_id, stale_at: nil, update_course_progress: true)
+  def initialize(section, user, stale_at: nil, update_course_progress: true)
     super()
 
-    @section_id = section_id
-    @user_id = user_id
+    @section = section
+    @user = user
     @stale_at = stale_at
     @update_course_progress = update_course_progress
   end
@@ -16,8 +16,7 @@ class SectionProgress::Calculate < ApplicationOperation # rubocop:disable Layout
 
     section_progress.calculate!
     if @update_course_progress
-      LearningEvaluation::UpdateCourseProgressJob
-        .perform_later(section_progress.section.course_id, @user_id)
+      LearningEvaluation::UpdateCourseProgressJob.perform_later(@section.course, @user)
     end
 
     section_progress
@@ -27,8 +26,8 @@ class SectionProgress::Calculate < ApplicationOperation # rubocop:disable Layout
 
   def section_progress
     @section_progress ||= SectionProgress.find_or_create_by!(
-      user_id: @user_id,
-      section_id: @section_id
+      user: @user,
+      section: @section
     )
   rescue ActiveRecord::RecordNotUnique
     # Retry on race condition in between find and create.

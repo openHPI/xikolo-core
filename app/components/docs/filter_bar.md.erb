@@ -31,8 +31,8 @@ This preserves the overview's scrolling container and keeps its applied filters,
 
 ## FilterBar::Filter
 
-A select element.
-Will automatically submit the data on change.
+Single-select filters submit the form when the selection changes.
+With `multi_select: true`, the filter opens a checkbox list. Users can select several options before choosing **Apply filters**.
 
 Requires a `title` for its label, a unique `key` and a set of `options` to select from.
 The optional `selected` parameter indicates the selected option.

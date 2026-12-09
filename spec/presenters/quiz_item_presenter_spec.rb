@@ -4,19 +4,18 @@ require 'spec_helper'
 
 describe QuizItemPresenter, type: :presenter do
   subject(:presenter) do
-    described_class.new item: item_resource, course: course, user:, quiz: quiz_resource,
+    described_class.new item: item_resource, course: course, user:, quiz:,
       enrollment: CourseService::Enrollment.new(enrollment.attributes)
   end
 
   let(:course) { create(:course, :active, course_code: 'test') }
-  let(:quiz) { create(:'quiz_service/quiz', id: quiz_params[:id]) }
+  let(:quiz) { create(:'quiz_service/quiz', **quiz_params) }
   let(:item) { create(:item, content: quiz, exercise_type: 'selftest') }
   let(:item_resource) do
     build(:'course:item', id: item.id, content_type: item.content_type, content_id: item.content_id, **additional_item_params)
   end
   let(:additional_item_params) { {} }
-  let(:quiz_resource) { Xikolo::Quiz::Quiz.new quiz_params }
-  let(:quiz_params) { {id: generate(:quiz_id), current_allowed_attempts: 1} }
+  let(:quiz_params) { {} }
 
   let(:session) { create(:'account_service/session') }
   let(:user) { CurrentUser::User.new(session:, context_id: 'root') }
@@ -32,12 +31,16 @@ describe QuizItemPresenter, type: :presenter do
     subject(:action) { presenter.instruction_action }
 
     let(:presenter) do
-      described_class.new(item: item_resource, course:, user:, quiz: quiz_resource, submission:, attempts:)
+      described_class.new(item: item_resource, course:, user:, quiz:, submission:, attempts:)
     end
     let(:additional_item_params) { {exercise_type: 'main'} }
-    let(:quiz_params) { super().merge(current_allowed_attempts: 2) }
+    let(:quiz_params) { super().merge(allowed_attempts: 2) }
     let(:submission) { nil }
-    let(:attempts) { Xikolo::Submission::UserQuizAttempts.new(attempts: 1, additional_attempts: 0) }
+    let(:attempts) { QuizService::UserQuizAttempts.new(user_id:, quiz_id: quiz.id) }
+
+    before do
+      create(:'quiz_service/quiz_submission', :submitted, user_id:, quiz:)
+    end
 
     it { is_expected.to eq(:start_quiz) }
 
@@ -84,7 +87,9 @@ describe QuizItemPresenter, type: :presenter do
       end
 
       context 'without attempts left' do
-        let(:attempts) { Xikolo::Submission::UserQuizAttempts.new(attempts: 2, additional_attempts: 0) }
+        before do
+          create(:'quiz_service/quiz_submission', :submitted, user_id:, quiz:)
+        end
 
         it { is_expected.to be_nil }
       end
@@ -221,7 +226,7 @@ describe QuizItemPresenter, type: :presenter do
     end
 
     context 'with unlimited time' do
-      let(:quiz_params) { super().merge current_unlimited_time: true }
+      let(:quiz_params) { super().merge unlimited_time: true }
 
       it 'has unlimited time' do
         expect(quiz_properties).to include(name: 'unlimited_time', icon_class: 'timer')
@@ -229,7 +234,7 @@ describe QuizItemPresenter, type: :presenter do
     end
 
     context 'with a time limit' do
-      let(:quiz_params) { super().merge current_time_limit_seconds: 60 }
+      let(:quiz_params) { super().merge time_limit_seconds: 60 }
 
       it 'has 1 minute time limit' do
         expect(quiz_properties).to include(name: 'time_limit', icon_class: 'timer', opts: {limit: 1})
@@ -237,7 +242,7 @@ describe QuizItemPresenter, type: :presenter do
     end
 
     context 'with unlimited attempts' do
-      let(:quiz_params) { super().merge current_unlimited_attempts: true }
+      let(:quiz_params) { super().merge unlimited_attempts: true }
 
       it 'has unlimited attempts' do
         expect(quiz_properties).to include(name: 'unlimited_attempts', icon_class: 'ban')

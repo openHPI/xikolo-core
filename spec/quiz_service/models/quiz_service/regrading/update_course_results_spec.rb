@@ -25,34 +25,14 @@ describe QuizService::Regrading::UpdateCourseResults, type: :model do
     end
   end
 
-  let!(:load_item) do
-    Stub.request(
-      :course, :get, '/items',
-      query: {content_id: quiz.id}
-    ).to_return Stub.json([{id: item_id}])
-  end
-  let!(:send_results) do
-    Stub.request(
-      :course, :put, Addressable::Template.new('/results/{id}')
+  let!(:item) { create(:item, content: quiz, exercise_type: 'main') }
+
+  it 'stores the updated course results for both submissions' do
+    update_results.run!
+
+    expect(CourseService::Result.where(item:)).to contain_exactly(
+      have_attributes(user_id: correct_submission.user_id, dpoints: 50),
+      have_attributes(user_id: wrong_submission.user_id, dpoints: 0)
     )
-  end
-  let(:item_id) { generate(:item_id) }
-
-  it 'sends the points to xi-course' do
-    update_results.run!
-
-    expect(send_results).to have_been_requested.twice
-    expect(
-      send_results.with(body: hash_including(user_id: correct_submission.user_id, points: 5.0))
-    ).to have_been_requested.once
-    expect(
-      send_results.with(body: hash_including(user_id: wrong_submission.user_id, points: 0.0))
-    ).to have_been_requested.once
-  end
-
-  it 'loads the item information only once' do
-    update_results.run!
-
-    expect(load_item).to have_been_requested.once
   end
 end

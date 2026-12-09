@@ -56,8 +56,6 @@ Other configuration values can be accessed by `Xikolo.config`
 ```ruby
 > Xikolo.config.unknown_option
 => nil
-> Xikolo.config.statistics_email_recipients
-=> ["statistics@example.com"]
 ```
 
 ## Add a new value

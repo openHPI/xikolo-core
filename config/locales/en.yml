@@ -670,6 +670,7 @@ en:
         placeholder: Search
       filter:
         toggle: Filters
+        apply: Apply filters
         reset: Reset all filters
         divider: ──────────
         all: All
@@ -678,6 +679,10 @@ en:
           one: "%{count} results"
           other: "%{count} results"
         adjust: Adjust
+      layout:
+        label: Layout
+        grid: Grid view
+        list: List view
     date_time_picker:
       today: Set to today
       clear: Clear
@@ -864,6 +869,10 @@ en:
 
   home:
     platform: openHPI
+    course_archive:
+      title: Course archive
+      empty: There are no courses in the archive yet.
+      no_results: No courses match your search.
     head_hero:
       action_text: About openHPI
       claim: Training in IT and innovation. From experts. Free of charge. At your own pace.
@@ -2326,7 +2335,7 @@ en:
         current: Happening now
         upcoming: Coming soon
         archive: Go at your own pace
-        load_more: Show me more!
+        load_more: Show more
         error: Oops! Something went wrong. Give it another try!
 
       show:
@@ -3359,7 +3368,6 @@ en:
         search: Search
         tags:
           label: Tags
-          placeholder: Select tags
           missing: Course content
         order: Sort by
         sort:

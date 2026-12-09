@@ -1,3 +1,5 @@
-<%= render Global::FilterBar::Form.new(action:, filters:) do |form| %>
-  <% form.with_controls(content_id: '#pinboard__content', loading_indicator_id: '#pinboard__loading') %>
-<% end %>
+<div class="contents" data-controller="filter-bar" data-action="submit->filter-bar#closeDropdowns">
+  <%= render Global::FilterBar::Form.new(action:, filters:) do |form| %>
+    <% form.with_controls(content_id: '#pinboard__content', loading_indicator_id: '#pinboard__loading') %>
+  <% end %>
+</div>

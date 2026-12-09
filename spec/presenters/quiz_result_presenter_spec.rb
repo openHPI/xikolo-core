@@ -3,19 +3,21 @@
 require 'spec_helper'
 
 describe QuizResultPresenter, type: :presenter do
-  subject(:presenter) { described_class.new quiz, submission }
+  subject(:presenter) { described_class.new(submission) }
 
-  let(:quiz) { Xikolo::Quiz::Quiz.new(max_points: 8.0) }
   let(:submission) { instance_double(QuizService::QuizSubmission, points: 7.0, max_points: 8.0) }
 
   describe '#passed?' do
+    let(:quiz) { instance_double(QuizService::Quiz, question_pool?: false) }
+    let(:submission) { instance_double(QuizService::QuizSubmission, quiz:) }
+
     it 'returns false for an ordinary quiz' do
       expect(presenter).not_to be_passed
     end
 
     context 'with an exam' do
-      let(:quiz) { Xikolo::Quiz::Quiz.new(question_pool: true) }
-      let(:submission) { instance_double(QuizService::QuizSubmission, passed?: true) }
+      let(:quiz) { instance_double(QuizService::Quiz, question_pool?: true) }
+      let(:submission) { instance_double(QuizService::QuizSubmission, quiz:, passed?: true) }
 
       it 'uses the pass decision from the submission' do
         expect(presenter).to be_passed
@@ -30,7 +32,7 @@ describe QuizResultPresenter, type: :presenter do
       attempt = create(:'quiz_service/quiz_submission', fudge_points: 7.0)
       create(:'quiz_service/multiple_choice_question', quiz: attempt.quiz, points: 8.0)
 
-      result = described_class.new(quiz, attempt).percentage
+      result = described_class.new(attempt).percentage
 
       expect(result).to eq 87
     end
@@ -47,12 +49,14 @@ describe QuizResultPresenter, type: :presenter do
       end
     end
 
-    context 'with a selected question-pool maximum' do
-      let(:quiz) { Xikolo::Quiz::Quiz.new(max_points: 24.0) }
+    it 'grades a pooled attempt against its assigned questions' do
+      quiz = create(:'quiz_service/quiz', question_pool: true)
+      attempt = create(:'quiz_service/quiz_submission', quiz:, fudge_points: 7.0)
+      assigned = create(:'quiz_service/multiple_choice_question', quiz:, points: 8.0)
+      create(:'quiz_service/multiple_choice_question', quiz:, points: 16.0)
+      attempt.quiz_submission_questions.create!(quiz_question_id: assigned.id)
 
-      it 'uses the selected questions maximum instead of the whole pool maximum' do
-        expect(percentage).to eq 87
-      end
+      expect(described_class.new(attempt).percentage).to eq 87
     end
 
     context 'when the submission has zero maximum points' do

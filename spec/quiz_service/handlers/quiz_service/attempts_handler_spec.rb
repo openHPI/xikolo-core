@@ -7,23 +7,12 @@ describe QuizService::AttemptsHandler, type: :handler do
 
   let!(:quiz) { create(:'quiz_service/quiz') }
   let(:user_id) { create(:'account_service/user').id }
-  let(:course_id) { SecureRandom.uuid }
-  let(:section_id) { SecureRandom.uuid }
+  let(:course) { create(:course) }
+  let(:course_id) { course.id }
 
   before do
-    Stub.request(
-      :course, :get, '/sections',
-      query: {course_id:}
-    ).to_return Stub.json([
-      {id: section_id},
-    ])
-
-    Stub.request(
-      :course, :get, '/items',
-      query: {section_id:, content_type: 'QuizService::Quiz', exercise_type: 'main'}
-    ).to_return Stub.json([
-      {content_id: quiz.id},
-    ])
+    section = create(:section, course:)
+    create(:item, section:, content: quiz, exercise_type: 'main')
   end
 
   describe '#unlock_assignments' do

@@ -488,6 +488,9 @@ describe 'Content: Take a quiz', type: :system do
         first_attempt_questions = displayed_pool_questions
 
         choose_pool_answers 'Incorrect answer'
+        expect(page).to have_button 'Previous question', exact: true
+        expect(page).to have_no_button 'Next question', exact: true
+
         click_on 'quiz_submit_button'
 
         expect(page).to have_text('Your quiz solution has been submitted successfully.')

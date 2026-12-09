@@ -8,22 +8,8 @@ describe LtiProvidersController, type: :controller do
   let(:user) { create(:'account_service/user', id: user_id) }
   let(:permissions) { ['lti.provider.manage', 'course.content.access'] }
   let(:provider_params) { {course_id: course.id, name: 'Provider'} }
-  let(:course_context) { AccountService::Context.root }
 
-  before do
-    Stub.request(
-      :course, :get, "/courses/#{course.id}"
-    ).to_return Stub.json({
-      id: course.id,
-      context_id: course_context.id,
-    })
-    Stub.request(
-      :course, :get, '/enrollments',
-      query: {course_id: course.id, user_id:}
-    ).to_return Stub.json([])
-
-    sign_in(user: user, permissions:)
-  end
+  before { sign_in(user:, permissions:) }
 
   describe 'GET #index' do
     subject(:get_index) do

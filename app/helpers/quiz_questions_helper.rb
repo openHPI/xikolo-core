@@ -30,7 +30,7 @@ module QuizQuestionsHelper
   # that are not auto-graded (essay) or when there is no submission question yet.
   def question_status(question, submission_question: nil)
     return nil unless submission_question
-    return nil if question.is_a?(Xikolo::Quiz::EssayQuestion)
+    return nil if question.is_a?(QuizService::EssayQuestion)
 
     max_points = question.points.to_f
     return nil if max_points.zero?

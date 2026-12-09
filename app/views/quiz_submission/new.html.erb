@@ -4,7 +4,7 @@
 
 <!-- Quiz overview card on top of the page -->
 <div class="mb-4">
-  <%= render Quiz::SubmissionCard.new(@quiz, submission: @submission, item_presenter: @item_presenter, my_result: @my_result, counter_end_timediff: @counter_end_timediff) %>
+  <%= render Quiz::SubmissionCard.new(@quiz, questions: @questions, submission: @submission, item_presenter: @item_presenter, counter_end_timediff: @counter_end_timediff) %>
 </div>
 
 <!-- Main content of the quiz -->
@@ -19,7 +19,7 @@
       <% end %>
 
       <%= render Global::Accordion.new do |accordion| %>
-        <% @quiz.questions.each_with_index do |question, index| %>
+        <% @questions.each_with_index do |question, index| %>
           <% question_label = t(:'items.quiz.question_count', count: index + 1) %>
           <% points = @item_presenter.survey? ? nil : t(:'quiz_submission.question_points', points: question.points.round(2)) %>
           <% answered = question_answered?(question, snapshot: @submission_snapshot) %>
@@ -43,7 +43,7 @@
                     <span><%= t('accordion.previous_question') %></span>
                   </button>
                 <% end %>
-                <% if index < @quiz.questions.size - 1 %>
+                <% if index < @questions.size - 1 %>
                   <button class="x-btn x-btn-neutral rounded-2xl" type="button" data-quiz-steps-navigation="next">
                     <span><%= t('accordion.next_question') %></span>
                     <%= pixelart_icon('arrow-right', css_class: 'size-3 shrink-0') %>

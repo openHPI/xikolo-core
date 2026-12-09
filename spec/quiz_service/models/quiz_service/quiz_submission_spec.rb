@@ -27,6 +27,20 @@ describe QuizService::QuizSubmission, type: :model do
     end
   end
 
+  describe '#questions' do
+    it 'returns only the assigned questions in the saved order for a pooled quiz' do
+      quiz = create(:'quiz_service/quiz', question_pool: true)
+      attempt = create(:'quiz_service/quiz_submission', quiz:)
+      first = create(:'quiz_service/multiple_choice_question', quiz:, position: 2)
+      second = create(:'quiz_service/multiple_choice_question', quiz:, position: 1)
+      create(:'quiz_service/multiple_choice_question', quiz:, position: 3)
+      attempt.quiz_submission_questions.create!(quiz_question_id: second.id, position: 2)
+      attempt.quiz_submission_questions.create!(quiz_question_id: first.id, position: 1)
+
+      expect(attempt.questions).to eq([first, second])
+    end
+  end
+
   describe '#update_submission! when finalizing' do
     let(:submission) { create(:'quiz_service/quiz_submission', created_at: 2.hours.ago) }
 

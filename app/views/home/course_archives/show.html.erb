@@ -1,0 +1,21 @@
+<% content_for :main_background_class, 'bg-base-100' %>
+
+<div class="mx-auto flex max-w-main-content flex-col gap-6 px-4 py-6">
+  <h1 class="text-2xl"><%= t(:'home.course_archive.title') %></h1>
+
+  <%= render Global::FilterBar::Form.new(action: course_archive_path, filters: [], search_value: @query) do |form| %>
+    <% form.with_controls if @query.present? %>
+  <% end %>
+
+  <% if @courses.empty? %>
+    <%= render State::Empty.new(
+      @query.present? ? t(:'home.course_archive.no_results') : t(:'home.course_archive.empty')
+    ) %>
+  <% else %>
+    <div class="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <% @courses.each do |course| %>
+        <%= render Home::CourseCard.new(course) %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

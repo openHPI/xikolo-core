@@ -3,12 +3,9 @@
 require 'spec_helper'
 
 describe NewsService::Recipient::User, type: :model do
-  subject(:recipient) { described_class.new 'the_id' }
+  subject(:recipient) { described_class.new(user.id) }
 
-  before do
-    Stub.request(:account, :get, '/users/the_id')
-      .to_return Stub.json({id: 'the_id'})
-  end
+  let(:user) { create(:'account_service/user') }
 
   describe '.each' do
     it 'returns an enumerator' do
@@ -23,7 +20,7 @@ describe NewsService::Recipient::User, type: :model do
       recipient.each.next.tap do |resource|
         aggregate_failures 'resource' do
           expect(resource).to be_a Restify::Resource
-          expect(resource.data).to include 'id' => 'the_id'
+          expect(resource.data).to include 'id' => user.id
         end
       end
     end

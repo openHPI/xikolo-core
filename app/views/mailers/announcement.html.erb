@@ -1,0 +1,19 @@
+<% content_for :mail_title do %>
+  <%= subject %>
+<% end %>
+
+<mj-section>
+  <mj-column>
+    <mj-text>
+      <% if test_notice %>
+        <p><strong><%= test_notice %></strong></p>
+      <% end %>
+      <div dir="auto">
+        <% if title.present? %>
+          <h1><%= title %></h1>
+        <% end %>
+        <%= sanitize markdown_renderer.render_html(markdown) %>
+      </div>
+    </mj-text>
+  </mj-column>
+</mj-section>

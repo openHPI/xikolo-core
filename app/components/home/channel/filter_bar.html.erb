@@ -6,7 +6,10 @@
     <%= render_format_tabs %>
     <%= render Global::FilterBar::Form.new(action: filter_path, filters:, hidden_fields:) do |form| %>
       <% form.with_actions do %>
-        <%= render sort_filter %>
+        <div class="flex items-start gap-4">
+          <%= render sort_filter %>
+          <%= render layout_toggle %>
+        </div>
       <% end %>
     <% end %>
   </div>

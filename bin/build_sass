@@ -20,8 +20,6 @@ assets=(
   "$fontawesome_entry:app/assets/builds/icons.css"
   "./app/assets/stylesheets/bootstrap-custom.scss:app/assets/builds/bootstrap.css"
   "./app/assets/stylesheets/main.scss:app/assets/builds/styles.css"
-  "./engines/notification_service/app/assets/stylesheets/notification_service/foundation.scss:app/assets/builds/notification_service/foundation.css"
-  "./engines/news_service/app/assets/stylesheets/news_service/foundation.scss:app/assets/builds/news_service/foundation.css"
 )
 
 bun sass "${assets[@]}" --no-source-map --load-path=node_modules --load-path=vendor --no-error-css "$@"

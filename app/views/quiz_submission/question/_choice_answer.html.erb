@@ -9,7 +9,7 @@
       <%= check_box_tag name, value, checked, id: input_id, disabled: disabled, class: input_classes %>
     <% end %>
     <span class="min-w-0 <%= 'font-semibold' if correct %>">
-      <%== render_markdown answer_text, allow_tables: true %>
+      <%== render_markdown Xikolo::S3.externalize_file_refs(answer_text, public: true), allow_tables: true %>
     </span>
     <% if correct %>
       <span class="x-badge x-badge-sm shrink-0 border-0 bg-accent-10 text-accent">

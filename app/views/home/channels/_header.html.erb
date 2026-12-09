@@ -1,7 +1,4 @@
-<%= render Global::PageHeader.new(channel.title, subtitle: channel.subtitle, color: :secondary, breadcrumbs: [
-  {url: root_path, icon: pixelart_icon('home', css_class: 'w-4 h-4'), aria_label: t('header.navigation.home')},
-  {url: channel_path(channel.code), text: channel.title},
-]) do |header| %>
+<%= render Global::PageHeader.new(channel.title, subtitle: channel.subtitle, color: :secondary) do |header| %>
   <% if channel.shorts.any? %>
     <% header.with_media do %>
       <%# Equal outer columns center the deck and give the title its own space on wide screens. %>
@@ -10,8 +7,6 @@
         [header:has(>div>&)]:overflow-clip
         xl:[div:has(>&)]:grid-cols-[minmax(0,1fr)_var(--container-lg)_minmax(0,1fr)]
         xl:[div:has(>&)]:gap-x-8
-        md:[div:has(>&)_.x-breadcrumbs>ul]:wrap-anywhere
-        md:[div:has(>&)_.x-breadcrumbs>ul]:whitespace-normal
       ">
         <%= render Shorts::Deck.new(items: channel.shorts) %>
       </div>

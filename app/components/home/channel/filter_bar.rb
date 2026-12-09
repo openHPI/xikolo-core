@@ -5,9 +5,10 @@ module Home
     class FilterBar < ApplicationComponent
       include Home::SharedCourseFilters
 
-      def initialize(user: nil, results_count: nil)
+      def initialize(user: nil, results_count: nil, layout: :grid)
         @user = user
         @results_count = results_count
+        @layout = layout
       end
 
       private

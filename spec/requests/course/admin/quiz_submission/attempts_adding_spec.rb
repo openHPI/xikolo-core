@@ -4,39 +4,27 @@ require 'spec_helper'
 
 describe 'Quiz submissions: Grant additional attempt', type: :request do
   subject(:grant_attempt) do
-    post "/learn/#{course['id']}/add_attempt",
-      params: {user_id:, quiz_id:}
+    post "/learn/#{course.id}/add_attempt", params: {user_id: learner.id, quiz_id: quiz.id}
   end
 
-  let(:quiz_id) { '00000001-3800-4444-9999-000000000004' }
-  let(:user_id) { '00000001-3100-4444-9999-000000000002' }
+  let(:quiz) { create(:'quiz_service/quiz') }
+  let(:learner) { create(:'account_service/user') }
   let(:course) { create(:'course_service/course') }
   let(:user) { create(:'account_service/user') }
 
   before do
-    course
+    create(:'course_service/item', :homework, content: quiz, section: create(:'course_service/section', course:))
 
     sign_in(user:)
     role = create(:'account_service/role', permissions: ['quiz.submission.grant_attempt'])
     create(:'account_service/grant', principal: user, role:)
   end
 
-  describe 'response' do
-    let!(:quiz_attempt_request) do
-      Stub.request(
-        :quiz, :post, '/user_quiz_attempts',
-        body: {user_id:, quiz_id:}
-      ).to_return Stub.response(status: 200)
-    end
+  it 'grants the learner an additional quiz attempt' do
+    expect { grant_attempt }.to change {
+      QuizService::AdditionalQuizAttempt.find_by(quiz_id: quiz.id, user_id: learner.id)&.count.to_i
+    }.from(0).to(1)
 
-    it 'returns correct HTTP status' do
-      grant_attempt
-      expect(response).to redirect_to '/'
-    end
-
-    it 'sends the data to xi-quiz' do
-      grant_attempt
-      expect(quiz_attempt_request).to have_been_requested
-    end
+    expect(response).to redirect_to '/'
   end
 end

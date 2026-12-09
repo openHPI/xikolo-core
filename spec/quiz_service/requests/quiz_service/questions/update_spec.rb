@@ -5,27 +5,13 @@ require 'spec_helper'
 RSpec.describe 'Questions: Update', type: :request do
   subject(:modification) { api.rel(:question).put(payload, params: {id: question.id}).value! }
 
-  before do
-    Stub.request(
-      :course, :get, '/items',
-      query: {content_id: question.quiz_id}
-    ).to_return Stub.json([
-      {id: '53d99410-28c1-4516-8ef5-49ed0e593918', max_points: 10.0},
-    ])
-  end
-
   let(:api) { restify_with_headers(quiz_service_url).get.value! }
   let(:payload) { {points: 10.0, shuffle_answers: true} }
   let(:quiz) { create(:'quiz_service/quiz') }
   let(:question) { create(:'quiz_service/multiple_choice_question', quiz:) }
   let(:qid) { UUID4(quiz.id).to_s(format: :base62) }
 
-  let!(:item_update_request) do
-    Stub.request(
-      :course, :patch, '/items/53d99410-28c1-4516-8ef5-49ed0e593918',
-      body: hash_including(max_points: 11.0)
-    ).to_return Stub.json({max_points: 11.0})
-  end
+  let!(:item) { create(:item, content: question.quiz, exercise_type: 'main', max_points: 10.0) }
 
   it { is_expected.to respond_with :no_content }
 
@@ -36,8 +22,7 @@ RSpec.describe 'Questions: Update', type: :request do
       let(:new_points) { 10.0 }
 
       it 'does not update the item\'s max_points' do
-        modification
-        expect(item_update_request).not_to have_been_requested
+        expect { modification }.not_to change { item.reload.max_points }
       end
     end
 
@@ -45,8 +30,7 @@ RSpec.describe 'Questions: Update', type: :request do
       let(:new_points) { 11.0 }
 
       it 'updates the item\'s max_points' do
-        modification
-        expect(item_update_request).to have_been_requested
+        expect { modification }.to change { item.reload.max_points }.from(10.0).to(new_points)
       end
     end
   end

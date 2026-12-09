@@ -18,8 +18,10 @@ module LearningEvaluation # rubocop:disable Layout/IndentationWidth
     def create_progresses!
       sections = @course.sections
 
-      # Retrieve all course enrollments to access the user IDs.
-      @course.enrollments.find_each(batch_size: 50) do |enrollment|
+      @course.enrollments.includes(:user).find_each(batch_size: 50) do |enrollment|
+        user = enrollment.user
+        next unless user
+
         releasing_resources do
           # For each user, create / update the section progresses for this course.
           sections.each do |section|
@@ -33,8 +35,8 @@ module LearningEvaluation # rubocop:disable Layout/IndentationWidth
             # The course progress is calculated in the end once all section
             # progresses for this course have been created.
             SectionProgress::Calculate.call(
-              section.id,
-              enrollment.user_id,
+              section,
+              user,
               stale_at: @enqueued_at,
               update_course_progress: false
             )

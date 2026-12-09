@@ -9,11 +9,6 @@ RSpec.describe 'LearningEvaluation: Recalculations: Create', type: :request do
   end
 
   let!(:course) { create(:course, progress_calculated_at: 70.minutes.ago, progress_stale_at: 20.minutes.ago) }
-  let!(:recalculation_stub) do
-    Stub.request(:course, :post, "/courses/#{course.course_code}/learning_evaluation")
-      .to_return Stub.response(status: 200)
-  end
-  let(:course_resource) { build(:'course:course', course_code: course.course_code) }
   let(:permissions) { %w[course.course.recalculate] }
   let(:user) { create(:'account_service/user') }
 
@@ -21,9 +16,6 @@ RSpec.describe 'LearningEvaluation: Recalculations: Create', type: :request do
     sign_in(user:)
     role = create(:'account_service/role', permissions:)
     create(:'account_service/grant', principal: user, role:)
-
-    Stub.request(:course, :get, "/courses/#{course.course_code}")
-      .to_return Stub.json(course_resource)
   end
 
   context 'with insufficient permissions for recalculation' do
@@ -40,32 +32,17 @@ RSpec.describe 'LearningEvaluation: Recalculations: Create', type: :request do
       course.node.update!(progress_stale_at: 20.minutes.ago)
     end
 
-    it 'makes the corresponding request to xi-course to trigger the recalculation' do
-      recalculate
-      expect(recalculation_stub).to have_been_requested
+    it 'enqueues the recalculation' do
+      expect { recalculate }.to have_enqueued_job(CourseService::LearningEvaluation::PersistForCourseJob).with(course.id)
       expect(response).to redirect_to "/learn/#{course.course_code}/sections"
       expect(flash[:success].first).to eq("The recalculation of learners' progresses for this course has been started.")
-    end
-
-    context 'with recalculation failing at the service' do
-      let(:recalculation_stub) do
-        Stub.request(:course, :post, "/courses/#{course.course_code}/learning_evaluation")
-          .to_return Stub.response(status: 422)
-      end
-
-      it 'shows an error message in the flash block' do
-        recalculate
-        expect(response).to redirect_to "/learn/#{course.course_code}/sections"
-        expect(flash[:error].first).to include("The recalculation of learners' progresses for this course could not be started.")
-      end
     end
 
     context 'with recalculation triggered within one hour' do
       let(:course) { create(:course, progress_calculated_at: 50.minutes.ago) }
 
       it 'does not re-trigger the calculation' do
-        recalculate
-        expect(recalculation_stub).not_to have_been_requested
+        expect { recalculate }.not_to have_enqueued_job(CourseService::LearningEvaluation::PersistForCourseJob)
         expect(response).to redirect_to "/learn/#{course.course_code}/sections"
         expect(flash[:error].first).to include("The recalculation of learners' progresses for this course has been recently triggered. Please try again later.")
       end
@@ -75,32 +52,17 @@ RSpec.describe 'LearningEvaluation: Recalculations: Create', type: :request do
   context 'for a legacy course' do
     let(:course) { create(:course_legacy, progress_stale_at: 20.minutes.ago) }
 
-    it 'makes the corresponding request to xi-course to trigger the recalculation' do
-      recalculate
-      expect(recalculation_stub).to have_been_requested
+    it 'enqueues the recalculation' do
+      expect { recalculate }.to have_enqueued_job(CourseService::LearningEvaluation::PersistForCourseJob).with(course.id)
       expect(response).to redirect_to "/learn/#{course.course_code}/sections"
       expect(flash[:success].first).to eq("The recalculation of learners' progresses for this course has been started.")
-    end
-
-    context 'with recalculation failing at the service' do
-      let(:recalculation_stub) do
-        Stub.request(:course, :post, "/courses/#{course.course_code}/learning_evaluation")
-          .to_return Stub.response(status: 422)
-      end
-
-      it 'shows an error message in the flash block' do
-        recalculate
-        expect(response).to redirect_to "/learn/#{course.course_code}/sections"
-        expect(flash[:error].first).to include("The recalculation of learners' progresses for this course could not be started.")
-      end
     end
 
     context 'with recalculation triggered within one hour' do
       let(:course) { create(:course_legacy, progress_calculated_at: 50.minutes.ago, progress_stale_at: 20.minutes.ago) }
 
       it 'does not re-trigger the calculation' do
-        recalculate
-        expect(recalculation_stub).not_to have_been_requested
+        expect { recalculate }.not_to have_enqueued_job(CourseService::LearningEvaluation::PersistForCourseJob)
         expect(response).to redirect_to "/learn/#{course.course_code}/sections"
         expect(flash[:error].first).to include("The recalculation of learners' progresses for this course has been recently triggered. Please try again later.")
       end

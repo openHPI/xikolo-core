@@ -1,0 +1,10 @@
+<% content_for :mail_title do %>
+  <%= subject %>
+<% end %>
+
+<mj-section>
+  <mj-column>
+    <mj-text><%= t("#{translation_key}.text", site_name: Xikolo.config.site_name) %></mj-text>
+    <mj-button href="<%= url %>"><%= header_label %></mj-button>
+  </mj-column>
+</mj-section>

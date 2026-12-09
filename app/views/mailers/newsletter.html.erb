@@ -4,6 +4,15 @@
   <%= heading %>
 <% end %>
 
-<%= render 'mailers/newsletter/header' %>
+<mj-section padding="0">
+  <mj-column>
+    <mj-image
+      src="<%= image_url('mailers/newsletter/banner.jpg', host: Xikolo.base_url.to_s) %>"
+      alt=""
+      width="600px"
+      padding="0"
+    ></mj-image>
+  </mj-column>
+</mj-section>
+
 <%= render 'mailers/newsletter/content', title: heading, markdown:, test: %>
-<%= render 'mailers/newsletter/footer', unsubscribe_announcement_url:, unsubscribe_all_url: %>

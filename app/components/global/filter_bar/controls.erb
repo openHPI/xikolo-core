@@ -23,7 +23,9 @@
         </div>
       <% end %>
 
-      <%= link_to @path, class: class_names('whitespace-nowrap', @show_overview ? 'x-link' : 'x-btn x-btn-ghost x-btn-sm'), data: { 'hide-on-click': @content_id, 'show-on-click': @loading_indicator_id } do %>
+      <%= link_to @path,
+        class: class_names('whitespace-nowrap', @show_overview ? 'x-link' : 'x-btn x-btn-ghost x-btn-sm'),
+        data: {action: 'click->filter-bar#closeDropdowns', 'hide-on-click': @content_id, 'show-on-click': @loading_indicator_id} do %>
         <%= render Global::FaIcon.new('undo', css_classes: 'mr-1') %>
         <%= t(:'components.filter_bar.filter.reset') %>
       <% end %>

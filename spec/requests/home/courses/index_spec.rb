@@ -340,4 +340,79 @@ describe 'Home: Courses: Index', type: :request do
       end
     end
   end
+
+  describe 'course card layout' do
+    before { allow(Home::CourseCard).to receive(:new).and_call_original }
+
+    it 'renders the grid layout by default' do
+      request
+
+      expect(page).to have_css('a[aria-current="true"]', text: 'Grid view')
+      expect(page).to have_link('List view', href: '/learn?layout=list')
+      expect(page).to have_no_field('layout', type: :hidden)
+      expect(Home::CourseCard).to have_received(:new).with(anything, hash_including(layout: :grid)).at_least(:once)
+      expect(Home::CourseCard).not_to have_received(:new).with(anything, hash_including(layout: :list))
+    end
+
+    context 'with the list layout chosen' do
+      let(:params) { super().merge(layout: 'list') }
+
+      it 'renders the course cards as a list' do
+        request
+
+        expect(page).to have_css('a[aria-current="true"]', text: 'List view')
+        expect(Home::CourseCard).to have_received(:new).with(anything, hash_including(layout: :list)).at_least(:once)
+        expect(Home::CourseCard).not_to have_received(:new).with(anything, hash_including(layout: :grid))
+      end
+
+      context 'with filters applied' do
+        let(:params) { super().merge(lang: 'en', sort: 'popular') }
+
+        it 'keeps the filters when switching back to the grid' do
+          request
+
+          expect(page).to have_link('Grid view', href: '/learn?lang=en&sort=popular')
+        end
+
+        it 'keeps the layout when filtering, searching or resetting the filters' do
+          request
+
+          expect(page).to have_field('layout', type: :hidden, with: 'list')
+          expect(page).to have_link('Reset all filters', href: '/learn?layout=list&sort=popular')
+        end
+      end
+
+      context 'as an ajax request for more courses' do
+        let(:headers) { {'X-Requested-With': 'XMLHttpRequest'} }
+        let(:params) { super().merge(page: 1) }
+
+        it 'renders the loaded course cards as a list too' do
+          request
+
+          expect(Home::CourseCard).to have_received(:new).with(anything, hash_including(layout: :list)).at_least(:once)
+        end
+      end
+    end
+
+    context 'with an unknown layout' do
+      let(:params) { super().merge(layout: 'table') }
+
+      it 'falls back to the grid layout' do
+        request
+
+        expect(page).to have_css('a[aria-current="true"]', text: 'Grid view')
+        expect(Home::CourseCard).not_to have_received(:new).with(anything, hash_including(layout: :list))
+      end
+    end
+
+    context 'with Shorts selected' do
+      let(:params) { {course_format: 'shorts'} }
+
+      it 'does not offer the layout toggle' do
+        request
+
+        expect(page).to have_no_css('[aria-label="Layout"]')
+      end
+    end
+  end
 end

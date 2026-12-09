@@ -8,18 +8,8 @@ RSpec.describe NewsService::AnnouncementMailer, type: :mailer do
 
     let(:message) { create(:'news_service/message') }
     let(:user) do
-      {id: user_id, email: 'to@example.org', language: 'en'}.stringify_keys
-    end
-    let(:user_id) { SecureRandom.uuid }
-
-    before do
-      Stub.request(:account, :get, "/users/#{user_id}")
-        .to_return Stub.json({
-          id: user_id,
-          emails_url: "/account_service/users/#{user_id}/emails",
-        })
-      Stub.request(:account, :get, "/users/#{user_id}/emails")
-        .to_return Stub.json([{id: SecureRandom.uuid}])
+      account = create(:'account_service/user', primary_email_address: 'to@example.org')
+      account.decorate.as_json.stringify_keys
     end
 
     it 'renders the headers correctly' do
@@ -33,16 +23,14 @@ RSpec.describe NewsService::AnnouncementMailer, type: :mailer do
       )
     end
 
-    it 'renders the body correctly' do
-      expect(mail.body.encoded).to include('Oh, you gonna like my news...')
-    end
+    it 'renders both formats and uses the shared design with automatic text direction' do
+      html = Nokogiri::HTML(mail.html_part.decoded)
+      directional_content = html.css('div[dir="auto"]').map {|element| element.text.squish }
 
-    it 'surrounds the message body with the text direction div' do
-      expect(mail.body.encoded).to include('<div dir=3D"auto">')
-    end
-
-    it 'attributes the headline with the text direction' do
-      expect(mail.body.encoded).to include('<p class=3D"template-label text-right" dir=3D"auto"')
+      expect(directional_content).to include('Additional Information', 'Oh, you gonna like my news... LG')
+      expect(mail.text_part.decoded).to include('Oh, you gonna like my news...')
+      expect(html.at_css('img[src*="logo-white"]')).to be_present
+      expect(html.at_css('img[src*="/mailers/newsletter/banner"]')).to be_nil
     end
 
     describe '(footer)' do

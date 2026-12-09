@@ -18,20 +18,13 @@ RSpec.describe 'Essay Questions: Delete', type: :request do
     stub_request(:delete, "#{test_s3_host}/xikolo-quiz/quizzes/1/2/foo.jpg")
   end
 
-  before do
-    Stub.request(
-      :course, :get, '/items',
-      query: {content_id: question.quiz_id}
-    ).to_return Stub.json([
-      {id: '53d99410-28c1-4516-8ef5-49ed0e593918'},
-    ])
-    Stub.request(
-      :course, :patch, '/items/53d99410-28c1-4516-8ef5-49ed0e593918',
-      body: hash_including(max_points: nil)
-    ).to_return Stub.json({max_points: nil})
-  end
+  let!(:item) { create(:item, content: question.quiz, exercise_type: 'main', max_points: question.points) }
 
   it { is_expected.to respond_with :no_content }
+
+  it 'clears the maximum points on the course item' do
+    expect { deletion }.to change { item.reload.max_points }.to(nil)
+  end
 
   it 'removes the question' do
     expect { deletion }.to change(QuizService::Question, :count).from(1).to(0)

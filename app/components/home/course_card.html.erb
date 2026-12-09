@@ -1,14 +1,17 @@
 <article class="course-card h-full w-full min-w-0">
   <%= link_to course_path(@course.course_code),
-    class: 'x-card h-full overflow-hidden bg-base-100 text-base-content no-underline transition-shadow hover:text-base-content hover:no-underline hover:shadow-lg focus:text-base-content focus:no-underline motion-reduce:transition-none',
+    class: class_names(
+      'x-card h-full overflow-hidden bg-base-100 text-base-content no-underline transition-shadow hover:text-base-content hover:no-underline hover:shadow-lg focus:text-base-content focus:no-underline motion-reduce:transition-none',
+      'sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:grid-rows-[auto_1fr]' => list?
+    ),
     aria: {label: @course.title} do %>
-    <figure class="relative m-0 aspect-video shrink-0">
-      <picture class="block h-full w-full">
+    <figure class="<%= class_names('relative m-0 aspect-video shrink-0', 'sm:row-span-2 sm:aspect-auto sm:min-h-44 sm:rounded-se-none!' => list?) %>">
+      <picture class="<%= class_names('block h-full w-full', 'sm:absolute sm:inset-0' => list?) %>">
         <% visuals.each do |source| %>
           <source media="<%= source.media %>" srcset="<%= source.srcset %>">
         <% end %>
 
-        <%= image_tag Imagecrop.transform(fallback_visual, resizing_type: 'fill', gravity: 'ce', width: 352, height: 198), alt: '', loading: 'lazy', class: 'h-full w-full object-cover' %>
+        <%= image_tag Imagecrop.transform(fallback_visual, resizing_type: 'fill', gravity: 'ce', width: fallback_visual_size[0], height: fallback_visual_size[1]), alt: '', loading: 'lazy', class: 'h-full w-full object-cover' %>
       </picture>
 
       <div class="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
@@ -37,7 +40,7 @@
       ></progress>
     <% end %>
 
-    <div class="x-card-body gap-3 p-5">
+    <div class="<%= class_names('x-card-body gap-3 p-5', 'sm:gap-4 sm:p-6' => list?) %>">
       <% if topics.present? %>
         <ul
           class="mb-0! flex list-none flex-wrap gap-2"
@@ -57,7 +60,7 @@
       <% end %>
 
       <h3
-        class="x-card-title line-clamp-2 min-h-[2lh] text-base wrap-break-word"
+        class="<%= class_names('x-card-title line-clamp-2 min-h-[2lh] text-base wrap-break-word', 'sm:min-h-auto' => list?) %>"
         lang="<%= @course.lang %>"
         title="<%= @course.title %>"
       >

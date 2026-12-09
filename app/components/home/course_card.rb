@@ -2,12 +2,17 @@
 
 module Home
   class CourseCard < ApplicationComponent
-    def initialize(course, enrollment: nil)
+    def initialize(course, enrollment: nil, layout: :grid)
       @course = course
       @enrollment = enrollment
+      @layout = layout
     end
 
     private
+
+    def list?
+      @layout == :list
+    end
 
     def upcoming?
       @course.published? && (@course.display_start_date || @course.start_date)&.future?
@@ -53,10 +58,20 @@ module Home
     VISUAL_SIZES = {
       # Match grid-cols-1, md:grid-cols-2, lg:grid-cols-3 and xl:grid-cols-4, keeping
       # the image ratio at 16:9 within the 1370px content container.
-      '(width < 48rem)': [768, 432],
-      '(48rem <= width < 64rem)': [640, 360],
-      '(64rem <= width < 80rem)': [448, 252],
-      '(width >= 80rem)': [352, 198],
+      grid: {
+        '(width < 48rem)': [768, 432],
+        '(48rem <= width < 64rem)': [640, 360],
+        '(64rem <= width < 80rem)': [448, 252],
+        '(width >= 80rem)': [352, 198],
+      },
+      # Stacked like the grid below sm, then a third of the full-width card.
+      list: {
+        '(width < 40rem)': [640, 360],
+        '(40rem <= width < 48rem)': [256, 144],
+        '(48rem <= width < 64rem)': [336, 189],
+        '(64rem <= width < 80rem)': [416, 234],
+        '(width >= 80rem)': [448, 252],
+      },
     }.freeze
     private_constant :VISUAL_SIZES
 
@@ -66,7 +81,7 @@ module Home
     def visuals
       default_opts = {resizing_type: 'fill', gravity: 'ce'}
 
-      VISUAL_SIZES.map do |media, size|
+      VISUAL_SIZES.fetch(@layout).map do |media, size|
         srcset = [
           Imagecrop.transform(fallback_visual, **default_opts, width: size[0], height: size[1]),
           "#{Imagecrop.transform(fallback_visual, **default_opts, width: size[0] * 2, height: size[1] * 2)} 2x",
@@ -74,6 +89,10 @@ module Home
 
         Source.new(media, srcset.join(', '))
       end
+    end
+
+    def fallback_visual_size
+      VISUAL_SIZES.fetch(@layout).values.last
     end
 
     def fallback_visual

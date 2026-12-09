@@ -3,6 +3,6 @@
 FactoryBot.define do
   factory :'course_service/section_progress' do
     association :section, factory: :'course_service/section'
-    user_id
+    association :user, factory: :'account_service/user'
   end
 end

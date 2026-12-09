@@ -11,6 +11,7 @@ FactoryBot.define do
 
     trait :full_blown do
       description { {en: 'This is an awesome channel.'} }
+      subtitle { {en: 'Awesome channel subtitle'} }
     end
   end
 end

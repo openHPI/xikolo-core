@@ -1,0 +1,26 @@
+<mj-section background-color="#ffffff" padding="16px 24px">
+  <mj-group>
+    <mj-column width="40%" vertical-align="middle">
+      <mj-image
+        src="<%= Xikolo.base_url.join('files/logo.png?email=newsletter') %>"
+        href="<%= Xikolo.base_url.join('dashboard') %>"
+        alt="<%= Xikolo.config.site_name %>"
+        width="96px"
+        align="left"
+        padding="0"
+      ></mj-image>
+    </mj-column>
+
+    <mj-column width="60%" vertical-align="middle">
+      <mj-text align="right" color="#212427" font-size="14px" font-weight="bold" line-height="20px" padding="0">
+        <div dir="auto">
+          <%= label %>
+          <% if detail.present? %>
+            <br>
+            <span style="font-weight: normal"><%= detail %></span>
+          <% end %>
+        </div>
+      </mj-text>
+    </mj-column>
+  </mj-group>
+</mj-section>

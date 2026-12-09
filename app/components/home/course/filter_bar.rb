@@ -5,9 +5,10 @@ module Home
     class FilterBar < ApplicationComponent
       include Home::SharedCourseFilters
 
-      def initialize(user: nil, results_count: nil)
+      def initialize(user: nil, results_count: nil, layout: :grid)
         @user = user
         @results_count = results_count
+        @layout = layout
       end
 
       private
@@ -37,7 +38,7 @@ module Home
 
       def filter_path(query = {})
         if query[:course_format] == 'shorts' || selected_format == 'shorts'
-          query = query.slice('q', :course_format)
+          query = query.slice('q', 'layout', :course_format)
         end
 
         courses_path(params: query)

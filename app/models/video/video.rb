@@ -13,6 +13,8 @@ module Video
     belongs_to :slides_stream, class_name: '::Video::Stream', optional: true
     belongs_to :subtitled_stream, class_name: '::Video::Stream', optional: true
 
+    has_many_attached :reading_materials
+
     validates :description, presence: true, allow_blank: true
     validates :title, presence: true, allow_blank: false
     validate :stream?

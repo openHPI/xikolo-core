@@ -19,7 +19,7 @@ describe 'Quiz submissions: Grant fudge points', type: :request do
       fudge_points: 0)
   end
   let(:fudge_points) { 1.5 }
-  let(:course) { create(:'course_service/course') }
+  let(:course) { create(:course) }
   let(:user) { create(:'account_service/user') }
 
   before do
@@ -40,6 +40,16 @@ describe 'Quiz submissions: Grant fudge points', type: :request do
 
         expect(response).to redirect_to '/previous'
         expect(flash[:success].first).to eq('The grading was updated.')
+      end
+
+      it 'reports the adjusted score in the course result' do
+        item = create(:item, section: create(:section, course:), content: quiz, exercise_type: 'main')
+        create(:'quiz_service/quiz_submission_question', quiz_submission: submission, points: 3.0)
+
+        perform_enqueued_jobs(only: QuizService::ReportQuizResultsJob) { grant_points }
+
+        expect(CourseService::Result.find(submission.id))
+          .to have_attributes(item_id: item.id, user_id: user.id, dpoints: 45)
       end
 
       it 'leaves a submission in a different course alone' do

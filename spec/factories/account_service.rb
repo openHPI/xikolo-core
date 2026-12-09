@@ -8,6 +8,7 @@ FactoryBot.define do
   factory :'account_service/user' do
     transient do
       completed_profile { true }
+      primary_email_address { nil }
     end
 
     password { 'secret123' }
@@ -26,7 +27,9 @@ FactoryBot.define do
         )
       end
 
-      create(:'account_service/email', user:, primary: true, confirmed: true)
+      email_attributes = {user:, primary: true, confirmed: true}
+      email_attributes[:address] = evaluator.primary_email_address if evaluator.primary_email_address
+      create(:'account_service/email', **email_attributes)
       user.reload
     end
 

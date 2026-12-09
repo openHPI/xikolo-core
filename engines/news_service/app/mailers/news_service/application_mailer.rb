@@ -2,7 +2,7 @@
 
 module NewsService
 class ApplicationMailer < ActionMailer::Base # rubocop:disable Layout/IndentationWidth
-  layout 'news_service/foundation'
+  layout 'news_service/mailer'
 
   private
 

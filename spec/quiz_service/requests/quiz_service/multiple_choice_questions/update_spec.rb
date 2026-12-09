@@ -10,22 +10,7 @@ RSpec.describe 'Multiple Choice Questions: Update', type: :request do
 
   let!(:question) { create(:'quiz_service/multiple_choice_question') }
 
-  let(:item_update_request) do
-    Stub.request(
-      :course, :patch, '/items/53d99410-28c1-4516-8ef5-49ed0e593918',
-      body: hash_including(max_points: 11.0)
-    ).to_return Stub.json({max_points: 11.0})
-  end
-
-  before do
-    Stub.request(
-      :course, :get, '/items',
-      query: {content_id: question.quiz_id}
-    ).to_return Stub.json([
-      {id: '53d99410-28c1-4516-8ef5-49ed0e593918', max_points: 10.0},
-    ])
-    item_update_request
-  end
+  let!(:item) { create(:item, content: question.quiz, exercise_type: 'main', max_points: 10.0) }
 
   it { is_expected.to respond_with :no_content }
 
@@ -36,8 +21,7 @@ RSpec.describe 'Multiple Choice Questions: Update', type: :request do
       let(:new_points) { 10.0 }
 
       it 'does not update the item\'s max_points' do
-        resource
-        expect(item_update_request).not_to have_been_requested
+        expect { resource }.not_to change { item.reload.max_points }
       end
     end
 
@@ -45,8 +29,7 @@ RSpec.describe 'Multiple Choice Questions: Update', type: :request do
       let(:new_points) { 11.0 }
 
       it 'updates the item\'s max_points' do
-        resource
-        expect(item_update_request).to have_been_requested
+        expect { resource }.to change { item.reload.max_points }.from(10.0).to(new_points)
       end
     end
   end

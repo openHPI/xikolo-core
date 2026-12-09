@@ -2,8 +2,6 @@
 
 module QuizService
 class AttemptsHandler # rubocop:disable Layout/IndentationWidth
-  include UserQuizAttemptsHelper
-
   attr_reader :course_id, :user_id
 
   def initialize(course_id, user_id)
@@ -25,16 +23,10 @@ class AttemptsHandler # rubocop:disable Layout/IndentationWidth
       quiz = Quiz.find quiz_item['content_id']
       attempts = UserQuizAttempts.new user_id:, quiz_id: quiz_item['content_id']
 
-      unless attempts_for_quiz_remaining?(attempts, quiz)
-        grant_additional_attempt(user_id, quiz_item['content_id'])
+      unless attempts.remaining_attempts(allowed_attempts: quiz.allowed_attempts).positive?
+        quiz.additional_attempts.find_or_initialize_by(user_id:).update!(count: 1)
       end
     end
-  end
-
-  private
-
-  def attempts_for_quiz_remaining?(user_attempts, quiz)
-    user_attempts.attempts < quiz.current_allowed_attempts + user_attempts.additional_attempts
   end
 end
 end

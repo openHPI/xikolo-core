@@ -9,12 +9,11 @@ describe 'Channel: Show', type: :request do
   let(:attributes) { {} }
   let(:page) { Capybara.string(response.body) }
 
-  it 'shows the title and breadcrumbs even without images, description, or courses' do
+  it 'shows the title even without images, description, or courses' do
     show_channel
 
     expect(response).to be_successful
     expect(page).to have_css('h1', exact_text: 'Channel EN', count: 1)
-    expect(page).to have_css('header nav.x-breadcrumbs')
     expect(page).to have_css("header[class*='--page-header-bg:var(--color-secondary)']")
     expect(page).to have_link('Channel EN', href: channel_path(channel.code))
     expect(page).to have_no_text 'Partner Logo'
@@ -200,7 +199,7 @@ describe 'Channel: Show', type: :request do
     let(:filters) { {course_format: 'workshop', sort: 'popular'} }
 
     before do
-      stub_const('Home::ChannelsController::COURSES_PER_PAGE', 2)
+      stub_const('CourseListing::PER_PAGE', 2)
 
       channel.courses << create(:course, :self_paced, title: 'Recent workshop', course_format: 'workshop')
       channel.courses << create(:course, :upcoming, title: 'Upcoming workshop', course_format: 'workshop')
@@ -215,7 +214,7 @@ describe 'Channel: Show', type: :request do
     it 'continues the filtered ranking on the next page' do
       show_channel
 
-      expect(page).to have_button 'Show me more!'
+      expect(page).to have_button 'Show more'
       expect(page.all('#course-list__content h3').map {|heading| heading.text.strip })
         .to eq ['Top workshop', 'Recent workshop']
 
@@ -240,6 +239,20 @@ describe 'Channel: Show', type: :request do
     it 'redirects to the canonical channel URL' do
       show_channel
       expect(response).to redirect_to("/channels/#{channel.code}")
+    end
+  end
+
+  context 'with the list layout chosen' do
+    before do
+      create(:course, :active).channels << channel
+      allow(Home::CourseCard).to receive(:new).and_call_original
+    end
+
+    it 'renders the course cards as a list' do
+      get "/channels/#{channel.code}", params: {layout: 'list'}
+
+      expect(page).to have_css('a[aria-current="true"]', text: 'List view')
+      expect(Home::CourseCard).to have_received(:new).with(anything, hash_including(layout: :list))
     end
   end
 end

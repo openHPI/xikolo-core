@@ -40,12 +40,7 @@ class Enrollment::Reactivate < ApplicationOperation # rubocop:disable Layout/Ind
   end
 
   def unlock_graded_assignments!
-    # TODO: think about refactoring to async as soon as there will be more
-    # actions to be triggered on reactivation
-    Xikolo.api(:quiz).value!
-      .rel(:user_quiz_attempts)
-      .post({user_id: @enrollment.user_id, course_id: @enrollment.course_id})
-      .value!
+    QuizService::UnlockCourseAssignmentsJob.perform_later(@enrollment.course_id, @enrollment.user_id)
   end
 end
 end

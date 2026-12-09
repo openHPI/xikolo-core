@@ -1,0 +1,21 @@
+<% content_for :mail_title do %>
+  <%= subject %>
+<% end %>
+
+<mj-section>
+  <mj-column>
+    <mj-text>
+      <p><small><%= t("#{translation_key}.meta", date: l(DateTime.parse(payload.timestamp.to_s)), user: payload.user_name) %></small></p>
+      <% if payload.link %>
+        <h1 dir="auto"><%= link_to t("#{translation_key}.title", title: payload.thread_title), payload.link %></h1>
+      <% end %>
+      <div dir="auto"><%= sanitize payload.html %></div>
+    </mj-text>
+    <% if payload.link %>
+      <mj-button href="<%= payload.link %>"><%= t("#{translation_key}.action_button") %></mj-button>
+    <% end %>
+    <% if show_reply_hint %>
+      <mj-text><p><%= t("#{translation_key}.hint") %></p></mj-text>
+    <% end %>
+  </mj-column>
+</mj-section>

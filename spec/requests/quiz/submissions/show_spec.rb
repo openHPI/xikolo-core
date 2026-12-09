@@ -10,12 +10,10 @@ describe 'Quiz: Submissions: Show', type: :request do
   let(:params) { {} }
   let(:user) { create(:'account_service/user') }
   let(:user_id) { user.id }
-  let(:request_context_id) { course.context_id }
   let(:course_context) { create(:'account_service/context') }
   let(:course) { create(:course, :active, course_code: 'the_course', context_id: course_context.id) }
   let(:section) { create(:section, course:, published: true) }
   let(:item) { create(:item, section:, content: quiz, exercise_type: 'main') }
-  let(:my_enrollment) { create(:enrollment, course:, user_id:) }
 
   let(:quiz) { create(:'quiz_service/quiz') }
 
@@ -38,12 +36,14 @@ describe 'Quiz: Submissions: Show', type: :request do
     role = create(:'account_service/role', permissions:)
     create(:'account_service/grant', principal: user, role:, context: course_context)
     sign_in(user:)
-
-    Stub.request(:course, :get, '/enrollments', query: {course_id: course.id, user_id:})
-      .to_return Stub.json([CourseService::EnrollmentDecorator.new(my_enrollment).as_json(api_version: 1)])
+    create(:enrollment, course:, user_id:)
   end
 
-  context 'with a submitted attempt' do
+  context 'with more than one submission' do
+    before do
+      create(:'quiz_service/quiz_submission', :submitted, quiz:, user:, course:)
+    end
+
     context 'when the submission belongs to the current user' do
       it 'the requested submission is displayed' do
         show
@@ -55,8 +55,8 @@ describe 'Quiz: Submissions: Show', type: :request do
         let(:params) { {highest_score: true} }
 
         it 'shows the best attempt from the current learner' do
-          create(:'quiz_service/quiz_submission', :submitted, quiz:, user:, fudge_points: 7)
-          create(:'quiz_service/quiz_submission', :submitted, quiz:, fudge_points: 9)
+          create(:'quiz_service/quiz_submission', :submitted, quiz:, user:, course:, fudge_points: 7)
+          create(:'quiz_service/quiz_submission', :submitted, quiz:, course:, fudge_points: 9)
 
           show
 

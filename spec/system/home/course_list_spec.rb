@@ -150,7 +150,7 @@ describe 'Home: Course List', type: :system do
       expect(page).to have_no_text('Self-paced course on page 2')
       expect(page).to have_no_text('Self-paced course on page 3')
 
-      click_on('Show me more!')
+      click_on('Show more')
 
       # Scope to the course list content
       # to avoid matching the placeholder card
@@ -162,7 +162,7 @@ describe 'Home: Course List', type: :system do
 
       expect(page).to have_no_text('Self-paced course on page 3')
 
-      click_on('Show me more!')
+      click_on('Show more')
 
       within '#course-list__content' do
         assert_text('Self-paced course on page 1', count: 12)
@@ -170,7 +170,7 @@ describe 'Home: Course List', type: :system do
         assert_text('Self-paced course on page 3', count: 12)
       end
 
-      expect(page).to have_no_text 'Show me more!'
+      expect(page).to have_no_text 'Show more'
     end
   end
 end

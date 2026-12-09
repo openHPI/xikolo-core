@@ -4,62 +4,59 @@ module NotificationService
 class AccountMailer < ApplicationMailer # rubocop:disable Layout/IndentationWidth
   include NotificationService::MailerHelper
 
-  layout 'notification_service/foundation'
+  layout 'notification_service/mailer'
 
   def password_reset(user, url)
-    @url = url
-
     return unless user['email'] # deleted user
 
-    I18n.with_locale(get_language(user['language'])) do
-      subject = I18n.t 'notification_service.notifications.account_mailer.password_reset.subject',
-        site_name: Xikolo.config.site_name
-      mail to: user['email'], subject:
-    end
+    send_action_email(:password_reset, user['email'], user['language'], url)
   end
 
   def account_reactivation(user, url)
-    @url = url
-
     return unless user.email # deleted user
 
-    I18n.with_locale(get_language(user.language)) do
-      subject = I18n.t 'notification_service.notifications.account_mailer.account_reactivation.subject',
-        site_name: Xikolo.config.site_name
-      mail to: user.email, subject:
-    end
+    send_action_email(:account_reactivation, user.email, user.language, url)
   end
 
   def confirm_email(user, address, url)
-    @url = url
-
-    send_email(:confirm_email, user, address)
+    send_action_email(:confirm_email, address, user['language'], url)
   end
 
   def welcome_email(user, mandatory_fields, url)
     @mandatory_fields = mandatory_fields
     @url = url
 
-    send_email(:welcome_email, user)
+    I18n.with_locale(get_language(user['language'])) do
+      translation_key = 'notification_service.notifications.account_mailer.welcome_email'
+      subject = t("#{translation_key}.subject", site_name: Xikolo.config.site_name)
+      header_label = t("#{translation_key}.mailheader_type", site_name: Xikolo.config.site_name)
+      mail(to: user['email'], subject:) do |format|
+        format.text { render template: 'notification_service/account_mailer/welcome_email' }
+        format.html do
+          render template: 'mailers/account_welcome', layout: 'mailer',
+            locals: {url:, mandatory_fields:, subject:, header_label:, show_notification_settings: true}
+        end
+      end
+    end
   end
 
   private
 
-  def send_email(mailer, user, email = user['email'])
-    I18n.with_locale(get_language(user['language'])) do
-      @payload = email_payload(mailer)
+  def send_action_email(action, email, language, url)
+    @url = url
 
-      mail to: email,
-        subject: I18n.t("notification_service.notifications.account_mailer.#{mailer}.subject",
-          site_name: Xikolo.config.site_name)
+    I18n.with_locale(get_language(language)) do
+      translation_key = "notification_service.notifications.account_mailer.#{action}"
+      subject = t("#{translation_key}.subject", site_name: Xikolo.config.site_name)
+      header_label = t("#{translation_key}.link")
+      mail(to: email, subject:) do |format|
+        format.text { render template: "notification_service/account_mailer/#{action}" }
+        format.html do
+          render template: 'mailers/account_action', layout: 'mailer',
+            locals: {url:, subject:, header_label:, translation_key:, show_notification_settings: true}
+        end
+      end
     end
-  end
-
-  def email_payload(mailer)
-    Hashie::Mash.new(
-      mailheader_type: I18n.t("notification_service.notifications.account_mailer.#{mailer}.mailheader_type",
-        site_name: Xikolo.config.site_name)
-    )
   end
 end
 end
